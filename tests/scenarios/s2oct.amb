@@ -13,8 +13,8 @@ tap SEQ
 wait 300
 expect view 4
 listen
-# the first section change (~101 s, into a Solo): up an octave
-wait 104000
+# the first section change (~71 s, into a Solo; Tavern in 6/8 at 66, 2026-12-07): up an octave
+wait 74000
 expect section 3
 expect s2shift 1
 expect s2knob 1
@@ -23,15 +23,15 @@ expect litbtn13 1
 expect litbtn12 0
 said Octave +1
 shot shifted.png
-# the next (~141 s): home
-wait 40000
+# the next (~101 s): home
+wait 30000
 expect s2shift 0
 expect s2knob 0
 expect par23 0
 expect litbtn13 0
 expect litbtn12 0
-# a later one (~181 s): down; OCT- makes -2 home, the shift gone
-wait 40000
+# a later one (~129 s): down; OCT- makes -2 home, the shift gone
+wait 30000
 expect s2shift -1
 expect s2knob -1
 expect litbtn12 1
@@ -42,8 +42,8 @@ expect par23 -2
 expect s2knob -2
 said SEQ 2 OCTAVE -2
 expect litbtn12 1
-# the next (~221 s): up from -2 (it can't go down); the Octave knob turned up makes the 0 it then shows home
-wait 40000
+# the next (~159 s): up from -2 (it can't go down); the Octave knob turned up makes the 0 it then shows home
+wait 30000
 expect s2shift 1
 expect s2knob -1
 expect par23 -2
@@ -54,8 +54,8 @@ expect par23 0
 expect s2knob 0
 expect litbtn12 0
 expect litbtn13 0
-# (~261 s: from home, so it may roll at once) shifted again; Motion to 0 (HOME's KNOB 3): home at once
-wait 42000
+# (~188 s: from home, so it may roll at once) shifted again; Motion to 0 (HOME's KNOB 3): home at once
+wait 30000
 expect s2shift !=0
 tap HOME
 wait 300

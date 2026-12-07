@@ -5,7 +5,8 @@ turn PRESET 4
 wait 300
 expect piece 4
 peakreset
-wait 10000
+# (the reading a little later: Ride now in 6/8, its notes off the beat softer; DUNGEONQUEST, 2026-12-07)
+wait 11600
 expect act0 >5
 expect act1 >5
 expect act3 >5

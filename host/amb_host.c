@@ -647,6 +647,16 @@ static int expect(const char *what, const char *val)
                 if (text_w(&FONT_XS, hp) > 222 || strlen(KNOB_HELP[v][k]) >= sizeof hp)
                     printf("  too wide: %s\n", hp), got++;
             }
+        for (v = 0; v < EN_NNCHAR; v++)          /* (DUNGEONQUEST, iteration 5: the Atmosphere's, by character) */
+            for (k = 0; k < AK_N; k++) {
+                const char *l = ATM_HELP[v][k] ? ATM_HELP[v][k] : "Not used by this atmosphere";
+                caps(hp, l, sizeof hp);
+                if (text_w(&FONT_XS, hp) > 222 || strlen(l) >= sizeof hp)
+                    printf("  too wide: %s\n", hp), got++;
+                caps(hp, ATM_KNOB[v][k], sizeof hp);
+                if (text_w(&FONT_XS, hp) > 52)
+                    printf("  name too wide: %s\n", hp), got++;
+            }
     }
     else if (!strcmp(what, "gridfit")) {          /* (the voices batch) the effects grid's cells whose name is wider
                                                   * than the cell (55 px; TWITTER fills it) (0: all fit) */

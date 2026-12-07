@@ -1828,10 +1828,12 @@ static void test_atmospheres(void)
     en_param_text(P_NCHAR, 7, t);
     CHECK(!strcmp(t, "Hail"), "test_hail_listed: atmosphere 7 %s", t);
     en_param_text(P_NCHAR, 8, t);
-    CHECK(en_param_info(P_NCHAR)->hi == 9 && !strcmp(EN_NCHAR_NAME[8], "Stereo Rain") && !strncmp(t, "Stereo Ra", 9),
+    CHECK(en_param_info(P_NCHAR)->hi == 10 && !strcmp(EN_NCHAR_NAME[8], "Stereo Rain") && !strncmp(t, "Stereo Ra", 9),
           "test_rain_loop_listed: atmosphere 8 %s (%s), hi %d", EN_NCHAR_NAME[8], t, en_param_info(P_NCHAR)->hi);
     en_param_text(P_NCHAR, 9, t);
     CHECK(!strcmp(EN_NCHAR_NAME[9], "Water") && !strcmp(t, "Water"), "test_water_listed: atmosphere 9 %s (%s)", EN_NCHAR_NAME[9], t);
+    en_param_text(P_NCHAR, 10, t);               /* (DUNGEONQUEST, iteration 5: Fire, appended) */
+    CHECK(!strcmp(EN_NCHAR_NAME[10], "Fire") && !strcmp(t, "Fire"), "test_fire_listed: atmosphere 10 %s (%s)", EN_NCHAR_NAME[10], t);
     /* (the value's field holds 9 characters: the name is shown whole by the Atmosphere's header, page and said text) */
     at_solo(0, 1, 7, 0);                         /* Wind, Timewind's */
     at_cap(45.0f);
@@ -3474,6 +3476,7 @@ int main(void)
             en_set(P_TAPA, 100);
             en_set(P_TAPAT, 1);
             en_set(P_TAPB, 0);
+            en_set(P_LEAD, 0);                   /* (DUNGEONQUEST, iteration 5: the Lead silent, the Sequence its own: under the Lead it steps back) */
             seq_write(8, 0x00FFu, D);
             en_play(1);
             run(45.0f);
@@ -3522,6 +3525,7 @@ int main(void)
             en_set(P_TAPA, 0);
             en_set(P_TAPB, 100);
             en_set(P_TAPBT, 2);
+            en_set(P_LEAD, 0);                   /* (iteration 5: the Lead silent) */
             seq_write(8, 0x00DFu, D);
             en_play(1);
             run(45.0f);
@@ -3547,6 +3551,7 @@ int main(void)
         en_set(P_SEQ2, 60);
         en_set(P_SEQLEN, 8);
         en_set(P_SEQ2LEN, 7);
+        en_set(P_LEAD, 0);                       /* (iteration 5: the Lead silent) */
         en_set(P_MOTION, 0);
         en_set(P_EVOLVE, 0);
         en_set(P_DRIFT, 6);
@@ -3705,6 +3710,9 @@ int main(void)
                                                   * half as often, is the estampie's own memory) */
         en_set(P_DRIFT, 6);                      /* (DUNGEONQUEST: at Hold, the memory alone: a phrase played again over
                                                   * another root has its held notes refit, iteration 4) */
+        en_set(P_METER, 0);                      /* (DUNGEONQUEST, triple metres: in 4/4 at its old 88, the memory alone:
+                                                  * in 6/8 the calls end on shorter notes, drawn again each pass, 36 .. 45%) */
+        en_set(P_TEMPO, 88);
         en_play(1);
         lead_metrics(1200.0f, &m);
         lm_print("test_lead_metrics: 20 min of Stratosfear's Lead, Motion 100, Memory 70", &m);
@@ -5409,6 +5417,8 @@ int main(void)
         en_set(P_SEQ2, 60);
         en_set(P_TAPA, 100);                     /* (the repeats at their notes' velocity) */
         en_set(P_TAPB, 0);
+        en_set(P_LEAD, 0);                       /* (iteration 5: the Lead silent: under it the Sequence
+                                                  * steps back, a level of its own, wanted) */
         vel_lo = 120 - 86 * en_param_info(P_SACCENT)->def / 100;
         vel_bad = 0;
         memset(sec_ons, 0, sizeof sec_ons);

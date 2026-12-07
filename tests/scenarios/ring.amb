@@ -1,11 +1,11 @@
 # (the user, 2026-10-28) the chord's progress: a ring of dots round it, growing clockwise from 12 o'clock as the chord
 # goes on, full as it changes, then from 12 again; brighter in its last bar; as it is while held (REC); none at Drift
-# Hold. Tavern (DUNGEONQUEST, was Sunrain), its Drift set to 16 bars, 96: its chords change on bars 17, 33 (this run's,
+# Hold. Tombs (DUNGEONQUEST, 4/4: was Sunrain, then Tavern, now in 6/8), its Drift set to 16 bars, 90: its chords change on bars 17, 33 (this run's,
 # deterministic); 32 dots, two a bar
 wait 300
-turn PRESET 3
+spin PRESET 8
 wait 500
-expect piece 3
+expect piece 8
 spin K4 2
 wait 300
 expect par6 3

@@ -173,6 +173,55 @@ static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, 
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
 };
+/* (DUNGEONQUEST, iteration 5, 2026-12-07) the Atmosphere's knobs named for its character (the user: "légende bien
+ * l'interface des boutons ... soyons cohérent"): Density, Drift and Air (its page), Colour and Ring (its sound page),
+ * each as it acts on this one (render_atmos, render_crackle); "-" a knob it leaves alone. Width, Reverb, Echo the same
+ * for all */
+enum { AK_DENS, AK_DRIFT, AK_AIR, AK_COL, AK_RING, AK_N };
+_Static_assert(EN_NNCHAR == 11, "an Atmosphere added: its knobs' names too");
+static const char *const ATM_KNOB[EN_NNCHAR][AK_N] = {
+    {"-", "-", "-", "-", "-"},                               /* None */
+    {"Gusts", "Wander", "Hiss", "Pitch", "Whistle"},          /* Wind */
+    {"-", "Waves", "Hiss", "Foam", "-"},                     /* Surf */
+    {"Bleeps", "-", "Hiss", "-", "Length"},                  /* Space */
+    {"Breaths", "Pace", "-", "Tone", "-"},                   /* Air */
+    {"Hits", "Drift", "Air", "Tone", "Decay"},               /* Tape */
+    {"Drops", "Showers", "Hiss", "Tone", "Ring"},            /* Drops */
+    {"Hail", "Showers", "Hiss", "Tone", "Ring"},             /* Hail */
+    {"Amount", "Swells", "Hiss", "Tone", "-"},               /* Stereo Rain */
+    {"Amount", "Swells", "Hiss", "Tone", "-"},               /* Water */
+    {"Crackle", "Flicker", "Hiss", "Tone", "Pops"},          /* Fire */
+};
+static const char *const ATM_HELP[EN_NNCHAR][AK_N] = {
+    {0, 0, 0, 0, 0},
+    {"How often it gusts", "How quickly it wanders", "The hiss under it", "Low, to high", "A whistle in the wind"},
+    {0, "How quick the waves", "The hiss under it", "The foam darker, or brighter", 0},
+    {"How often it bleeps", 0, "The hiss under it", 0, "How long each bleep"},
+    {"How often it breathes", "How quickly it breathes", 0, "Darker, or brighter", 0},
+    {"How many hits", "How quickly it changes", "The air under it", "Darker, or brighter", "How long each hit rings"},
+    {"How many drops", "How quickly showers come", "The hiss under it", "The drops lower, or higher", "How long each drop rings"},
+    {"How much hail", "How quickly showers come", "The hiss under it", "Darker, or brighter", "How long each stone rings"},
+    {"How loud it is", "How the swells come", "The hiss under it", "Darker, or brighter", 0},
+    {"How loud it is", "How the swells come", "The hiss under it", "Darker, or brighter", 0},
+    {"How much it crackles", "How the flames flicker", "The hiss under it", "Darker, or brighter", "How often a log pops"},
+};
+static int atm_knob(int view, int i)            /* the Atmosphere's knob a view's knob i is (AK_*), -1: none */
+{
+    if (view == V_NSND)
+        return i == 0 ? AK_DENS : i == 2 ? AK_DRIFT : i == 3 ? AK_AIR : -1;
+    return view == V_NSND2 && i < 2 ? (i ? AK_RING : AK_COL) : -1;
+}
+static const char *knob_label(int view, int i)  /* a knob's name on its page */
+{
+    const int a = atm_knob(view, i);
+    return a < 0 ? KNOB_LABEL[view][i] : ATM_KNOB[(unsigned)proj.par[P_NCHAR] % EN_NNCHAR][a];
+}
+static const char *knob_help(int view, int i)   /* what it does, a line */
+{
+    const int a = atm_knob(view, i);
+    const char *h = a < 0 ? KNOB_HELP[view][i] : ATM_HELP[(unsigned)proj.par[P_NCHAR] % EN_NNCHAR][a];
+    return h ? h : "Not used by this atmosphere";
+}
 
 /* (BERLIN) the screen's colours: Cosmic, on black (spec 15): lavender text, a cyan accent; the layers in their own
  * colours, the Drone violet, the Sequence pink, the Lead gold, Sequence 2 cyan, the Atmosphere dim lavender; each with a
@@ -1794,7 +1843,7 @@ static void draw_header(void)
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
     if (en_playing)
-        h = hash(h, (en_bars / 4u) & 1u);
+        h = hash(h, (en_bars / en_beat_len) & 1u);
     if (h == ui.sig[0])
         return;
     ui.sig[0] = h;
@@ -1856,7 +1905,7 @@ static void draw_header(void)
         cv_text(x, 6, &FONT_S, t, en_playing ? K_TEXT : K_DIM);
         x -= 16;
         if (en_playing) {                         /* a slow beat light */
-            int on = ((en_bars / 4u) & 1u) == 0u;
+            int on = ((en_bars / en_beat_len) & 1u) == 0u;
             cv_round(x, 9, 10, 10, 5, on ? K_PAD : K_PAD_T);
         } else {
             int32_t j;                            /* resting: a play triangle */
@@ -2576,7 +2625,7 @@ static void draw_knobs(void)
         } else if (now_touch && ui.touched >= 0 && ui.touched < 4) {   /* a knob turning: what it does, the rule's
                                                                           * whole width */
             char hp[48];
-            caps(hp, KNOB_HELP[ui.view][ui.touched], sizeof hp);
+            caps(hp, knob_help(ui.view, ui.touched), sizeof hp);
             cv_rect(0, 0, 240, 12, K_BG);
             xt = cv_text(6, -1, &FONT_XS, hp, K_TEXT) + 5;
             if (xt < 234)
@@ -2603,7 +2652,7 @@ static void draw_knobs(void)
             cv_round(x + 3, 11, 54, 57, 6, K_PANEL);
         knob_range(k, &lo, &hi);
         v = knob_get(k);
-        caps(t, KNOB_LABEL[ui.view][i], sizeof t);
+        caps(t, knob_label(ui.view, i), sizeof t);
         text_c(cx, 12, &FONT_XS, t, hot ? K_TEXT : K_DIM);
         if (k == K_SAVE) {                       /* (Save: a dot, lit while there's something to save) */
             cv_disc(cx, 37, 5, v ? K_ACC : K_LINE);
@@ -2782,7 +2831,7 @@ static void sp_value(int k)
 }
 static void sp_knob(int view, int i)           /* "Stabs 30": the name the page gives it, then its value */
 {
-    sp_cat(KNOB_LABEL[view][i]);
+    sp_cat(knob_label(view, i));
     sp_cat(" ");
     sp_value(VIEW_KNOB[view][i]);
 }
@@ -2901,7 +2950,7 @@ static void sp_garden(void)
         if (k >= 0 && fm_fabsf(en_fo[layer]) >= 0.25f) {
             const int oct = (int)(fm_fabsf(en_fo[layer]) + 0.5f);
             sp_cat(". ");
-            sp_cat(KNOB_LABEL[ui.view][k]);
+            sp_cat(knob_label(ui.view, k));
             const int st = move_state(en_fo[layer], en_fo_dir[layer], 1);   /* (a drift said by where it is and which way it goes) */
             sp_cat(en_fo[layer] < 0.0f ? (st > 0 ? " moving darker, about " : " darker, about ")
                                        : (st > 0 ? " moving brighter, about " : " brighter, about "));

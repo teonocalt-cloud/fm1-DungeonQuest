@@ -114,6 +114,9 @@ enum {
     P_FORM,                                        /* (DUNGEONQUEST, iteration 4b, format 12) the Lead's form: 0 free
                                                     * (calls and answers), 1 estampie (puncta, each with the section's
                                                     * ouvert then its clos: Tavern, Ride); the recipes' only, on no knob */
+    P_METER,                                       /* (DUNGEONQUEST, triple metres, format 13) the bar: 0 4/4, 1 3/4, 2 6/8
+                                                    * (12 sixteenths; in 6/8 the tempo is the dotted quarter's); the
+                                                    * recipes' only, on no knob */
     P_NPARAMS
 };
 #define P_MW1 P_SWEEP                              /* (the Sequence's Width is its Sweep: one parameter) */
@@ -233,6 +236,8 @@ extern volatile uint8_t en_lead_slot, en_lead_blk, en_lead_int;
  * is near its limit: never more than 1); the notes in the white keys' capture buffer now; the theme (slot 0): its
  * entries (degrees from the chord root's, LD_REST: a rest; lengths in sixteenths) into off and dur, its count */
 extern volatile uint8_t en_lead_dmax;
+extern volatile uint32_t en_seq_echoes, en_seq_thinned;   /* (DUNGEONQUEST, iteration 5, host: the harp's répons
+                                          * played, its notes left out under the Lead) */
 extern volatile uint32_t en_lead_ficta, en_lead_landini, en_lead_trills, en_lead_bared;   /* (DUNGEONQUEST, iteration
                                                   * 4b: 7ths raised at a close, Landini's cadences, trills, chords bared
                                                   * for a raised 7th) */
@@ -315,6 +320,7 @@ extern volatile uint8_t en_drum_pos[EN_NDRUM];
 extern volatile uint32_t en_drum_pat[EN_NDRUM];/* bit i: a hit on step i (all 16 steps) */
 extern volatile float en_drum_glow[EN_NDRUM];
 extern volatile uint32_t en_bars;              /* sixteenths played since start (for tests) */
+extern volatile uint8_t en_beat_len;           /* a beat's sixteenths: 4, 6 in 6/8 (the screen's beat light) */
 extern volatile uint8_t en_pulse_rest;         /* the kick is out (a Break) */
 extern volatile uint8_t en_pad_note[EN_NPAD];  /* the note each voice plays (MIDI) */
 extern volatile float en_pad_amp[EN_NPAD];     /* and how loud */
@@ -382,7 +388,8 @@ enum { EN_WALK_HOME, EN_WALK_WANDER, EN_WALK_FREE, EN_WALK_MODAL, EN_NWALK, EN_P
 enum { EN_SH_OPEN7, EN_SH_NINTH, EN_SH_FIFTH, EN_SH_TRIAD, EN_SH_ADD9, EN_SH_SUS4, EN_NSH };   /* a walk slot's voicing
                                         * (its type cell): the open 7th and the 9th NACHTFAHRT's; the rest Modal's */
 extern const char *const EN_WALK_NAME[EN_NWALK];
-#define EN_NNCHAR 10                     /* (BERLIN) the Atmosphere's: None, Wind, Surf, Space, Air, Tape, Drops (was Rain),
+#define EN_NNCHAR 11                     /* (BERLIN) the Atmosphere's: None, Wind, Surf, Space, Air, Tape, Drops (was Rain),
+                                          * Fire (DUNGEONQUEST, iteration 5, 2026-12-07: appended, the saves keep theirs),
                                           * Hail (2026-10-30: appended, so every saved one keeps its character), Rain
                                           * (2026-10-31: the author's recording of rain, a loop of SEA5 in rainloop.c; the
                                           * heavy synthesised "Rain" of 0.9.6 to 0.9.8 had this place, taken away), Water

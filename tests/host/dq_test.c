@@ -29,6 +29,12 @@ static int cap_root, off_bad, off_n, off_drone, off_seq, sq_on[128];
 static int8_t ph_deg[64][8];                     /* (the phrases' last notes, as degrees mod 7: the estampie's) */
 static uint8_t ph_n[64], ph_role[64], ph_sec[64], ph_cnt, ph_cur = 255;
 static int pend = -1;                            /* (an off-scale Lead note, its next note to check) */
+/* (triple metres) the bar as the notes fall: the Sequences' full accents (120) off a beat; the Lead's notes off the
+ * eighths' grid (a trill's left out), its phrases' first notes off a beat */
+static int cap_bar = 16, cap_beat = 4, acc_n, acc_bad, lo_n, lo_odd, ps_n, ps_off;
+/* (iteration 5) the répons: each of its notes one of the Lead's last notes, an octave down (or as it was, low) */
+static int ld_last[8], ld_ln, ec_n, ec_bad;
+static uint32_t ec_seen;
 static int deg_of(int n)                         /* a note's degree in the scale (a raised 7th as the 7th) */
 {
     int st[12], k, ns = en_scale(cap_pool, st), pc = ((n - cap_root) % 12 + 12) % 12;
@@ -48,6 +54,20 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
         dr_on[d1] += on ? 1 : off && dr_on[d1] ? -1 : 0;
     if (ch == 1 || ch == 3)
         sq_on[d1] += on ? 1 : off && sq_on[d1] ? -1 : 0;
+    if ((ch == 1 || ch == 3) && on && d2 == 120u) {
+        acc_n++;
+        acc_bad += (int)(en_bars % (uint32_t)cap_bar) % cap_beat != 0;
+    }
+    if (ch == 1 && on && en_seq_echoes != ec_seen) {   /* (a répons note: this one) */
+        int k, hit = 0;
+        ec_seen = en_seq_echoes;
+        for (k = 0; k < 8 && k < ld_ln; k++)
+            hit |= (int)d1 == ld_last[k] - 12 || ((int)d1 == ld_last[k] && ld_last[k] < 48);
+        ec_n++;
+        ec_bad += !hit;
+    }
+    if (ch == 2 && on)
+        ld_last[ld_ln++ % 8] = (int)d1;
     if (ch != 2 || !on)
         return;
     {
@@ -69,6 +89,8 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
     }
     if (en_lead_phr != ph_cur) {                 /* (a phrase: its notes from here, a trill's quick notes left out) */
         ph_cur = en_lead_phr;
+        ps_n++;
+        ps_off += (int)(en_bars % (uint32_t)cap_bar) % cap_beat != 0;
         if (ph_cnt < 64) {
             ph_n[ph_cnt] = 0;
             ph_role[ph_cnt] = en_lead_role;
@@ -81,6 +103,8 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
         const int i = ph_cnt - 1, d = deg_of((int)d1);
         const int quick = lp_kept >= 0 && now - lp_at < (uint32_t)qthr;   /* (under 3/4 of a sixteenth: a trill's) */
         if (!quick) {
+            lo_n++;
+            lo_odd += (int)(en_bars & 1u);
             lp_at = now;
             if (lp_kept != d) {
                 if (ph_n[i] == 8) {
@@ -263,6 +287,8 @@ int main(void)
      * clos), every call as the call before it (the ouvert), the two not ending alike */
     {
         int a, fic_tot = 0, tr_tot = 0;
+        uint32_t th0 = en_seq_thinned;
+        ec_n = ec_bad = 0, ec_seen = en_seq_echoes;
         for (a = 0; a < EN_NPIECES; a++) {
             int16_t pp[P_NPARAMS];
             uint16_t pl;
@@ -272,10 +298,12 @@ int main(void)
             piece(a);
             en_piece(a, pp, &pl);
             cap_pool = pl, cap_root = pp[P_ROOT];
-            qthr = (int)(0.75f * 15.0f / (float)pp[P_TEMPO] * 44100.0f / 256.0f);
+            qthr = (int)(0.75f * (pp[P_METER] == 2 ? 10.0f : 15.0f) / (float)pp[P_TEMPO] * 44100.0f / 256.0f);   /* (6/8: the tempo a dotted quarter) */
             memset(dr_on, 0, sizeof dr_on);
             memset(sq_on, 0, sizeof sq_on);
             off_bad = off_n = off_drone = off_seq = 0, pend = -1, ph_cnt = 0, ph_cur = 255;
+            cap_bar = pp[P_METER] ? 12 : 16, cap_beat = pp[P_METER] == 2 ? 6 : 4;
+            acc_n = acc_bad = lo_n = lo_odd = ps_n = ps_off = 0;
             f0 = en_lead_ficta, l0 = en_lead_landini, t0 = en_lead_trills, b0 = en_lead_bared;
             cap = 1;
             en_play(1);
@@ -284,7 +312,7 @@ int main(void)
             for (k = 0; k < ph_cnt; k++) {       /* (the estampie's endings: each phrase's last 3 against the last of its
                                                   * role in the same section) */
                 const int ro = ph_role[k];
-                if ((ro != LR_CALL && ro != LR_ANSWER) || ph_n[k] < 3)
+                if ((ro != LR_CALL && ro != LR_ANSWER) || ph_n[k] < 3 || k == ph_cnt - 1)   /* (the last: cut by the end of the run) */
                     continue;
                 if (prev[ro] >= 0 && ph_sec[prev[ro]] == ph_sec[k]) {
                     const int j = prev[ro];
@@ -310,12 +338,42 @@ int main(void)
                 CHECK(en_lead_ficta == f0 && !off_n, "test_ficta_modes %s: %u raised", en_piece_name(a), en_lead_ficta - f0);
             fic_tot += (int)(en_lead_ficta - f0);
             tr_tot += (int)(en_lead_trills - t0);
+            if (pp[P_METER]) {                   /* (triple metres, 2026-12-07) */
+                printf("  %-12s %s: accents %d (off a beat %d), Lead notes %d (off the eighths %d), phrases %d (starting "
+                       "off a beat %d)\n", en_piece_name(a), pp[P_METER] == 2 ? "6/8" : "3/4", acc_n, acc_bad, lo_n, lo_odd,
+                       ps_n, ps_off);
+                CHECK(acc_n >= 20 && !acc_bad, "test_meter_accents %s: %d of %d off a beat", en_piece_name(a), acc_bad, acc_n);
+                CHECK(lo_n >= 30 && lo_odd * 20 <= lo_n && ps_off * 5 <= ps_n, "test_meter_lead %s: %d of %d notes off the "
+                      "eighths, %d of %d phrases off a beat", en_piece_name(a), lo_odd, lo_n, ps_off, ps_n);
+            }
             if (pp[P_FORM] == 1)
                 CHECK(same[0] >= 2 && same[1] >= 2 && !diff[0] && !diff[1] && !od, "test_estampie %s: calls %d alike %d not, "
                       "answers %d alike %d not, %d answers ending as their call", en_piece_name(a), same[0], diff[0],
                       same[1], diff[1], od);
         }
         CHECK(fic_tot >= 6 && tr_tot >= 2, "test_close: %d raised 7ths, %d trills over the ten", fic_tot, tr_tot);
+        /* (iteration 5, 2026-12-07) the ostinato under the Lead: some of its notes left out, and the répons: some,
+         * each note one of the Lead's last, an octave down */
+        printf("  ostinato: %u notes left out under the Lead, %d répons notes (%d not the Lead's)\n",
+               en_seq_thinned - th0, ec_n, ec_bad);
+        CHECK(en_seq_thinned - th0 >= 20u && ec_n >= 3 && !ec_bad, "test_ostinato: %u left out, %d répons notes, %d "
+              "not the Lead's", en_seq_thinned - th0, ec_n, ec_bad);
+    }
+    /* (iteration 5) Fire: heard, bounded, alone (the other layers at 0), 20 s */
+    {
+        float r;
+        fresh();
+        en_set(P_CHORD, 0), en_set(P_SEQ, 0), en_set(P_LEAD, 0), en_set(P_SEQ2, 0);
+        en_set(P_CRACKLE, 50);
+        en_set(P_NCHAR, EN_NNCHAR - 1);
+        en_play(1);
+        run(1.0f);
+        peak = sum2 = 0.0f;
+        run(20.0f);
+        r = 10.0f * log10f(sum2 / (20.0f * 44100.0f * 2.0f) + 1e-20f);
+        printf("  %s: rms %.1f dB, peak %.3f\n", EN_NCHAR_NAME[EN_NNCHAR - 1], (double)r, (double)peak);
+        CHECK(!strcmp(EN_NCHAR_NAME[EN_NNCHAR - 1], "Fire") && r > -45.0f && r < -25.0f && peak < 0.9f && peak == peak,
+              "test_fire: rms %.1f dB, peak %.3f", (double)r, (double)peak);
     }
     printf(fails ? "dq: %d FAILED\n" : "dq: ok\n", fails);
     return fails != 0;

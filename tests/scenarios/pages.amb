@@ -72,11 +72,11 @@ said Seq2 move page, voice Moog: Width
 tap SAVE
 wait 300
 expect view 19
-said Atmosphere page, character Drops: Density -50, Width 50, Drift 0, Air 0
+said Atmosphere page, character Drops: Drops -50, Width 50, Showers 0, Hiss 0
 tap SAVE
 wait 300
 expect view 21
-said Atmos sound page, character Drops: Colour 0, Ring 50, Reverb 50, Echo 50
+said Atmos sound page, character Drops: Tone 0, Ring 50, Reverb 50, Echo 50
 tap SAVE
 wait 300
 expect view 25

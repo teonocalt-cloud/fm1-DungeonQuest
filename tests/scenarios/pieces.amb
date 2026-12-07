@@ -18,7 +18,7 @@ expect piece 9
 turn PRESET 1
 wait 300
 expect piece 0
-# piece 0's Sequence Length (Crypts' 8) to 4, then to piece 3 (Tavern) and back: kept
+# piece 0's Sequence Length (Crypts' 8) to 4, then to piece 3 (Tavern: 12, its 6/8) and back: kept
 tap ARP
 wait 300
 spin K3 -4
@@ -27,7 +27,7 @@ expect par28 4
 turn PRESET 3
 wait 300
 expect piece 3
-expect par28 8
+expect par28 12
 turn PRESET -3
 wait 300
 expect par28 4
@@ -39,7 +39,7 @@ wait 300
 expect dirty 0
 reboot
 wait 1000
-expect format 12
+expect format 13
 expect piece 0
 expect par28 4
 # GLO held on (1.5 s): back to its recipe
