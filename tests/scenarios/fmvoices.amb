@@ -1,12 +1,13 @@
 # (the voices batch, item 5) the FM voices on each layer's ALGORITHM, after the voices that were there before them:
 # said, and at their numbers (the Sequence's 6..15, Sequence 2's 7..16, the Lead's 5..7; none on the Drone since the user's ear); a shot of
 # a long name on each page (the screen's field holds 9 characters: build/scenarios/fmvoices/)
+# (DUNGEONQUEST: from Crypts, the Sequence on Pluck, 5, one on to the first FM voice)
 wait 300
 listen
 tap ARP
 wait 300
 expect view 2
-turn ALGO 6
+turn ALGO 1
 wait 300
 said VOICE FM Keys
 expect par33 6
@@ -81,11 +82,11 @@ turn ALGO 1
 wait 300
 said VOICE Organ
 expect par22 0
-# the Lead: from Odyssey, five on
+# the Lead: from FM Brass (Crypts), eight on (round the ten)
 tap LFO
 wait 300
 expect view 3
-turn ALGO 5
+turn ALGO 8
 wait 300
 said VOICE FM Lead
 expect par34 5

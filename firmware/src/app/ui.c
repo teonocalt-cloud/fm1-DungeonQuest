@@ -27,7 +27,7 @@ enum { V_DUB, V_CHORD, V_TEXTURE, V_BASS, V_DRUMS, V_SPACE, V_SETUP, NPAGES, V_M
        V_DSND, V_CFM, V_PFM, V_BFM, V_CHORDS, V_PAT, V_PERF, V_KEY, V_NSND, V_ESND, V_NSND2, V_ARC, V_SMOVE, V_S2MOVE, V_AMOVE, NVIEWS };
 /* (V_PERF: PERFORM's knobs, the master actions; V_MIX while white 6 is held. V_KEY: HOME again, the key and the
  * tempo, the Dub page's second) */
-static const char *const VIEW_NAME[NVIEWS] = {"Nachtfahrt", "Drone", "Sequence", "Lead", "Sequence 2", "Space", "Setup",
+static const char *const VIEW_NAME[NVIEWS] = {"DungeonQuest", "Drone", "Sequence", "Lead", "Sequence 2", "Space", "Setup",
                                               "Mix", "Drone sound", "Seq sound", "Lead sound", "Seq2 sound",
                                               "Drone move", "Repeats", "Lead move", "Chords", "Pattern", "Perform", "Key",
                                               "Atmosphere", "Echo", "Atmos sound", "Arc", "Seq move", "Seq2 move",
@@ -352,7 +352,7 @@ static const char *mode_name(void)
 /* the modes as they're stepped through (ALGORITHM, the Key page's Mode): the most common first. (The values kept
  * are the engine's, MODE_*) */
 static const uint8_t MODE_ORDER[EN_NMODES] = {MODE_AEOLIAN, MODE_IONIAN, MODE_DORIAN, MODE_MIXOLYDIAN, MODE_PENT_MIN,
-                                              MODE_PENT_MAJ, MODE_PHRYGIAN, MODE_LYDIAN};
+                                              MODE_PENT_MAJ, MODE_PHRYGIAN, MODE_LYDIAN, MODE_HARM_MIN, MODE_PHRY_DOM};
 static int mode_pos(int m)
 {
     int i;
@@ -1514,7 +1514,7 @@ static void input(void)
             en_prog_rewalk();
             {   /* the character, and what it does */
                 static const char *const WHAT[EN_NWALK] = {"Home: stays near home", "Wander: roams wider",
-                                                         "Free: goes anywhere"};
+                                                         "Free: goes anywhere", "Modal: the mode's own moves"};
                 say("WALK", WHAT[w]);
             }
         } else if (vp >= 0) {
@@ -2215,11 +2215,12 @@ static void draw_pattern(void)
  * progression shows that the chord before it goes on */
 static void draw_slots(void)
 {
-    static const char *const HEAD[4] = {"HOME: THE WALK WRITES SLOT 8", "WANDER: THE WALK WRITES SLOT 8",
-                                        "FREE: THE WALK WRITES SLOT 8", "LOOP: THE SLOTS IN TURN"};
+    static const char *const HEAD[5] = {"HOME: THE WALK WRITES SLOT 8", "WANDER: THE WALK WRITES SLOT 8",
+                                        "FREE: THE WALK WRITES SLOT 8", "MODAL: THE WALK WRITES SLOT 8",
+                                        "LOOP: THE SLOTS IN TURN"};
     int i, loop = (proj.par[P_PMODE] & EN_PLOOP) != 0, n = loop ? prog_count() : EN_NPROG;
     char nm[16];
-    text_c(120, -1, &FONT_XS, HEAD[loop ? 3 : (proj.par[P_PMODE] & 3) % EN_NWALK], K_ACC);
+    text_c(120, -1, &FONT_XS, HEAD[loop ? 4 : (proj.par[P_PMODE] & 3) % EN_NWALK], K_ACC);
     for (i = 0; i < EN_NPROG; i++) {
         int32_t x = 12 + (i & 3) * 55, y = 30 + (i >> 2) * 46;   /* (the two rows in the middle) */
         int filled = !slot_is_gap(i), now = en_playing && i == en_prog_pos && n, sel = i == ui.slot;
@@ -2305,7 +2306,8 @@ static void draw_card(uint32_t now)
     text_c(CX, y + 28, &FONT_XS, ui.card_text, tc);
 }
 
-#define BERLIN_BY "CRANKY MAN"                   /* (the user's name, on the main screen and the launch screen) */
+#define BERLIN_BY "after NACHTFAHRT"             /* (DUNGEONQUEST: top right of the main screen and on the launch screen,
+                                                  * where NACHTFAHRT showed its author's name: credits the firmware it comes from) */
 static void draw_main(void)
 {
     uint32_t now = plat_ms(), h = hash(2166136261u, (uint32_t)en_frozen << 16 | proj.piece << 24 | (uint32_t)en_playing << 17), i;
@@ -3227,9 +3229,9 @@ static void splash_band(int f, int32_t oy)
     for (k = 0; k < 14; k++)
         cv_rect(SX[k], SY[k] - oy, 1, 1, mix(K_BG, K_DIM, 3 + (k & 3)));
     if (f >= 1)
-        text_c(120, 92 - oy, &FONT_L, "NACHTFAHRT", mix(K_BG, K_TEXT, f >= 8 ? 16 : 2 * f));
+        text_c(120, 92 - oy, &FONT_L, "DUNGEONQUEST", mix(K_BG, K_TEXT, f >= 8 ? 16 : 2 * f));
     if (f >= 8)
-        text_c(120, 132 - oy, &FONT_S, "by " BERLIN_BY, mix(K_BG, K_BELL, f >= 16 ? 16 : 2 * (f - 7)));
+        text_c(120, 132 - oy, &FONT_S, BERLIN_BY, mix(K_BG, K_BELL, f >= 16 ? 16 : 2 * (f - 7)));
     if (f >= 16)
         text_c(120, 224 - oy, &FONT_XS, EN_VERSION, K_DIM);
     cv_blit(0, (uint32_t)oy);

@@ -4,7 +4,7 @@ wait 500
 # REC pressed while a Lead key is held, the key let go under it
 key w3 down
 wait 300
-expect lastnote_ch3 67
+expect lastnote_ch3 65
 press REC
 wait 200
 key w3 up

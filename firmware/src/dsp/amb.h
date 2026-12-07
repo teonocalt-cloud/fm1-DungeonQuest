@@ -37,7 +37,8 @@
 
 /* modes: pools relative to the root (bit i: root + i semitones) */
 enum { MODE_IONIAN, MODE_DORIAN, MODE_PHRYGIAN, MODE_LYDIAN, MODE_MIXOLYDIAN, MODE_AEOLIAN, MODE_PENT_MAJ,
-       MODE_PENT_MIN, EN_NMODES };
+       MODE_PENT_MIN, MODE_HARM_MIN, MODE_PHRY_DOM, EN_NMODES };   /* (DUNGEONQUEST, iteration 3: harmonic minor and
+                                        * Phrygian dominant appended, so every saved mode keeps its place) */
 extern const char *const EN_MODE_NAME[EN_NMODES];
 extern const uint16_t EN_MODE_POOL[EN_NMODES];
 extern const char *const EN_NOTE_NAME[12];
@@ -110,6 +111,9 @@ enum {
     P_BRIDGE,                                      /* (format 7) the bridge's move on every filter, 0..100 (+-3 octaves) */
     P_LMEM,                                        /* (format 8) Memory: how much the Lead keeps its ideas, 0..100 (the
                                                     * chance a block's motif is kept; 0 a fresh one every pair) */
+    P_FORM,                                        /* (DUNGEONQUEST, iteration 4b, format 12) the Lead's form: 0 free
+                                                    * (calls and answers), 1 estampie (puncta, each with the section's
+                                                    * ouvert then its clos: Tavern, Ride); the recipes' only, on no knob */
     P_NPARAMS
 };
 #define P_MW1 P_SWEEP                              /* (the Sequence's Width is its Sweep: one parameter) */
@@ -229,6 +233,9 @@ extern volatile uint8_t en_lead_slot, en_lead_blk, en_lead_int;
  * is near its limit: never more than 1); the notes in the white keys' capture buffer now; the theme (slot 0): its
  * entries (degrees from the chord root's, LD_REST: a rest; lengths in sixteenths) into off and dur, its count */
 extern volatile uint8_t en_lead_dmax;
+extern volatile uint32_t en_lead_ficta, en_lead_landini, en_lead_trills, en_lead_bared;   /* (DUNGEONQUEST, iteration
+                                                  * 4b: 7ths raised at a close, Landini's cadences, trills, chords bared
+                                                  * for a raised 7th) */
 extern volatile uint32_t en_shm_work;            /* (Shimmer) the shifter's samples worked so far (0 at rest) */
 extern volatile float en_shm_ret;                /* (Shimmer) its return's share, 1 (0: the dry's lift alone) */
 int en_state_ok(void);                           /* 1: the plate's and the shifter's state finite (no NaN, Inf) */
@@ -367,7 +374,13 @@ void en_walk_chord(uint32_t pool, int root, int deg, int *r, int *q, int *x);
 void en_prog_rotate(void);                     /* Loop to Endless (by hand): the slot playing up to slot 1 */
 void en_prog_rewalk(void);                     /* the walk's character turned (by hand): its slots walked again, all but
                                                 * the one playing (yours and the gaps kept) */
-enum { EN_WALK_HOME, EN_WALK_WANDER, EN_WALK_FREE, EN_NWALK, EN_PLOOP = 4 };
+enum { EN_WALK_HOME, EN_WALK_WANDER, EN_WALK_FREE, EN_WALK_MODAL, EN_NWALK, EN_PLOOP = 4 };
+/* (DUNGEONQUEST, iteration 3) Modal, the walk's fourth character (the free value of Play's two bits): each mode's own
+ * moves (Aeolian i-VII-VI and i-iv, Phrygian i-bII, Mixolydian I-bVII-IV, harmonic minor's V, ...), no diminished or
+ * augmented chord, and the chords' colours growing with the arc: bare in Emerge (an open fifth, a triad), sus4 and
+ * add9 in Flow, the 7ths and 9ths in Solo and Bridge (the user likes the enriched chords: their evolution) */
+enum { EN_SH_OPEN7, EN_SH_NINTH, EN_SH_FIFTH, EN_SH_TRIAD, EN_SH_ADD9, EN_SH_SUS4, EN_NSH };   /* a walk slot's voicing
+                                        * (its type cell): the open 7th and the 9th NACHTFAHRT's; the rest Modal's */
 extern const char *const EN_WALK_NAME[EN_NWALK];
 #define EN_NNCHAR 10                     /* (BERLIN) the Atmosphere's: None, Wind, Surf, Space, Air, Tape, Drops (was Rain),
                                           * Hail (2026-10-30: appended, so every saved one keeps its character), Rain

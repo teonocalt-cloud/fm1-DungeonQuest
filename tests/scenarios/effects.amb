@@ -1,5 +1,5 @@
 # the effects grid: REC held shows it, the white keys play the effects while held; a tap on REC stays dub hold
-# (on Stratosfear: no Emerge, both sequences from the first bar)
+# (on Ride: a short Emerge, both sequences from the first bars)
 wait 300
 turn PRESET 4
 wait 300

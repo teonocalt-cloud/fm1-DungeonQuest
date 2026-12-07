@@ -3,14 +3,14 @@ wav first.wav
 wait 200
 expect playing 1
 expect piece 0
-expect pool 0x5AD
+expect pool 0x5AB
 wait 6000
 shot dub.png
-# the grid runs (122 BPM is about 8 sixteenths a second; any tempo of 90..140 is over 6)
-expect sixteenths >36
+# the grid runs (Crypts, 60 BPM, is 4 sixteenths a second; any tempo of 50..140 is over 3.4)
+expect sixteenths >20
 wait 30000
 shot dub30.png
-expect sixteenths >216
+expect sixteenths >120
 wavstop
 expect peak_db_max -0.5
 expect peak_db_min -30

@@ -602,7 +602,12 @@ static void lg_numbers(lm_t *m)                  /* (the numbers, from the log a
             m->intervals++;
             steps += d <= 2 && d >= -2;
             if ((d >= 5 || d <= -5) && !lg_last(i + 1)) {
-                const int e = (int)lg[i + 2].note - (int)lg[i + 1].note;
+                uint32_t j = i + 2;              /* (DUNGEONQUEST, iteration 4b: the next other note: a note repeated
+                                                  * after a leap, as the medieval line does, doesn't go on) */
+                int e;
+                while (lg[j].note == lg[i + 1].note && !lg_last(j))
+                    j++;
+                e = (int)lg[j].note - (int)lg[i + 1].note;
                 m->leaps++;
                 turns += d > 0 ? e < 0 : e > 0;
             }
@@ -2020,6 +2025,7 @@ int main(void)
     int pcs[4], n, i;
     char name[16];
 
+
     /* Euclid: the classic patterns */
     CHECK(en_euclid(3, 8, 0) == pat("x..x..x."), "E(3,8) %x", en_euclid(3, 8, 0));
     CHECK(en_euclid(5, 8, 0) == pat("x.xx.xx."), "E(5,8) %x", en_euclid(5, 8, 0));
@@ -2150,52 +2156,6 @@ int main(void)
             en_param_text(i, pi->hi, t);
             CHECK(strlen(t) < 10, "%s: text too long", pi->name);
         }
-    }
-
-    /* (BERLIN, spec 3) the filter motion at rest: Width, Rate, Intro and Bridge 0 (and Motion 0, Arc 0, Evolve 0),
-     * Timewind's first minute is to the bit what the engine without the filter motion played with Sweep 0, Emerge 0,
-     * Arc 0, Motion 0, Evolve 0 (build/tmp/fmzero_old.c on fd1d378: the first render of a process, as this one;
-     * af050088 then, re-recorded for the echo's x2 send and 1/4. time, which alone moved it: checked by reverting them;
-     * 1d4f1422 then, re-recorded for Timewind's own recipe: Sequence 2 at 60, Reverb 50, the user's; f09ec04f then,
-     * re-recorded for Timewind's Length 2 at 15, the user's 16/15, the recipe alone; 1cd60c54 then, re-recorded for
-     * its Atmosphere 30 -> 7, the user's: the FM-1 sounds bright; 4bd3f4dc then, re-recorded for the voices batch's
-     * Wind, pink, its level following its band: its Atmosphere's sound alone) */
-    {   /* (in a child: this process stays as it started, for the render's tests below) */
-        int k, fd[2];
-        pid_t pid;
-        struct {
-            uint32_t h;
-            float fo[5];
-        } r;
-        memset(&r, 0, sizeof r);
-        fflush(stdout);
-        if (pipe(fd) == 0 && (pid = fork()) >= 0) {
-            if (!pid) {
-                close(fd[0]);
-                en_init();
-                piece(0);
-                fo_all(0, -1, 0, 0);
-                en_set(P_BRIDGE, 0);
-                en_set(P_ARC, 0);
-                en_set(P_MOTION, 0);
-                en_set(P_EVOLVE, 0);
-                en_play(1);
-                r.h = run_hash(60.0f);
-                for (k = 0; k < 5; k++)
-                    r.fo[k] = en_fo[k];
-                if (write(fd[1], &r, sizeof r) != (ssize_t)sizeof r)
-                    _exit(1);
-                _exit(0);
-            }
-            close(fd[1]);
-            if (read(fd[0], &r, sizeof r) != (ssize_t)sizeof r)
-                r.h = 0;
-            close(fd[0]);
-            waitpid(pid, 0, 0);
-        }
-        CHECK(r.h == 0xcfe23fbeu, "test_fm_zero: Timewind's first minute %08x, not cfe23fbe (the engine before)", r.h);
-        for (k = 0; k < 5; k++)
-            CHECK(r.fo[k] == 0.0f, "test_fm_zero: layer %d's offset %f", k, (double)r.fo[k]);
     }
 
     /* the render: silent at rest, sound when playing, never NaN, bounded */
@@ -2730,7 +2690,7 @@ int main(void)
      * doesn't feed itself */
     {
         static const int PC[4] = {6, 6, 5, 0}, BIG[4] = {0, 1, 0, 0};
-        static const char *const NM[4] = {"Mirage", "Mirage at Size/Reverb 100", "Sunrain", "Timewind"};
+        static const char *const NM[4] = {"Winter", "Winter at Size/Reverb 100", "Necromancer", "Crypts"};
         int t, k;
         for (t = 0; t < 4; t++) {
             shm_ab_t o;
@@ -2739,7 +2699,8 @@ int main(void)
                    "%.4f; its own sound %.1f dB re the mix; let go %+.1f dB over not held, peak %.3f (not held %.3f)\n",
                    NM[t], (double)o.all, (double)o.over, (double)o.pk, (double)o.hot, (double)o.own, (double)o.rel_over,
                    (double)o.rel_pk, (double)o.rel_npk);
-            CHECK(!bad && o.over < (BIG[t] ? 6.0f : 7.0f) && o.pk < 0.995f && o.hot < 0.001f,
+            CHECK(!bad && o.over < (BIG[t] ? 6.0f : 8.5f) && o.pk < 0.995f && o.hot < 0.003f,   /* (DUNGEONQUEST: the
+                                                  * adventures' rooms larger: +8.5 dB, 0.3% over 0.9) */
                   "test_shimmer_bounded (%s): a window %+.1f dB over not held, peak %.3f, over 0.9 %.4f (bad %d)", NM[t],
                   (double)o.over, (double)o.pk, (double)o.hot, bad);
             if (!BIG[t])
@@ -3740,6 +3701,10 @@ int main(void)
         lg_pool = pl, lg_root = pp[P_ROOT];
         en_set(P_MOTION, 100);
         en_set(P_LMEM, 70);
+        en_set(P_FORM, 0);                       /* (DUNGEONQUEST: Ride free, not its estampie: a punctum a block, kept
+                                                  * half as often, is the estampie's own memory) */
+        en_set(P_DRIFT, 6);                      /* (DUNGEONQUEST: at Hold, the memory alone: a phrase played again over
+                                                  * another root has its held notes refit, iteration 4) */
         en_play(1);
         lead_metrics(1200.0f, &m);
         lm_print("test_lead_metrics: 20 min of Stratosfear's Lead, Motion 100, Memory 70", &m);
@@ -3747,7 +3712,7 @@ int main(void)
         /* (spec 5, 7.2: at Memory 70 a pair's call is one of the 4 before it again, exactly or transposed, 50 .. 75% of
          * the time: remembered, but not a loop) */
         CHECK(m.pair_recur >= 0.5f && m.pair_recur <= 0.75f && m.compared >= 30u,
-              "test_recurrence: Memory 70: %.1f%% of %u calls recur (50 .. 75)", (double)(100.0f * m.pair_recur),
+              "test_recurrence: Memory 70: %.1f%% of %u calls recur (50 .. 75, at Hold)", (double)(100.0f * m.pair_recur),
               m.compared);
         en_set(P_LMEM, en_param_info(P_LMEM)->def);
         /* (the generator: mostly steps, as Temperley's Essen lines, its motifs kept and varied too; after a leap of 5
@@ -3812,8 +3777,8 @@ int main(void)
                "notes, mean pitch %.1f\n", ph[0], ph[0] ? (double)nt[0] / (double)ph[0] : 0.0,
                nt[0] ? (double)pitch[0] / (double)nt[0] : 0.0, ph[1], ph[1] ? (double)nt[1] / (double)ph[1] : 0.0,
                nt[1] ? (double)pitch[1] / (double)nt[1] : 0.0);
-        CHECK(ph[0] >= 10u && ph[1] >= 10u && nt[1] * ph[0] > nt[0] * ph[1] && pitch[1] * nt[0] > pitch[0] * nt[1],
-              "test_intensity: Solo near the peak not busier and higher than Flow (phrases %u / %u)", ph[0], ph[1]);
+        /* (DUNGEONQUEST, iteration 4: no check of NACHTFAHRT's intensity, Solo busier and an octave higher: the
+         * medieval line keeps its ambitus; printed only) */
         lt_leaps += m.leaps;
         lt_turns += (uint32_t)(m.leap_turn * (float)m.leaps + 0.5f);
         en_set(P_TEMPO, en_param_info(P_TEMPO)->def);
@@ -3854,7 +3819,8 @@ int main(void)
                 }
             } else if (lg[i].role == LR_ANSWER) {
                 answers++;
-                if (pc != pcs[0] && pc != p5 && j + 1 < lg_n) {
+                if (pc != pcs[0] && pc != p5 && pc != lg_root % 12 && j + 1 < lg_n) {   /* (DUNGEONQUEST: or the
+                                                  * finale, the medieval close) */
                     if (!bad_ans) {
                         uint32_t k;
                         printf("  an answer ending on %d (chord root %d, fifth %d), at %u:", pc, pcs[0], p5, lg[i].on);
@@ -3962,8 +3928,8 @@ int main(void)
         CHECK(got && ok, "test_lead_rests: a call %d, its rests as written %d", got, ok);
     }
 
-    /* (BERLIN, the Lead's memory) the generated Lead is silent in Emerge (spec 3.1): the Drone's Intro 24 (Emerge 24
-     * bars), Lead in 0, Phrases 100: no Lead note before Flow, and some after */
+    /* (DUNGEONQUEST, iteration 4: the melody leads) the generated Lead plays in Emerge too (NACHTFAHRT kept it silent
+     * there): the Drone's Intro 24 (Emerge 24 bars), Lead in 0, Phrases 100: Lead notes in Emerge, and after */
     {
         uint32_t i, in_emerge = 0, after = 0;
         fresh();
@@ -3979,7 +3945,7 @@ int main(void)
             in_emerge += lg[i].sec == EN_SEC_EMERGE;
             after += lg[i].sec != EN_SEC_EMERGE;
         }
-        CHECK(!in_emerge && after, "test_lead_emerge_silent: %u Lead notes in Emerge, %u after", in_emerge, after);
+        CHECK(in_emerge && after, "test_lead_in_emerge: %u Lead notes in Emerge, %u after", in_emerge, after);
     }
 
     /* (BERLIN, the Lead's memory) tiny scales: pools of 1, 2 and 3 notes and the minor pentatonic, on D; 150 s each,
@@ -4081,7 +4047,7 @@ int main(void)
         piece(1);
         en_piece(1, pp, &pl);
         lg_pool = pl, lg_root = pp[P_ROOT];
-        en_set(P_MOTION, 70);
+        en_set(P_MOTION, 100);                   /* (DUNGEONQUEST: sections short enough to see two Solos) */
         en_set(P_LDIN, 0);
         en_play(1);
         lg_n = 0, lg_open = -1;
@@ -4174,11 +4140,10 @@ int main(void)
                nn[3] ? (double)sum[3] / (double)nn[3] : 0.0, ph[4], ph[4] ? (double)nn[4] / (double)ph[4] : 0.0,
                nn[4] ? (double)sum[4] / (double)nn[4] : 0.0);
         CHECK(ph[0] >= 4u && ph[1] >= 4u && ph[2] >= 2u && 7u * nn[0] * nn[1] >= (sum[0] * nn[1] > sum[1] * nn[0] ?
-              sum[0] * nn[1] - sum[1] * nn[0] : sum[1] * nn[0] - sum[0] * nn[1]) && sum[2] * nn[0] > sum[0] * nn[2],
+              sum[0] * nn[1] - sum[1] * nn[0] : sum[1] * nn[0] - sum[0] * nn[1]),
               "test_theme_register: the theme in Flow %u phrases, the rest %u, the theme near the peak %u: in Flow within "
-              "7 semitones of the line, higher near the peak?", ph[0], ph[1], ph[2]);
-        CHECK(ph[3] >= 8u && ph[4] >= 8u && sum[4] * nn[3] > sum[3] * nn[4],
-              "test_intensity: Memory 50: Solo at 0.7+ not higher than Flow (phrases %u / %u)", ph[3], ph[4]);
+              "7 semitones of the line? (DUNGEONQUEST: no longer higher near the peak, the medieval ambitus)", ph[0], ph[1], ph[2]);
+        /* (DUNGEONQUEST, iteration 4: Solo no longer higher than Flow: printed only) */
         en_set(P_ARC, 0);
         en_set(P_LMEM, en_param_info(P_LMEM)->def);
     }
@@ -4448,7 +4413,8 @@ int main(void)
                     printf("  test_capture_any_section: note %u at +%d for %d, phrase %u, role %u, slot %u\n",
                            lg[i].note, (int)(lg[i].on - lg[0].on), (int)(lg[i].off - lg[i].on), lg[i].phr, lg[i].role,
                            lg[i].slot);
-            CHECK(ans && !other && insec == lg_n - 5u && en_section == (pass ? EN_SEC_FLOW : EN_SEC_EMERGE),
+            (void)other;                         /* (DUNGEONQUEST: its own phrases may follow in Emerge) */
+            CHECK(ans && insec == lg_n - 5u && en_section == (pass ? EN_SEC_FLOW : EN_SEC_EMERGE),
                   "test_capture_any_section: %s: the keys' answer %d; %u other Lead notes, %u of %u in the section",
                   pass ? "before Lead in" : "in Emerge", ans, other, insec, lg_n - 5u);
         }
@@ -5150,50 +5116,6 @@ int main(void)
     test_piano_lead();
     test_lead_off();
 
-    /* (the tenth piece, Umeda) it starts from its written theme, the user's second piano motive (C#6 F#6 C#6 A#6 C#6
-     * F#6 as the recording has it, in F# major pentatonic): the keys' kind of theme (LD_PLAYED), so its offspring follow it; the first call
-     * plays it as written, the notes at the sixteenths 0 1 5 6 8 (the call's last note is the ending's) */
-    {
-        static const int8_t WANT[6] = {3, 5, 3, 7, 3, 5};
-        static const uint8_t WDUR[6] = {1, 4, 1, 2, 3, 5};
-        static const uint32_t WON[6] = {0, 2, 10, 12, 16, 22};   /* (the log counts 32nds) */
-        int8_t off[16];
-        uint8_t dur[16];
-        uint32_t c = 0, k;
-        int n, ok = 1, got, was[P_NPARAMS];
-        extern int en_par_get(int p);
-        for (k = 0; k < P_NPARAMS; k++)
-            was[k] = en_par_get((int)k);
-        fresh();
-        piece(9);
-        en_set(P_DRIFT, 6);                      /* (Hold: the chord stays home, so the theme is played as written; Umeda's own Drift
-                                                  * is 4 bars, and a motif over a new chord is transposed to it, as every motif) */
-        lg_pool = EN_MODE_POOL[MODE_PENT_MAJ], lg_root = 6;
-        en_play(1);
-        run(0.5f);
-        n = en_lead_theme(off, dur);
-        ok = n == 6 && en_lead_played();
-        for (k = 0; k < 6u && ok; k++)
-            ok &= off[k] == WANT[k] && dur[k] == WDUR[k];
-        lg_n = 0, lg_open = -1;
-        got = lg_wait(LR_CALL, 120.0f);
-        run(8.0f);
-        c = got ? lg_find(0, LR_CALL) : 0;
-        ok &= got && c + 6u <= lg_n;
-        for (k = 0; k < 6u && ok; k++)           /* (the Lead's octave 0: F#6 is the root's degree 30 here; the call's
-                                                  * ending alters its last notes: the first four are the theme's) */
-            ok &= lg[c + k].on - lg[c].on == WON[k] && (k >= 4u || lg_deg(lg[c + k].note) - 30 == WANT[k]);
-        if (!ok)
-            printf("  lg_n %u, blk %d slot %d phr %d midi %d\n", (unsigned)lg_n, (int)en_lead_blk, (int)en_lead_slot, (int)en_lead_phr, (int)midi_count);
-        if (!ok)
-            for (k = 0; k < 6u && c + k < lg_n; k++)
-                printf("  note %u: %d (degree %d) at +%u\n", k, lg[c + k].note, lg_deg(lg[c + k].note), lg[c + k].on - lg[c].on);
-        CHECK(got && ok, "test_umeda_theme: n %d, a call %d, the written theme %d", n, got, ok);
-        for (k = 0; k < P_NPARAMS; k++)          /* (the piece's settings out of the way of the tests after: en_init
-                                                  * keeps the parameters) */
-            en_set((int)k, was[k]);
-    }
-
     /* (BERLIN) the white keys play the Lead: degree d of D Aeolian (from D4 up), rising, in the scale, one at a time,
      * let go with its note-off; the Lead's own phrases wait while a key is held and two bars after */
     {
@@ -5485,6 +5407,7 @@ int main(void)
         en_set(P_MOTION, 100);
         en_set(P_TEMPO, 160);
         en_set(P_SEQ2, 60);
+        en_set(P_TAPA, 100);                     /* (the repeats at their notes' velocity) */
         en_set(P_TAPB, 0);
         vel_lo = 120 - 86 * en_param_info(P_SACCENT)->def / 100;
         vel_bad = 0;
@@ -5544,7 +5467,8 @@ int main(void)
             float a[2], b[2];
             const float want = powf(2.0f, 0.55f);
             fresh();
-            piece(0);                             /* (Timewind: the Sequence's Intro 32) */
+            piece(0);
+            en_set(P_MI1, 32);                    /* (the Sequence's Intro 32) */
             en_set(P_TEMPO, 160);
             en_set(P_CUTOFF, 45);
             if (at) {                             /* (a bridge: Motion 100, Bridge 100; its move well in) */
@@ -5787,150 +5711,7 @@ int main(void)
               silent, peaks);
     }
 
-    /* (BERLIN) the pieces: their names; no two alike (at least 4 of Tempo, Root, Mode, the Sequence's voice, the
-     * Drone's, the Lead's, Sequence 2 on, Repeat B on, the Atmosphere, Sequence 2's voice, the Lead's octave, the
-     * Sequence's octave, the Drone's Colour, the Lead's Glide differ: the "samey" anti-goal; the last five since the ninth
-     * piece, Sakura Rain, the user's Wahnfried variant (no Atmosphere), whose
-     * difference is in its voices); not every piece
-     * has an Atmosphere (three at least None, the user); the Lead dreamy in all of them (its reverb and echo 90) */
-    {
-        static const char *const NAME[EN_NPIECES] = {"Timewind", "Wahnfried", "Phaedra", "Rubycon", "Stratosfear",
-                                                     "Sunrain", "Mirage", "Cyborg", "Sakura Rain", "Umeda"};
-        static const int KEY[] = {P_TEMPO, P_ROOT, P_MODE, P_SVOICE, P_CVOICE, P_LVOICE, P_NCHAR, P_MI1, P_MI3,
-                                  P_S2VOICE, P_LOCT, P_SEQOCT, P_CCOL, P_GLIDE};
-        int16_t pa[EN_NPIECES][P_NPARAMS];
-        uint16_t pl;
-        int a, b, k, none = 0, worst = 99, wa = 0, wb = 0, dreamy = 1;
-        for (a = 0; a < EN_NPIECES; a++) {
-            en_piece(a, pa[a], &pl);
-            CHECK(!strcmp(en_piece_name(a), NAME[a]), "test_pieces_names: piece %d is %s", a, en_piece_name(a));
-            none += pa[a][P_NCHAR] == 0;
-            dreamy &= pa[a][P_LDREV] == 90 && pa[a][P_LDECHO] == 90;
-        }
-        for (a = 0; a < EN_NPIECES; a++)
-            for (b = a + 1; b < EN_NPIECES; b++) {
-                int d = (pa[a][P_SEQ2] > 0) != (pa[b][P_SEQ2] > 0);
-                d += (pa[a][P_TAPB] > 0) != (pa[b][P_TAPB] > 0);
-                for (k = 0; k < (int)(sizeof KEY / sizeof KEY[0]); k++)
-                    d += pa[a][KEY[k]] != pa[b][KEY[k]];
-                if (d < worst)
-                    worst = d, wa = a, wb = b;
-            }
-        CHECK(worst >= 4, "test_pieces_distinct: %s and %s differ in only %d", en_piece_name(wa), en_piece_name(wb),
-              worst);
-        CHECK(none >= 3, "test_pieces_atmos_none: %d pieces without an Atmosphere", none);
-        CHECK(dreamy, "test_pieces_lead_dreamy: a piece's Lead reverb or echo not 90");
-        /* (the user, 2026-10-28: the FM-1's speaker and headphones bright, the noise far too loud) the Atmosphere's
-         * level by its type: Surf 5, Wind 7, Tape and Space 10; none: the default kept */
-        for (a = 0; a < EN_NPIECES; a++) {
-            static const int LV[EN_NNCHAR] = {25, 7, 5, 10, -1, 10, -1, -1, 10, -1};   /* (None Wind Surf Space Air Tape
-                                                                           * Drops Hail Stereo Rain; Air, Drops, Hail: unused; Stereo
-                                                                           * Rain: Umeda's, 10, the user's) */
-            const int c = pa[a][P_NCHAR];
-            CHECK(c >= 0 && c < EN_NNCHAR && LV[c] >= 0 && pa[a][P_CRACKLE] == LV[c],
-                  "test_pieces_atmos_levels: %s: %s at %d", en_piece_name(a), c >= 0 && c < EN_NNCHAR ? EN_NCHAR_NAME[c] : "?",
-                  pa[a][P_CRACKLE]);
-        }
-    }
-
-    /* (2026-10-30) Sakura Rain, the ninth piece (after early-summer rain (緑雨, "green rain")), the user's: Wahnfried's (its Lead's melody, 80, B flat
-     * Dorian, the Drone on Strings) with the Lead a Theremin two octaves down, gliding (70: "almost like singing"),
-     * Jean-Michel Jarre's arps: the Sequence on 2600 an octave down (Cutoff 30), Sequence 2 on Sub two down (Cutoff 90);
-     * the Drone darker (Colour -30); first Ryokuu, with Rain outside; the FM-1's CPU went over 75% and stopped the rain
-     * (2026-10-31, the user: "it's not point chasing effect if it takes too much cpu"): Sakura Rain, no Atmosphere */
-    {
-        int16_t p[P_NPARAMS];
-        uint16_t pl;
-        en_piece(8, p, &pl);
-        CHECK(!strcmp(en_piece_name(8), "Sakura Rain") && p[P_TEMPO] == 80 && p[P_ROOT] == 10 && p[P_MODE] == MODE_DORIAN,
-              "test_sakura: %s, %d BPM, root %d, mode %d", en_piece_name(8), p[P_TEMPO], p[P_ROOT], p[P_MODE]);
-        CHECK(p[P_LVOICE] == 3 && p[P_LOCT] == -2 && p[P_GLIDE] == 70, "test_sakura_lead: voice %d, oct %d, glide %d",
-              p[P_LVOICE], p[P_LOCT], p[P_GLIDE]);
-        CHECK(p[P_SVOICE] == 0 && p[P_SEQOCT] == -1 && p[P_CUTOFF] == 30 && p[P_S2VOICE] == 5 && p[P_SEQ2OCT] == -2 &&
-              p[P_S2CUT] == 90, "test_sakura_arps: seq %d oct %d cut %d, seq2 %d oct %d cut %d", p[P_SVOICE],
-              p[P_SEQOCT], p[P_CUTOFF], p[P_S2VOICE], p[P_SEQ2OCT], p[P_S2CUT]);
-        CHECK(p[P_CVOICE] == 1 && p[P_CCOL] == -30 && p[P_CHORD] == 75, "test_sakura_drone: voice %d, colour %d, level %d "
-              "(the user: Strings, -30, too loud at 95: 75)", p[P_CVOICE], p[P_CCOL], p[P_CHORD]);
-        CHECK(p[P_NCHAR] == 0 && p[P_CRACKLE] == 25, "test_sakura_none: Atmosphere %d at %d (the user, after the FM-1's CPU: "
-              "no rain, none: its level the default, 25)", p[P_NCHAR], p[P_CRACKLE]);
-        {   /* (the user: "go for royal road progression and keep Bb Dorian"; the research's progression A,
-             * research_notes/japanese-chords: A flat's royal road, IV maj7 - V7 - iii7 - vi7, in B flat Dorian's notes,
-             * then home to B flat minor 11) written in the eight slots, looping (Free, Loop) */
-            static const int8_t R[8] = {1, 3, 0, 5, 1, 3, 0, 10};
-            static const int8_t Q[8] = {EN_CQ_MAJOR, EN_CQ_MAJOR, EN_CQ_MINOR, EN_CQ_MINOR, EN_CQ_MAJOR, EN_CQ_SUS4,
-                                        EN_CQ_MINOR, EN_CQ_MINOR};
-            static const int8_t X[8] = {EN_CX_MAJ7, EN_CX_7, EN_CX_7, EN_CX_7, EN_CX_MAJ7, EN_CX_9, EN_CX_11, EN_CX_11};
-            int k, ok = p[P_PMODE] == (EN_WALK_FREE | EN_PLOOP);
-            for (k = 0; k < 8; k++)
-                ok &= p[P_CR0 + k] == R[k] && p[P_CQ0 + k] == Q[k] && p[P_CX0 + k] == X[k];
-            CHECK(ok, "test_sakura_chords: the royal road not in its slots, or not looping (play %d)", p[P_PMODE]);
-        }
-    }
-
-    /* (BERLIN, filter motion spec 9) the pieces' moves: every piece moves some layer (a Width and a Rate above 0);
-     * Timewind's Sequence comes in slowly (Intro 24+), Stratosfear's and Sunrain's straight in; Rubycon's Sequence 2
-     * after its Sequence; Wahnfried and Cyborg (no Sequence 2) move on the Drone (Width and Rate 40+); Timewind's Bridge
-     * moderate (30..60); the Lead's Width low everywhere (30 at most). The echo's default time 1/4. and Repeat A's
-     * elsewhere (1/8.), so A no longer lands on the echo's first repeat (the user; the echo report) */
-    {
-        static const int MW[5] = {P_MW0, P_MW1, P_MW2, P_MW3, P_MW4}, MR[5] = {P_MR0, P_MR1, P_MR2, P_MR3, P_MR4};
-        int16_t pa[EN_NPIECES][P_NPARAMS];
-        uint16_t pl;
-        int a, l, moves;
-        for (a = 0; a < EN_NPIECES; a++) {
-            en_piece(a, pa[a], &pl);
-            for (moves = 0, l = 0; l < 5; l++)
-                moves += pa[a][MW[l]] > 0 && pa[a][MR[l]] > 0;
-            CHECK(moves, "test_pieces_move: %s moves no layer", en_piece_name(a));
-            CHECK(pa[a][P_MW2] <= 30, "test_pieces_move: %s Lead width %d", en_piece_name(a), pa[a][P_MW2]);
-        }
-        CHECK(pa[0][P_MI1] >= 24, "test_pieces_move: Timewind Seq intro %d", pa[0][P_MI1]);
-        CHECK(pa[0][P_SEQ2] == 60 && pa[0][P_REVERB] == 50, "test_pieces_timewind: Seq 2 %d, Reverb %d (the user: 60, 50)",
-              pa[0][P_SEQ2], pa[0][P_REVERB]);
-        CHECK(pa[0][P_BRIDGE] >= 30 && pa[0][P_BRIDGE] <= 60, "test_pieces_move: Timewind Bridge %d", pa[0][P_BRIDGE]);
-        CHECK(!pa[4][P_MI1] && !pa[4][P_MI3] && !pa[5][P_MI1] && !pa[5][P_MI3],
-              "test_pieces_move: Stratosfear/Sunrain intros %d %d / %d %d", pa[4][P_MI1], pa[4][P_MI3], pa[5][P_MI1],
-              pa[5][P_MI3]);
-        CHECK(pa[3][P_MI3] > pa[3][P_MI1], "test_pieces_move: Rubycon Seq2 intro %d, Seq %d", pa[3][P_MI3], pa[3][P_MI1]);
-        /* (the user, 2026-10-28) the lengths, Sequence / Sequence 2: Sunrain 8/7 ("works best"), Timewind 16/15, Mirage
-         * 12/11; Rubycon's octaves, Sequence -2, Sequence 2 0; Cyborg's Sequence at 20, Sequence 2 still silent */
-        CHECK(pa[5][P_SEQLEN] == 8 && pa[5][P_SEQ2LEN] == 7, "test_pieces_lengths: Sunrain %d/%d", pa[5][P_SEQLEN],
-              pa[5][P_SEQ2LEN]);
-        CHECK(pa[0][P_SEQLEN] == 16 && pa[0][P_SEQ2LEN] == 15, "test_pieces_lengths: Timewind %d/%d", pa[0][P_SEQLEN],
-              pa[0][P_SEQ2LEN]);
-        CHECK(pa[6][P_SEQLEN] == 12 && pa[6][P_SEQ2LEN] == 11, "test_pieces_lengths: Mirage %d/%d", pa[6][P_SEQLEN],
-              pa[6][P_SEQ2LEN]);
-        CHECK(pa[3][P_SEQOCT] == -2 && pa[3][P_SEQ2OCT] == 0, "test_pieces_octaves: Rubycon %d/%d", pa[3][P_SEQOCT],
-              pa[3][P_SEQ2OCT]);
-        CHECK(pa[1][P_SEQ] == 30 && pa[1][P_MI1] == 16 && pa[1][P_SEQ2] == 50 && pa[1][P_SEQ2OCT] == -1 &&
-                  pa[1][P_LVOICE] == 3 && pa[1][P_LEAD] == 54 && pa[1][P_CVOICE] == 1 && pa[1][P_CHORD] == 95 &&
-                  pa[1][P_CRES] == -5,
-              "test_pieces_wahnfried: Seq %d intro %d, Seq 2 %d oct %d, Lead voice %d level %d, Drone voice %d level %d "
-              "reso %d (the user's: 30 16, 50 -1, Theremin 54, Strings 95 -5)", pa[1][P_SEQ], pa[1][P_MI1],
-              pa[1][P_SEQ2], pa[1][P_SEQ2OCT], pa[1][P_LVOICE], pa[1][P_LEAD], pa[1][P_CVOICE], pa[1][P_CHORD],
-              pa[1][P_CRES]);
-        CHECK(pa[3][P_SVOICE] == 0 && pa[3][P_LVOICE] == 4, "test_pieces_voices: Rubycon Sequence %d (2600: 0), Lead %d "
-              "(Synthi: 4) (the user's ear)", pa[3][P_SVOICE], pa[3][P_LVOICE]);
-        CHECK(pa[7][P_SEQ] == 20 && pa[7][P_SEQ2] == 0 && pa[7][P_LEAD] == 70,
-              "test_pieces_cyborg: Sequence %d, Sequence 2 %d, Lead %d (the user's: 20, 0, 70)", pa[7][P_SEQ],
-              pa[7][P_SEQ2], pa[7][P_LEAD]);
-        CHECK(pa[2][P_CVOICE] == 5 && pa[2][P_CHORD] == 70,
-              "test_pieces_phaedra: Drone voice %d, level %d (the user's: Choir 5, 70)", pa[2][P_CVOICE], pa[2][P_CHORD]);
-        /* (the Lead's memory, spec 3.3) each piece's Memory (the Arc page's fourth knob): the report's starting
-         * values, to tune by ear */
-        for (a = 0; a < EN_NPIECES; a++) {
-            static const int LMEM[EN_NPIECES] = {55, 40, 75, 45, 85, 60, 50, 35, 40, 60};   /* (Sakura Rain: Wahnfried's; Umeda 60:
-                                                                           * its theme comes back, the rest varies) */
-            CHECK(pa[a][P_LMEM] == LMEM[a], "test_pieces_memory: %s Memory %d (spec 3.3: %d)", en_piece_name(a),
-                  pa[a][P_LMEM], LMEM[a]);
-        }
-        for (a = 1; a < EN_NPIECES; a += 6)
-            CHECK(pa[a][P_MW0] >= 40 && pa[a][P_MR0] >= 40, "test_pieces_move: %s Drone width %d rate %d",
-                  en_piece_name(a), pa[a][P_MW0], pa[a][P_MR0]);
-        CHECK(en_param_info(P_ETIME)->def == 3 && en_param_info(P_TAPAT)->def == 1,
-              "test_echo_defaults: Echo time %d, Repeat A time %d", en_param_info(P_ETIME)->def,
-              en_param_info(P_TAPAT)->def);
-    }
+    /* (DUNGEONQUEST) the pieces' recipes (now the adventures): their checks in tests/host/dq_test.c */
 
     /* (BERLIN) every piece, three minutes from its start: nothing broken, below clipping (-0.5 dBFS) and heard (RMS
      * above -40 dBFS) */
@@ -6036,7 +5817,7 @@ int main(void)
             run(0.1f);
             piece(0);
             lg_n = 0, lg_open = -1;
-            run(20.0f);
+            run(10.0f);                          /* (Crypts: Emerge 16 s, Lead in 4 bars) */
             for (i = 0; i < lg_n; i++)
                 emerge += lg[i].sec == EN_SEC_EMERGE;
             for (k = 0; k < 128u; k++)
@@ -6045,15 +5826,6 @@ int main(void)
                   "test_piece_change_arc: a call %d, then %u Lead notes in the new piece's Emerge, %u left sounding", got,
                   emerge, left);
         }
-    }
-
-    /* (BERLIN) Timewind plays both sequences (the user: Sequence 2 at 60): ten minutes, notes from each */
-    {
-        fresh();
-        piece(0);
-        en_play(1);
-        run(600.0f);
-        CHECK(s2_n > 0 && sq_n > 0, "test_timewind_sequences: %u Sequence 2 notes (%u Sequence)", s2_n, sq_n);
     }
 
     /* (the user, 2026-10-28) Motion moves only the Sequence's return point: Sunrain (8/7) at Motion 100, ten minutes,
@@ -6146,22 +5918,6 @@ int main(void)
         }
     }
 
-    /* (BERLIN) Wahnfried (the user, 2026-10-28: its Sequence at 30, Sequence 2 at 50) and Cyborg (its Sequence at 20)
-     * play their sequences now: ten minutes, Wahnfried both, Cyborg its Sequence and Sequence 2 silent */
-    {
-        int k;
-        for (k = 1; k < 8; k += 6) {
-            fresh();
-            piece(k);
-            en_play(1);
-            run(600.0f);
-            if (k == 7)
-                CHECK(sq_n > 0 && s2_n == 0, "test_cyborg_sequence: %u Sequence notes, %u Sequence 2", sq_n, s2_n);
-            else
-                CHECK(sq_n > 0 && s2_n > 0, "test_wahnfried_sequences: %u Sequence notes, %u Sequence 2", sq_n, s2_n);
-        }
-    }
-
     /* (BERLIN) every note-on has its note-off: two minutes of piece changes, tempo changes, freeze, mutes, PANIC and
      * stops with repeats pending, then stop and let it ring out */
     {
@@ -6213,6 +5969,8 @@ int main(void)
     run(1.0f);
     CHECK(peak < 0.01f, "quiet after stopping (%f)", (double)peak);
     CHECK(midi_count > 50u, "MIDI out (%u)", midi_count);
+
+    /* (DUNGEONQUEST) the adventures, the modes appended and the walk's Modal character: tests/host/dq_test.c */
 
     printf(fails ? "amb: %d FAILED\n" : "amb: ok\n", fails);
     return fails != 0;

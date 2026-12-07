@@ -17,11 +17,13 @@
 const char *const EN_NOTE_NAME[12] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"};
 /* (Ionian and Aeolian shown as Major and Minor) */
 const char *const EN_MODE_NAME[EN_NMODES] = {"Major", "Dorian", "Phrygian", "Lydian", "Mixolyd.", "Minor",
-                                             "Pent maj", "Pent min"};
+                                             "Pent maj", "Pent min", "Harm min", "Phry dom"};
 #define B(a, b, c, d, e, f, g) (1u << (a) | 1u << (b) | 1u << (c) | 1u << (d) | 1u << (e) | 1u << (f) | 1u << (g))
 const uint16_t EN_MODE_POOL[EN_NMODES] = {
     B(0, 2, 4, 5, 7, 9, 11), B(0, 2, 3, 5, 7, 9, 10), B(0, 1, 3, 5, 7, 8, 10), B(0, 2, 4, 6, 7, 9, 11),
-    B(0, 2, 4, 5, 7, 9, 10), B(0, 2, 3, 5, 7, 8, 10), B(0, 2, 4, 7, 9, 9, 9),  B(0, 3, 5, 7, 10, 10, 10)};
+    B(0, 2, 4, 5, 7, 9, 10), B(0, 2, 3, 5, 7, 8, 10), B(0, 2, 4, 7, 9, 9, 9),  B(0, 3, 5, 7, 10, 10, 10),
+    B(0, 2, 3, 5, 7, 8, 11), B(0, 1, 4, 5, 7, 8, 10)};   /* (DUNGEONQUEST, iteration 3: harmonic minor, the raised 7th;
+                                                       * Phrygian dominant, its 5th mode: the major 3rd over bII) */
 #undef B
 const uint8_t EN_LOOP_LEN[EN_NLOOP] = {13, 17, 23, 29};
 const uint8_t EN_DRUM_N[EN_NDRUM] = {16, 16, 16, 16, 16};
@@ -52,7 +54,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Kind 5", 0, EN_NCQ - 1, 0}, {"Kind 6", 0, EN_NCQ - 1, 0}, {"Kind 7", 0, EN_NCQ - 1, 0}, {"Kind 8", 0, EN_NCQ - 1, 0},
     {"Type 1", 0, EN_NCX - 1, 0}, {"Type 2", 0, EN_NCX - 1, 0}, {"Type 3", 0, EN_NCX - 1, 0}, {"Type 4", 0, EN_NCX - 1, 0},
     {"Type 5", 0, EN_NCX - 1, 0}, {"Type 6", 0, EN_NCX - 1, 0}, {"Type 7", 0, EN_NCX - 1, 0}, {"Type 8", 0, EN_NCX - 1, 0},
-    {"Play", 0, 6, 1},
+    {"Play", 0, 7, 1},
     {"Steps", -32768, 32767, 0}, {"Steps 2", -32768, 32767, 0}, {"Octaves", -32768, 32767, 0},
     {"Octaves 2", -32768, 32767, 0},  {"Skips", -32768, 32767, 0},
     {"Accents", -32768, 32767, 0},   {"Accents 2", -32768, 32767, 0},   {"Seq2 intro", 0, 64, 0},
@@ -68,6 +70,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Noise width", 0, 100, 50}, {"Noise plate", 0, 100, 50}, {"Noise echo", 0, 100, 50}, {"Atmos width", 0, 100, 20},
     {"Noise LFO", 0, 100, 0}, {"Arc", 0, 100, 0},
     {"Atmos rate", 0, 100, 30}, {"Atmos intro", 0, 64, 0}, {"Bridge", 0, 100, 40}, {"Memory", 0, 100, 50},
+    {"Form", 0, 1, 0},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 /* (the voices batch, item 5) a shake's voices (the user, 2026-10-30: "currently only add the choir, we just want to
@@ -97,137 +100,144 @@ int en_voice_shake_n(int p)
  *  is Sweep); the Lead's Width kept low; Bridge the middle section's move. Memory: how much the Lead keeps its ideas,
  *  the Lead's memory spec 3.3's starting values, to tune by ear; every piece's set, Mirage's 50 the default too, so
  *  the table reads whole) */
-static const int16_t PC_TIMEWIND[] = {        /* Schulze, Bayreuth Return: an organ through the phaser; Sequence 2
-                                                * at its default 60 and the reverb at 50, the lengths 16/15 (the user's
-                                                * ear) */
-    P_TEMPO, 96, P_ROOT, 2, P_MODE, MODE_AEOLIAN,
-    P_SVOICE, 0, P_SEQLEN, 16, P_SEQ2LEN, 15, P_SEQGRID, 1, P_DENSITY, 65, P_REVERB, 50,
-    P_TAPB, 50, P_TAPBT, 2,
-    P_CVOICE, 0, P_PHASER, 60, P_DRIFT, 3, P_PMODE, EN_WALK_HOME,
-    P_LVOICE, 0, P_LDIN, 32,
-    P_NCHAR, 1, P_CRACKLE, 7,
-    P_MW0, 30, P_MR0, 25, P_MW2, 15, P_MW4, 30, P_BRIDGE, 45,
-    P_MI1, 32, P_ARC, 25, P_MOTION, 45, P_LMEM, 55, -1};
-static const int16_t PC_WAHNFRIED[] = {       /* Schulze, Wahnfried 1883: roots walking with no home, strings, the
-                                                * Sequence a faint heartbeat under them (the user's ear) */
-    P_TEMPO, 80, P_ROOT, 10, P_MODE, MODE_DORIAN,
-    P_SEQ, 30, P_MI1, 16, P_SEQ2, 50, P_SEQ2OCT, -1,
-    P_CHORD, 95, P_CVOICE, 1, P_PEDAL, 85, P_PHASER, 50, P_CRES, -5, P_DRIFT, 2, P_PMODE, EN_WALK_FREE,
-    P_LEAD, 54, P_LVOICE, 3, P_LTONE, 75, P_VIB, 55, P_LDENS, 60, P_LDIN, 8,
-    P_FEEDBACK, 75, P_REVERB, 45,
-    P_MW0, 45, P_MT0, 60, P_MR0, 45, P_MW2, 15, P_BRIDGE, 30,
-    P_ARC, 20, P_MOTION, 55, P_LMEM, 40, -1};
-static const int16_t PC_SAKURA[] = {         /* (2026-10-30) the ninth piece, the user's: Wahnfried's Lead melody, tempo,
-                                                * key and Strings, the Lead a Theremin two octaves down, gliding ("almost
-                                                * like singing"); Jean-Michel Jarre's arps (the Sequence on 2600 an octave
-                                                * down, dark; Sequence 2 on Sub two down, open); the Drone darker (Colour
-                                                * -30) and quieter (75), on the royal road. First Umeda, then Ryokuu (緑雨,
-                                                * "green rain") with Rain outside; the FM-1's CPU went over 75% and stopped the
-                                                * rain, so, the user (2026-10-31): "it's not point chasing effect if it takes
-                                                * too much cpu": Sakura Rain, no Atmosphere */
-    P_TEMPO, 80, P_ROOT, 10, P_MODE, MODE_DORIAN,
-    P_SEQ, 30, P_MI1, 16, P_SVOICE, 0, P_SEQOCT, -1, P_CUTOFF, 30,
-    P_SEQ2, 50, P_S2VOICE, 5, P_SEQ2OCT, -2, P_S2CUT, 90,
-    P_CHORD, 75, P_CVOICE, 1, P_CCOL, -30, P_PEDAL, 85, P_PHASER, 50, P_CRES, -5, P_DRIFT, 2,
-    /* (the user: "royal road progression, keep Bb Dorian"; research_notes/japanese-chords, progression A) A flat's
-     * royal road in B flat Dorian's notes, IV maj7 - V7 - iii7 - vi7, again, then D flat over E flat and home to B flat
-     * minor 11: the eight slots written, looping, a chord every Drift (8 bars) */
-    P_PMODE, EN_WALK_FREE | EN_PLOOP,
-    P_CR0, 1, P_CQ0, EN_CQ_MAJOR, P_CX0, EN_CX_MAJ7, P_CR1, 3, P_CQ1, EN_CQ_MAJOR, P_CX1, EN_CX_7,
-    P_CR2, 0, P_CQ2, EN_CQ_MINOR, P_CX2, EN_CX_7, P_CR3, 5, P_CQ3, EN_CQ_MINOR, P_CX3, EN_CX_7,
-    P_CR4, 1, P_CQ4, EN_CQ_MAJOR, P_CX4, EN_CX_MAJ7, P_CR5, 3, P_CQ5, EN_CQ_SUS4, P_CX5, EN_CX_9,
-    P_CR6, 0, P_CQ6, EN_CQ_MINOR, P_CX6, EN_CX_11, P_CR7, 10, P_CQ7, EN_CQ_MINOR, P_CX7, EN_CX_11,
-    P_LEAD, 60, P_LVOICE, 3, P_LOCT, -2, P_GLIDE, 70, P_LTONE, 75, P_VIB, 55, P_LDENS, 60, P_LDIN, 2,   /* (the user: the
-                                                  * Lead too quiet for the speaker, 60; in sooner, 2 bars) */
-    P_FEEDBACK, 75, P_REVERB, 45,
-    P_MW0, 45, P_MT0, 60, P_MR0, 45, P_MW2, 15, P_BRIDGE, 30,
-    P_ARC, 20, P_MOTION, 55, P_LMEM, 40, -1};
-static const int16_t PC_PHAEDRA[] = {         /* Tangerine Dream, Phaedra: a Moog bass line, Mellotron flutes and choir */
-    P_TEMPO, 149, P_ROOT, 2, P_MODE, MODE_AEOLIAN,
-    P_SVOICE, 1, P_SEQOCT, -1, P_SEQLEN, 16, P_DENSITY, 70, P_SWEEP, 85,
-    P_SEQ2, 40, P_S2VOICE, 1, P_SEQ2OCT, 0, P_SEQ2LEN, 15, P_MI3, 0,
-    P_CHORD, 70, P_CVOICE, 5, P_DRIFT, 4,         /* (the user's ear: the Drone a formant Choir, at 70) */
-    P_LVOICE, 2, P_LDIN, 24,
-    P_NCHAR, 5, P_CRACKLE, 10,
-    P_MW0, 25, P_MW3, 30, P_MR3, 40, P_MW4, 25,
-    P_MI1, 16, P_ARC, 30, P_MOTION, 55, P_LMEM, 75, -1};
-static const int16_t PC_RUBYCON[] = {         /* Tangerine Dream, Rubycon: dark, two sequences out of the drone (the
-                                                * octaves and voices the user's ear: the Sequence -2 on the 2600, Sequence 2 0,
-                                                * the Lead the Synthi) */
-    P_TEMPO, 144, P_ROOT, 5, P_MODE, MODE_AEOLIAN,
-    P_SVOICE, 0, P_SEQOCT, -2, P_SEQLEN, 8, P_CUTOFF, 32, P_SWEEP, 60,
-    P_SEQ2, 55, P_S2VOICE, 5, P_SEQ2OCT, 0, P_SEQ2LEN, 7, P_MI3, 32,
-    P_TAPB, 40, P_TAPBT, 4,
-    P_CHORD, 65, P_CVOICE, 0, P_CCOL, -20, P_PEDAL, 85, P_DRIFT, 4,
-    P_LVOICE, 4, P_LDIN, 32,
-    P_MW0, 35, P_MR0, 25, P_MW3, 30, P_BRIDGE, 50,
-    P_MI1, 16, P_ARC, 40, P_MOTION, 65, P_LMEM, 45, -1};
-static const int16_t PC_STRATOSFEAR[] = {     /* Tangerine Dream, Stratosfear: brighter, driving, the Lead forward */
-    P_TEMPO, 138, P_ROOT, 4, P_MODE, MODE_AEOLIAN,
-    P_SVOICE, 3, P_SEQLEN, 16, P_DENSITY, 70, P_CUTOFF, 55,
-    P_SEQ2, 60, P_S2VOICE, 0, P_SEQ2LEN, 15, P_MI3, 0,
-    P_CVOICE, 1, P_DRIFT, 3,
-    P_LEAD, 52, P_LVOICE, 1, P_LDENS, 65, P_LDIN, 12,
-    P_MR1, 40, P_MW3, 30, P_MR3, 40, P_BRIDGE, 35,
-    P_ARC, 20, P_MOTION, 50, P_LMEM, 85, -1};
-static const int16_t PC_SUNRAIN[] = {         /* Ashra, New Age of Earth: major, the strongest repeats, bright strings;
-                                                * the lengths 8/7 (the user: "works best") */
-    P_TEMPO, 130, P_ROOT, 2, P_MODE, MODE_IONIAN,
-    P_SVOICE, 3, P_SEQLEN, 8, P_CUTOFF, 55,
-    P_SEQ2, 50, P_S2VOICE, 4, P_SEQ2OCT, 0, P_SEQ2LEN, 7, P_MI3, 0,
-    P_TAPA, 100, P_TAPB, 100, P_TAPBT, 3, P_ECHO, 65, P_FEEDBACK, 65,
-    P_CVOICE, 1, P_DRIFT, 3,
-    P_LVOICE, 0, P_LDIN, 16,
-    P_NCHAR, 2, P_CRACKLE, 5,
-    P_MW3, 25, P_MW4, 25, P_BRIDGE, 35,
-    P_ARC, 25, P_MOTION, 45, P_LMEM, 60, -1};
-static const int16_t PC_MIRAGE[] = {          /* Schulze, Mirage: icy, a glass sequence, sparse, a long reverb; the
-                                                * lengths 12/11 (the user's) */
-    P_TEMPO, 95, P_ROOT, 6, P_MODE, MODE_AEOLIAN,
-    P_SVOICE, 4, P_SEQLEN, 12, P_SEQGRID, 1, P_DENSITY, 40, P_SWEEP, 30,
-    P_SEQ2, 45, P_S2VOICE, 4, P_SEQ2OCT, 0, P_SEQ2LEN, 11, P_MI3, 24,
-    P_TAPB, 60, P_TAPBT, 4,
-    P_CVOICE, 4, P_PHASER, 85, P_DRIFT, 4,
-    P_LVOICE, 3, P_LDIN, 24,
-    P_REVERB, 55, P_SIZE, 90,
-    P_NCHAR, 3, P_CRACKLE, 10,
-    P_MW0, 25, P_MR0, 20, P_MW4, 35, P_MR4, 20,
-    P_MI1, 16, P_ARC, 20, P_MOTION, 40, P_LMEM, 50, -1};
-static const int16_t PC_CYBORG[] = {          /* Schulze, Cyborg: early, raw, deep organ drones beating; a quiet
-                                                * Sequence (20, the user's: at its defaults), no Sequence 2; the Lead
-                                                * up front (70, the user's) */
-    P_TEMPO, 70, P_ROOT, 0, P_MODE, MODE_PHRYGIAN,
-    P_SEQ, 20, P_SEQ2, 0,
-    P_CHORD, 70, P_CVOICE, 0, P_CCOL, 25, P_PEDAL, 90, P_PHASER, 20, P_DRIFT, 4, P_PMODE, EN_WALK_WANDER,
-    P_LEAD, 70, P_LVOICE, 3, P_LDENS, 30, P_LOCT, -1, P_LDIN, 8,
-    P_MW0, 50, P_MT0, 70, P_MR0, 45, P_MW2, 10, P_BRIDGE, 30,
-    P_ARC, 15, P_MOTION, 35, P_LMEM, 35, -1};
-static const int16_t PC_UMEDA[] = {           /* (2026-10-31) the tenth piece, the user's: Kankyo Ongaku, the piano in the
-                                                * plazas of Umeda; F sharp major pentatonic at 50 (a sixteenth 0.3 s: the
-                                                * motive's own grid), a quiet Organ pad on the home chord, the Piano on
-                                                * both sequences (sparse, low) and the Lead, the Lead's theme the user's
-                                                * second motive (ld_seed); no Atmosphere (the user: "I prefer the Umeda
-                                                * with None atmosphere": the Rain, then, took about 8 points of
-                                                * the FM-1's load, 72 to 80) */
-    P_TEMPO, 50, P_ROOT, 6, P_MODE, MODE_PENT_MAJ,
-    P_SEQ, 25, P_SVOICE, 16, P_DENSITY, 20, P_SEQOCT, -1, P_MI1, 8,   /* (the user, in the browser: the Piano on both
-                                                  * sequences; Sequence: Volume 25, Density 20, octave -1, Intro 8) */
-    P_SEQ2, 30, P_S2VOICE, 17, P_SCH1, 65, P_SEQ2OCT, -2, P_S2DEC, 70,   /* (Sequence 2: Volume 30, Chance 65, octave -2,
-                                                  * Decay 70) */
-    P_CHORD, 45, P_CVOICE, 0, P_PEDAL, 85, P_DRIFT, 1, P_PMODE, EN_WALK_HOME,   /* (the user: "the drone sounds better with
-                                                  * Organ"; Drift 4 bars; by ear in the browser, "the current good volumes":
-                                                  * Drone 45) */
-    P_LEAD, 70, P_LVOICE, 9, P_GLIDE, 0, P_LDENS, 50, P_LDIN, 2,   /* (the user: no glide, a piano's notes struck) */
-    P_REVERB, 60,
-    P_ARC, 15, P_MOTION, 30, P_LMEM, 60, -1};
-static const struct {
+typedef struct {
     const char *name;
     const int16_t *set;
-} PIECES[EN_NPIECES] = {
-    {"Timewind", PC_TIMEWIND}, {"Wahnfried", PC_WAHNFRIED}, {"Phaedra", PC_PHAEDRA},   {"Rubycon", PC_RUBYCON},
-    {"Stratosfear", PC_STRATOSFEAR}, {"Sunrain", PC_SUNRAIN}, {"Mirage", PC_MIRAGE}, {"Cyborg", PC_CYBORG},
-    {"Sakura Rain", PC_SAKURA}, {"Umeda", PC_UMEDA},
+} pc_t;
+
+/* (DUNGEONQUEST) the adventures: the device's ten pieces, after the Dungeon Synth's (its adventures.py), each what it
+ * sets over the defaults (PARAMS), in pairs, to -1, as NACHTFAHRT's recipes did. All in 4/4 and with no drums for now
+ * (the user, 2026-12-06: triple metres and percussion later); harmonic minor and Phrygian dominant come with iteration
+ * 3, so the Phrygian or the Aeolian stands in. Tempos at 60 or over (the knob's floor). The Atmosphere's levels as the
+ * user's ear set them in NACHTFAHRT (Wind 7, Space 10); Drops 5 and half as dense (Noise density -50: the user, after
+ * Crypts' first listening, 2026-12-06: "un peu forts et trop denses", the harp left as it is). The Lead's reverb and
+ * echo stay at 90 (the defaults). Names in English: the screen's font has no accents (the user's choice).
+ * (iteration 2b, 2026-12-06, after the user's listening: "Crypts: the melody barely heard", "Winter: not
+ * harmonious") the Sequences follow the chords within the scale (Transpose 1, diatonic: NACHTFAHRT's parallel 0
+ * moved the patterns by semitones, out of the mode: E flat over Winter's F major); the Lead in the foreground, as
+ * in dungeon synth the melody leads: louder, more phrases (85..95: NACHTFAHRT's arc keeps the Lead out of Emerge
+ * and plays it a third as often in Flow), in after 2 or 4 bars (not 8 or 16), the intros 4 bars at most (Emerge
+ * lasts the longest intro: 16 bars were a minute at 60) */
+/* (iteration 3, 2026-12-06) every adventure walks Modal (the mode's own moves, the chords' colours growing with the
+ * arc); Ride in harmonic minor, Necromancer and Tombs in Phrygian dominant, as the Python generator has them */
+static const int16_t PC_CRYPTS[] = {          /* (iteration 1, 2026-12-06) "cryptes": C Phrygian, slow; a church organ with
+                                                * a deep pedal; the chords every 8 bars, walking Home; a horn (FM Brass),
+                                                * few notes; a harp (Pluck) far back in eighths; a large, long room; Drops */
+    P_TEMPO, 60, P_ROOT, 0, P_MODE, MODE_PHRYGIAN, P_TRANS, 1,
+    P_CHORD, 60, P_CVOICE, 0, P_PEDAL, 90, P_PHASER, 15, P_CCOL, -10, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 25, P_SVOICE, 5, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 30, P_DECAY, 60, P_TAPA, 30, P_MI1, 4,
+    P_SEQ2, 0,
+    P_LEAD, 70, P_LVOICE, 7, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 4,
+    P_REVERB, 60, P_SIZE, 90, P_CLOUD, 40, P_ECHO, 40, P_FEEDBACK, 45,
+    P_NCHAR, 6, P_CRACKLE, 5, P_NGRAIN, -50,
+    P_MW0, 30, P_MR0, 20, P_MI0, 4, P_BRIDGE, 25,
+    P_ARC, 15, P_MOTION, 30, P_LMEM, 60, -1};
+static const int16_t PC_VESPERS[] = {         /* "vepres": D Dorian; a choir held (the Drone's formant Choir), a voice
+                                                * singing over it (the Lead's Choir); no harp; a cathedral; a little wind */
+    P_TEMPO, 64, P_ROOT, 2, P_MODE, MODE_DORIAN, P_TRANS, 1,
+    P_CHORD, 75, P_CVOICE, 5, P_PEDAL, 80, P_PHASER, 10, P_DRIFT, 3, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 0, P_SEQ2, 0,
+    P_LEAD, 65, P_LVOICE, 8, P_LDENS, 90, P_GLIDE, 30, P_VIB, 30, P_LDIN, 2,
+    P_REVERB, 70, P_SIZE, 95, P_CLOUD, 50, P_ECHO, 35, P_FEEDBACK, 40,
+    P_NCHAR, 1, P_CRACKLE, 7,
+    P_MW0, 35, P_MR0, 20, P_MI0, 4, P_BRIDGE, 20,
+    P_ARC, 15, P_MOTION, 25, P_LMEM, 70, -1};
+static const int16_t PC_BIVOUAC[] = {         /* "bivouac": E Dorian; slow strings, a flute, a harp's lullaby in eighths;
+                                                * the wind in the trees (the campfire comes later) */
+    P_TEMPO, 72, P_ROOT, 4, P_MODE, MODE_DORIAN, P_TRANS, 1,
+    P_CHORD, 70, P_CVOICE, 1, P_PEDAL, 75, P_PHASER, 25, P_CCOL, -10, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 35, P_SVOICE, 5, P_SEQGRID, 0, P_SEQLEN, 12, P_DENSITY, 45, P_DECAY, 55, P_TAPA, 40, P_MI1, 4,
+    P_SEQ2, 0,
+    P_LEAD, 65, P_LVOICE, 2, P_LDENS, 90, P_GLIDE, 20, P_VIB, 35, P_LDIN, 2,
+    P_REVERB, 45, P_SIZE, 60,
+    P_NCHAR, 1, P_CRACKLE, 7,
+    P_MW0, 25, P_MR0, 25, P_BRIDGE, 30,
+    P_ARC, 20, P_MOTION, 40, P_LMEM, 55, -1};
+static const int16_t PC_TAVERN[] = {          /* "taverne": D Mixolydian, lively (its 6/8 waits for the triple metres); a
+                                                * bagpipe drone (Horn), a recorder (Flute), a lute (Pluck) and a dulcimer
+                                                * (FM Clav) ; a small warm room; no Atmosphere (the fire comes later) */
+    P_TEMPO, 96, P_ROOT, 2, P_MODE, MODE_MIXOLYDIAN, P_TRANS, 1,
+    P_CHORD, 60, P_CVOICE, 2, P_PEDAL, 85, P_PHASER, 0, P_DRIFT, 1, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 45, P_SVOICE, 5, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 70, P_DECAY, 40, P_TAPA, 20,
+    P_SEQ2, 30, P_S2VOICE, 10, P_SEQ2LEN, 7, P_SEQ2OCT, 0,
+    P_LEAD, 65, P_LVOICE, 2, P_LDENS, 95, P_GLIDE, 5, P_VIB, 20, P_LTONE, 60, P_LDIN, 2,
+    P_REVERB, 30, P_SIZE, 40, P_CLOUD, 15, P_ECHO, 25, P_FEEDBACK, 35,
+    P_MW0, 20, P_MR0, 30, P_BRIDGE, 25,
+    P_ARC, 20, P_MOTION, 50, P_LMEM, 65, P_FORM, 1, -1};
+static const int16_t PC_RIDE[] = {            /* "chevauchee": D Aeolian (its harmonic minor in iteration 3), driving;
+                                                * strings, a horn (FM Brass), a pizzicato (Pluck in sixteenths) over a bass
+                                                * (FM Bass); wind */
+    P_TEMPO, 88, P_ROOT, 2, P_MODE, MODE_HARM_MIN, P_TRANS, 1,
+    P_CHORD, 70, P_CVOICE, 1, P_PEDAL, 85, P_DRIFT, 1, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 45, P_SVOICE, 5, P_SEQGRID, 1, P_SEQLEN, 8, P_DENSITY, 60, P_DECAY, 35, P_TAPA, 30,
+    P_SEQ2, 40, P_S2VOICE, 15, P_SEQ2LEN, 7, P_SEQ2OCT, -1,
+    P_LEAD, 65, P_LVOICE, 7, P_LDENS, 95, P_GLIDE, 10, P_VIB, 25, P_LDIN, 2,
+    P_REVERB, 35, P_SIZE, 55, P_ECHO, 40,
+    P_NCHAR, 1, P_CRACKLE, 7,
+    P_MW0, 25, P_MR0, 30, P_MW3, 20, P_MR3, 30, P_BRIDGE, 35,
+    P_ARC, 25, P_MOTION, 60, P_LMEM, 70, P_FORM, 1, -1};
+static const int16_t PC_NECROMANCER[] = {     /* "necromancien": F Phrygian (its Phrygian dominant in iteration 3); a dark
+                                                * choir, a music box (FM Bell), a theremin low and wavering; a deep space */
+    P_TEMPO, 62, P_ROOT, 5, P_MODE, MODE_PHRY_DOM, P_TRANS, 1,
+    P_CHORD, 70, P_CVOICE, 5, P_PEDAL, 85, P_PHASER, 40, P_CCOL, -20, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 30, P_SVOICE, 7, P_SEQGRID, 1, P_SEQLEN, 12, P_DENSITY, 35, P_DECAY, 60, P_TAPA, 40, P_MI1, 4,
+    P_SEQ2, 0,
+    P_LEAD, 65, P_LVOICE, 3, P_LOCT, -1, P_LDENS, 85, P_GLIDE, 50, P_VIB, 50, P_LDIN, 4,
+    P_REVERB, 60, P_SIZE, 80, P_CLOUD, 45, P_ECHO, 45, P_FEEDBACK, 55,
+    P_NCHAR, 3, P_CRACKLE, 10,
+    P_MW0, 40, P_MR0, 30, P_BRIDGE, 35,
+    P_ARC, 20, P_MOTION, 35, P_LMEM, 50, -1};
+static const int16_t PC_WINTER[] = {          /* "hiver": A Aeolian; a glassy pad, a celesta (FM Vibes) far off, a flute;
+                                                * a strong wind */
+    P_TEMPO, 66, P_ROOT, 9, P_MODE, MODE_AEOLIAN, P_TRANS, 1,
+    P_CHORD, 65, P_CVOICE, 4, P_PEDAL, 70, P_PHASER, 30, P_DRIFT, 3, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 25, P_SVOICE, 12, P_SEQGRID, 0, P_SEQLEN, 12, P_DENSITY, 30, P_DECAY, 65, P_TAPA, 35, P_MI1, 4,
+    P_SEQ2, 0,
+    P_LEAD, 65, P_LVOICE, 2, P_LDENS, 85, P_GLIDE, 25, P_VIB, 30, P_LDIN, 4,
+    P_REVERB, 60, P_SIZE, 90, P_CLOUD, 50,
+    P_NCHAR, 1, P_CRACKLE, 10,
+    P_MW0, 25, P_MR0, 20, P_MW4, 30, P_MR4, 25, P_BRIDGE, 25,
+    P_ARC, 15, P_MOTION, 30, P_LMEM, 55, -1};
+static const int16_t PC_THRONE[] = {          /* "trone": D Aeolian; a great organ with the deepest pedal, a reed (FM Reed),
+                                                * a slow sub-bass under it (Sequence 2); a vast hall; wind */
+    P_TEMPO, 64, P_ROOT, 2, P_MODE, MODE_AEOLIAN, P_TRANS, 1,
+    P_CHORD, 75, P_CVOICE, 0, P_PEDAL, 95, P_PHASER, 20, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 0, P_SEQGRID, 0, P_DENSITY, 30,
+    P_SEQ2, 30, P_S2VOICE, 5, P_SEQ2LEN, 8, P_SEQ2OCT, -2,
+    P_LEAD, 65, P_LVOICE, 6, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 2,
+    P_REVERB, 65, P_SIZE, 95, P_CLOUD, 40,
+    P_NCHAR, 1, P_CRACKLE, 7,
+    P_MW0, 30, P_MR0, 20, P_MI0, 4, P_BRIDGE, 25,
+    P_ARC, 15, P_MOTION, 30, P_LMEM, 65, -1};
+static const int16_t PC_TOMBS[] = {           /* "tombeaux": B Phrygian (its Phrygian dominant in iteration 3), quicker; a
+                                                * dark pad (Saws), an oboe (FM Reed), a harp (Pluck) over a low bass (Sub) */
+    P_TEMPO, 90, P_ROOT, 11, P_MODE, MODE_PHRY_DOM, P_TRANS, 1,
+    P_CHORD, 65, P_CVOICE, 3, P_PEDAL, 85, P_PHASER, 35, P_CCOL, -25, P_DRIFT, 1, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 40, P_SVOICE, 5, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 55, P_DECAY, 45, P_TAPA, 30,
+    P_SEQ2, 35, P_S2VOICE, 5, P_SEQ2LEN, 7, P_SEQ2OCT, -2,
+    P_LEAD, 65, P_LVOICE, 6, P_LDENS, 95, P_GLIDE, 10, P_VIB, 30, P_LDIN, 2,
+    P_REVERB, 50, P_SIZE, 70, P_ECHO, 45,
+    P_NCHAR, 1, P_CRACKLE, 7,
+    P_MW0, 30, P_MR0, 30, P_MW3, 20, P_MR3, 25, P_BRIDGE, 35,
+    P_ARC, 25, P_MOTION, 55, P_LMEM, 60, -1};
+static const int16_t PC_DUNGEON[] = {         /* the tenth, DUNGEONQUEST's own (no adventure of the Python generator): E
+                                                * Aeolian; a dark horn drone, a glass sequence and a pluck drifting apart
+                                                * (16 and 15 steps), a low Mini; drops */
+    P_TEMPO, 70, P_ROOT, 4, P_MODE, MODE_AEOLIAN, P_TRANS, 1,
+    P_CHORD, 65, P_CVOICE, 2, P_PEDAL, 85, P_CCOL, -15, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_SEQ, 30, P_SVOICE, 4, P_SEQGRID, 1, P_SEQLEN, 16, P_DENSITY, 40, P_TAPA, 30, P_MI1, 4,
+    P_SEQ2, 30, P_S2VOICE, 6, P_SEQ2LEN, 15, P_SEQ2OCT, -1,
+    P_LEAD, 60, P_LVOICE, 1, P_LOCT, -1, P_LDENS, 85, P_GLIDE, 30, P_LDIN, 4,
+    P_REVERB, 55, P_SIZE, 85, P_CLOUD, 40,
+    P_NCHAR, 6, P_CRACKLE, 5, P_NGRAIN, -50,
+    P_MW0, 30, P_MR0, 25, P_MW3, 20, P_MR3, 25, P_BRIDGE, 30,
+    P_ARC, 20, P_MOTION, 45, P_LMEM, 50, -1};
+static const pc_t PIECES[EN_NPIECES] = {
+    {"Crypts", PC_CRYPTS}, {"Vespers", PC_VESPERS}, {"Bivouac", PC_BIVOUAC}, {"Tavern", PC_TAVERN},
+    {"Ride", PC_RIDE}, {"Necromancer", PC_NECROMANCER}, {"Winter", PC_WINTER}, {"Throne", PC_THRONE},
+    {"Tombs", PC_TOMBS}, {"Dungeon", PC_DUNGEON},
 };
+
 
 const char *en_piece_name(int i) { return PIECES[(unsigned)i < EN_NPIECES ? i : 0].name; }
 void en_piece(int i, int16_t *par, uint16_t *pool)
@@ -327,7 +337,9 @@ void en_param_text(int i, int v, char *b)
     else if (i == P_DRIFT && !en_drift_bars(v))
         s = "Hold";
     else if (i == P_LDIN && v >= EN_LDIN_OFF)
-        s = "Off";                               /* (the keys and MIDI in only) */
+        s = "Off";
+    else if (i == P_FORM)
+        s = v ? "Estampie" : "Free";                               /* (the keys and MIDI in only) */
     if (s) {
         int k = 0;
         while (s[k] && k < 9) {
@@ -445,7 +457,28 @@ void en_voicing(uint32_t pool, int deg, int shape, int *iv)
     int t[5], n = stack(pool, 0, deg, t, 5), i, j, r = t[0], d[5];
     for (i = 0; i < 5; i++)                      /* intervals above the chord's root; a short pool repeats */
         d[i] = (t[i < n ? i : i % n] - r + 12) % 12;
-    if (shape) {                                 /* root, 7th, 10th, 14th: a 9th without its fifth */
+    if (shape >= EN_SH_FIFTH && shape < EN_NSH) {   /* (DUNGEONQUEST, iteration 3: Modal's colours) */
+        int t7[7], d4, n7 = stack(pool, 0, deg, t7, 7);   /* (its 6th note: the 11th, the 4th above the root) */
+        d4 = n7 >= 6 ? (t7[5] - r + 12) % 12 : 0;
+        if (d[2] != 7 || (shape == EN_SH_SUS4 && d4 != 5) || (shape == EN_SH_ADD9 && (n < 5 || d[4] > 2)))
+            shape = EN_SH_TRIAD;                 /* (no perfect fifth, 4th or 9th (a pentatonic's): the triad) */
+        iv[0] = 0;
+        iv[1] = d[2];
+        switch (shape) {
+        case EN_SH_FIFTH:                        /* root, 5th, octave, 12th: the open fifth, no third */
+            iv[2] = 12, iv[3] = d[2] + 12;
+            break;
+        case EN_SH_ADD9:                         /* root, 5th, 10th, 16th: the triad with its 9th above, airy */
+            iv[2] = d[1] + 12, iv[3] = d[n >= 5 ? 4 : 2] + 24;
+            break;
+        case EN_SH_SUS4:                         /* root, 5th, 11th, 12th: the 4th for the third, open */
+            iv[2] = d4 + 12, iv[3] = d[2] + 12;
+            break;
+        default:                                 /* root, 5th, octave, 10th: the open triad */
+            iv[2] = 12, iv[3] = d[1] + 12;
+            break;
+        }
+    } else if (shape) {                          /* root, 7th, 10th, 14th: a 9th without its fifth */
         iv[0] = 0;
         iv[1] = d[3];
         iv[2] = d[1] + 12;
@@ -997,10 +1030,73 @@ static int prog_pos = -1;
  * Home). Away from home, back (Home 65%, Wander 35%, Free 15%); else a weighted choice, never the same degree,
  * never a diminished one: Home leans on the IV, then the VII and the V; Wander spreads wider; Free is even. Wander
  * and Free rarely step straight back to d2 (no ping-pong) */
-const char *const EN_WALK_NAME[EN_NWALK] = {"Home", "Wander", "Free"};
+const char *const EN_WALK_NAME[EN_NWALK] = {"Home", "Wander", "Free", "Modal"};
 #define PLAY_LOOP (par[P_PMODE] & EN_PLOOP)
 static int walk_shape;                          /* the walk's voicing, now and then the other (Evolve) */
 static int walk_prev;                           /* the degree before the walk's last */
+static uint8_t ar_sec;                           /* (the arc's section, below: Modal's colours follow it) */
+
+/* (DUNGEONQUEST, iteration 3) Modal: each mode's moves, how likely each degree comes next (0: never; a diminished or
+ * augmented chord never either), its cadence (the chord that most wants home: home oftener after it) and a step it
+ * likes to take (from, to: Aeolian VI-VII, Mixolydian bVII-IV, harmonic minor iv-V, ...); a pentatonic or a scale
+ * of the keys' own: all alike. The chord's colour from the arc: bare in Emerge, sus4 and add9 in Flow, the 7ths and
+ * 9ths in Solo and Bridge */
+static const float MD_W[EN_NMODES][7] = {
+    {0.0f, 1.0f, 0.6f, 2.5f, 2.0f, 1.5f, 0.0f},  /* Ionian: IV, V, vi */
+    {0.0f, 0.8f, 1.2f, 2.5f, 1.0f, 0.0f, 2.0f},  /* Dorian: i-IV, i-VII */
+    {0.0f, 3.0f, 1.2f, 2.0f, 0.0f, 1.5f, 2.0f},  /* Phrygian: i-bII, iv, bvii */
+    {0.0f, 2.5f, 1.0f, 0.0f, 1.5f, 1.5f, 0.5f},  /* Lydian: I-II */
+    {0.0f, 0.6f, 0.0f, 2.5f, 1.2f, 1.0f, 3.0f},  /* Mixolydian: I-bVII-IV */
+    {0.0f, 0.0f, 1.0f, 2.0f, 1.0f, 2.5f, 2.5f},  /* Aeolian: i-VII-VI, i-iv */
+    {0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f},  /* (pentatonics: alike) */
+    {0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f},
+    {0.0f, 0.0f, 0.0f, 2.0f, 2.5f, 2.5f, 0.0f},  /* harmonic minor: i-iv-V, i-VI-V */
+    {0.0f, 3.0f, 0.0f, 2.5f, 0.0f, 1.5f, 2.0f}}; /* Phrygian dominant: I-bII, iv, bvii */
+static const int8_t MD_CAD[EN_NMODES] = {4, 6, 1, 1, 6, 6, -1, -1, 4, 1},
+                    MD_STEP[EN_NMODES][2] = {{3, 4}, {3, 6}, {1, 0}, {1, 0}, {6, 3}, {5, 6}, {-1, -1}, {-1, -1},
+                                             {3, 4}, {1, 0}};
+static int modal_shape(int d)                    /* a walk chord's colour, from the arc's section */
+{
+    const float r = frand();
+    if (ar_sec == EN_SEC_EMERGE)
+        return d == 0 && r < 0.6f ? EN_SH_FIFTH : EN_SH_TRIAD;
+    if (ar_sec == EN_SEC_FLOW)
+        return d == 0 ? (r < 0.3f ? EN_SH_FIFTH : r < 0.7f ? EN_SH_TRIAD : EN_SH_ADD9)
+                      : (r < 0.35f ? EN_SH_TRIAD : r < 0.65f ? EN_SH_ADD9 : r < 0.85f ? EN_SH_SUS4 : EN_SH_OPEN7);
+    return d == 0 ? (r < 0.4f ? EN_SH_ADD9 : r < 0.7f ? EN_SH_OPEN7 : EN_SH_NINTH)
+                  : (r < 0.25f ? EN_SH_ADD9 : r < 0.4f ? EN_SH_SUS4 : r < 0.75f ? EN_SH_OPEN7 : EN_SH_NINTH);
+}
+static int walk_modal(int d, int d2)             /* Modal's next degree after d (d2 the one before it) */
+{
+    int m = par[P_MODE], i;
+    float w[7], sum = 0.0f, r, home;
+    if ((unsigned)m >= EN_NMODES || pool != EN_MODE_POOL[m])
+        m = MODE_PENT_MAJ;                       /* (a scale of the keys' own: every degree alike) */
+    home = d == 0 ? 0.0f : d == MD_CAD[m] ? 0.75f : 0.4f;
+    if (d2 == 0)
+        home *= 0.6f;                            /* (just back from home: less often again) */
+    if (frand() < home)
+        return 0;
+    for (i = 0; i < nsteps && i < 7; i++) {
+        int t[3], n = stack(pool, 0, i, t, 3), f = n >= 3 ? (t[2] - t[0] + 12) % 12 : 7;
+        w[i] = i == d || i == 0 || f != 7 ? 0.0f : nsteps == 7 ? MD_W[m][i] : 1.0f;
+        if (i == d2 && !(d == 0 && i == MD_CAD[m]))   /* (but home and its cadence back and forth: i-bII-i-bII) */
+            w[i] *= 0.4f;
+        if (d == MD_STEP[m][0] && i == MD_STEP[m][1])
+            w[i] *= 2.5f;
+        sum += w[i];
+    }
+    if (sum <= 0.0f)
+        return 0;
+    r = frand() * sum;
+    for (i = 0; i < nsteps && i < 7; i++) {
+        r -= w[i];
+        if (r <= 0.0f && w[i] > 0.0f)
+            return i;
+    }
+    return 0;
+}
+
 static int walk_from(int d)
 {
     static const float W7[3][7] = {{0.0f, 0.4f, 1.0f, 3.0f, 1.5f, 1.5f, 2.0f},
@@ -1011,6 +1107,11 @@ static int walk_from(int d)
     float w[12], sum = 0.0f, r;
     int i;
     walk_prev = d;
+    if (st == EN_WALK_MODAL) {                   /* (DUNGEONQUEST, iteration 3) */
+        i = walk_modal(d, d2);
+        walk_shape = modal_shape(i);
+        return i;
+    }
     if (d != 0 && frand() < HOME[st] * (d2 == 0 && st ? 0.6f : 1.0f)) {   /* (just back from home: less often again) */
         i = 0;
     } else {
@@ -1066,7 +1167,9 @@ static void slot_play(int k)                    /* slot k sounds: its chord as w
     } else if (par[P_CR0 + k]) {
         chord_slot = -1;
         deg = (par[P_CR0 + k] - 1) % (nsteps ? nsteps : 1);
-        shape = par[P_CX0 + k] & 1;
+        shape = (par[P_PMODE] & 3) == EN_WALK_MODAL ? modal_shape(deg)   /* (Modal: its colour drawn as it sounds,
+                                                                          * from the arc's section now) */
+              : par[P_CX0 + k] & 1;
         voice_chord();
     }
     chord_bars = 0;
@@ -1918,12 +2021,17 @@ typedef struct {
     int8_t off[LD_MOTN];
     uint8_t dur[LD_MOTN];
     uint8_t n, heard;                            /* (entries, 1..LD_MOTN; passes played) */
+    int8_t r0;                                   /* (DUNGEONQUEST, iteration 4) the chord root's degree it was drawn
+                                                  * over: played again over another chord, its notes stay (a medieval
+                                                  * line over changing chords, not a Berlin sequence moved with them);
+                                                  * LD_R0_NOW: from the chord now, as NACHTFAHRT did (the keys' theme) */
     uint16_t cm;                                 /* (the chord it was made on: its tones over the root, ld_cmask; over
                                                   * another kind of chord its held notes are fitted; LD_KEEP: written,
                                                   * played in the octave it was written in; LD_PLAYED: the keys'
                                                   * theme, back at the arc's moments at any Memory) */
 } ld_motif_t;
 #define LD_KEEP 0x8000u
+#define LD_R0_NOW (-128)
 #define LD_PLAYED 0x2000u
 #define LD_CM 0x0FFFu
 static ld_motif_t ld_bank[4];
@@ -1942,6 +2050,22 @@ static int8_t ld_reg, ld_shift, ld_end, ld_oct;  /* the register's centre (degre
                                                   * shift; the degree the last phrase ended on; the pass's octave (its
                                                   * transposition, octaves: from the register now, not kept in the motif) */
 static float ld_int;                             /* intensity 0..1 (from the arc) */
+/* (DUNGEONQUEST, iteration 4b, 2026-12-06) the close, medieval: a 7th rising a step to the finale at a closed ending is
+ * raised a semitone (musica ficta: Dorian, Aeolian, Mixolydian; the others have their leading tone or, Phrygian, close
+ * down onto it), the walk's chord bared to its fifth under it (the user: the raised 7th alone) or, when its root or fifth
+ * is that 7th or a written chord holds it, left as written; now and then (Dorian, Mixolydian) Landini's cadence, the 7th
+ * then the 6th then the finale; now and then (rare) the note before a close trilled, in 32nds with the note above, the
+ * finale over a raised 7th. Estampie (P_FORM): every pair a punctum, its last bar the section's ouvert (on the 2nd) on
+ * the call and its clos (on the finale) on the answer, the same two endings for every punctum of a section */
+static uint16_t ld_fic, ld_trm;                  /* (bit i: phrase note i raised if the chord lets it; trilled) */
+static uint8_t ld_tr, ld_trb, ld_trn, ld_tru;    /* (a trill: its upper notes left, the main note back due at the next
+                                                  * tick, the main note, the upper one) */
+static int8_t es_tail[2][3];                     /* (the estampie's endings: ouvert, clos, as degrees over the finale) */
+static uint8_t es_dur[3], es_sec = 255;          /* (their rhythm; the section they were drawn for, 255: none) */
+#define LD_ESTAMPIE (par[P_FORM] == 1)
+#ifdef EN_HOST
+volatile uint32_t en_lead_ficta, en_lead_landini, en_lead_trills, en_lead_bared;
+#endif
 /* (spec 3.5, 7.3) the white keys write the theme: each key the Lead plays from them while the music runs is written
  * down, its degree and its length in sixteenths of the grid (counted tick by tick while it's held, each key on the
  * sixteenth nearest it; a breath under a beat before the next key joins the note before it, a beat or more is a
@@ -1980,6 +2104,7 @@ static void ld_reseed(void)                      /* a new piece, or FORGET: new 
     int k;
     for (k = 0; k < 4; k++) {
         ld_bank[k].n = ld_bank[k].heard = 0;
+        ld_bank[k].r0 = LD_R0_NOW;
         ld_bank[k].cm = 0;                       /* (the keys' theme gone with it: no LD_PLAYED left to bring an
                                                   * empty slot back at the arc's moments) */
     }
@@ -1993,6 +2118,8 @@ static void ld_reseed(void)                      /* a new piece, or FORGET: new 
     cp_n = cp_q = ld_cap = 0;                    /* (a figure on the keys let go, a theme of theirs not answered) */
     ld_kin = 255;                                /* (no offspring of it) */
     ld_iband = 0;
+    es_sec = 255;                                /* (the estampie's endings drawn again) */
+    ld_tr = ld_trb = 0;
 }
 static uint32_t ld_cmask(void);
 #ifdef EN_HOST
@@ -2112,16 +2239,16 @@ static int ld_snap(int d, uint32_t cm)           /* the chord tone nearest degre
  * degree; the register's centre an octave and a half over the Lead's root (and ld_reg higher: intensity's) */
 #define LD_RST 0x80u                             /* (in a template: a rest, its length below) */
 #define LD_HELD 6                                /* (sixteenths: a held note) */
-static const uint8_t LD_RHY[][7] = {
-    {16, 16}, {8, 8}, {24, 8},
-    {8, 8, 16}, {12, 4, 16}, {4, 4, 8}, {8, LD_RST | 4, 4, 16},
-    {8, 4, 4, 16}, {12, 2, 2, 16}, {24, 8, 16, 16},
-    {8, 4, 4, 8, 8}, {6, 2, 8, 8, 8}, {4, 2, 2, 8, 16}, {12, LD_RST | 2, 2, 4, 4, 8},
-    {8, 2, 2, 2, 2, 16}, {12, 1, 1, 1, 1, 16}, {4, 4, 2, 2, 4, 16},
+static const uint8_t LD_RHY[][7] = {          /* (DUNGEONQUEST, iteration 4: medieval cells, one or two bars) */
+    {16}, {8, 8}, {12, 4}, {24, 8},
+    {8, 4, 4}, {4, 4, 8}, {6, 2, 8}, {8, 8, 16},
+    {4, 4, 4, 4}, {6, 2, 4, 4}, {8, 4, 4, 16}, {12, 4, 8, 8},
+    {4, 4, 8, 8, 8}, {8, 4, 4, 4, 4, 8}, {4, 4, 4, 4, 16},
 };
 #define LD_NRHY ((int)(sizeof LD_RHY / sizeof LD_RHY[0]))
 static const uint8_t LD_R[7] = {16, 15, 12, 8, 5, 2, 1};   /* range: by degrees from the centre */
-static const uint8_t LD_P[8] = {4, 16, 6, 2, 1, 1, 1, 1};   /* proximity: by degrees from the note before (the
+static const uint8_t LD_P[8] = {1, 16, 6, 1, 1, 0, 0, 0};   /* (DUNGEONQUEST, iteration 4: medieval.py's steps 10,
+                                                              * thirds 4, repeats, 4ths and 5ths under 1, no wider) */   /* proximity: by degrees from the note before (the
                                                               * report's 4 16 8 4 2 1 1 2, steeper: held notes are
                                                               * chord tones, a third apart) */
 
@@ -2170,6 +2297,55 @@ static int ld_fit(int y, int prev, int turn, int held, int res, uint32_t cm)
     return y;
 }
 #define LD_FREE 127                              /* (a guide's entry: drawn, not asked for) */
+/* (DUNGEONQUEST, iteration 4, 2026-12-06: the medieval Lead, after the Python generator's medieval.py) a phrase's
+ * rhythm: 2 to 4 bars (more with intensity) from two cells of one character: sung; sung in shorter values at a slow
+ * tempo (under 70, so the line doesn't plod); danced from 90; the second cell now and then (22%, never two bars
+ * running), a note tied over the bar line now and then (15%), the last bar an ending cell (a call's never one long
+ * note). Main cells 0..3, variants 4..5 */
+static const uint8_t MV_CELL[3][6][4] = {
+    {{8, 4, 4}, {4, 4, 8}, {8, 8}, {12, 4}, {4, 4, 4, 4}, {6, 2, 8}},
+    {{4, 4, 4, 4}, {8, 4, 4}, {4, 4, 8}, {6, 2, 4, 4}, {12, 4}, {8, 8}},
+    {{4, 4, 4, 4}, {6, 2, 4, 4}, {4, 2, 2, 8}, {8, 4, 4}, {4, 4, 8}, {2, 2, 4, 8}}};
+static const uint8_t MV_END[4][3] = {{8, 8}, {12, 4}, {4, 4, 8}, {16}};
+static int ld_phrase_rhythm(ld_motif_t *m, float intensity, int role)   /* its entries (no rests) */
+{
+    const int ch = par[P_TEMPO] >= 90 ? 2 : par[P_TEMPO] < 70 ? 1 : 0,
+              bars = 2 + (intensity > 0.3f) + (seq_rand(&ld_rng) % 100u < 35u),
+              a = (int)(seq_rand(&ld_rng) % 4u),
+              b = seq_rand(&ld_rng) % 100u < 60u ? (int)(seq_rand(&ld_rng) % 6u) : 4 + (int)(seq_rand(&ld_rng) % 2u);
+    int n = 0, k, i, usedb = 0;
+    for (k = 0; k < bars; k++) {
+        const uint8_t *c;
+        int nc;
+        if (k == bars - 1) {
+            c = MV_END[seq_rand(&ld_rng) % (role == LR_CALL ? 3u : 4u)];
+            nc = 3;
+        } else {
+            const int ub = !usedb && seq_rand(&ld_rng) % 100u < 22u;
+            usedb = ub;
+            c = MV_CELL[ch][ub ? b : a];
+            nc = 4;
+        }
+        for (i = 0; i < nc && c[i]; i++) {
+            if (!i && n && m->dur[n - 1] <= 8 && c[0] <= 6 && m->dur[n - 1] + c[0] <= 12 &&
+                seq_rand(&ld_rng) % 100u < 15u) {
+                m->dur[n - 1] = (uint8_t)(m->dur[n - 1] + c[0]);   /* (held over the bar line) */
+                continue;
+            }
+            if (n >= LD_MOTN - 1)
+                return n;
+            m->dur[n] = c[i];
+            m->off[n] = 0;
+            n++;
+        }
+    }
+    return n;
+}
+static int ld_tenor(void)                        /* the mode's second pole, its degree: the 5th, the 6th in a Phrygian */
+{
+    const int ns = nsteps ? nsteps : 7, md = par[P_MODE];
+    return ns < 7 ? ns / 2 + 1 : md == MODE_PHRYGIAN || md == MODE_PHRY_DOM ? 5 : 4;
+}
 /* the generator; g (the Lead's offspring): the rhythm given (m's entries, its rests LD_REST), and the notes asked for
  * (g[i], LD_FREE: drawn as ever, near the note before; no tension note of its own) */
 static void ld_gen(ld_motif_t *m, float intensity, int role, const int8_t *g)
@@ -2177,27 +2353,22 @@ static void ld_gen(ld_motif_t *m, float intensity, int role, const int8_t *g)
     const int ns = nsteps ? nsteps : 7, r = ld_cdeg(0), w = ns < 6 ? ns : 6, c0 = ns + ns / 2 - r + ld_reg;
     const float amp = ns < 7 ? (float)ns / 7.0f : 1.0f;
     const uint32_t cm = ld_cmask();              /* (the chord's tones, as degrees over its root) */
-    int i, j, k, n = 0, nn = 0, p = 0, at = 0, shape, tp = -1, tc = -1, tx = 0, prev = 0, pd = 0, ps = 0, last = -1;
+    const int tn = ld_tenor();
+    int i, k, n = 0, nn = 0, p = 0, at = 0, shape, tp = -1, tc = -1, tx = 0, prev = 0, pd = 0, ps = 0, last = -1;
     uint32_t tot = 0, x;
-    const uint8_t *t;
 #ifdef EN_HOST
     ld_draws++;
 #endif
     intensity = intensity < 0.0f ? 0.0f : intensity > 1.0f ? 1.0f : intensity;
-    if (!g) {                                    /* the rhythm */
-        j = ld_rhy_pick((int)(2.0f + 4.0f * intensity + 0.5f));
-        t = LD_RHY[j];
-        nn = ld_rhy_n(j);
-        for (n = 0; n < 7 && t[n]; n++) {
-            m->dur[n] = (uint8_t)(t[n] & ~LD_RST);
-            m->off[n] = t[n] & LD_RST ? (int8_t)LD_REST : 0;
-        }
+    if (!g) {                                    /* the rhythm: a medieval phrase */
+        nn = n = ld_phrase_rhythm(m, intensity, role);
     } else
         for (n = m->n, i = 0; i < n; i++)
             if (m->off[i] != LD_REST)
                 nn++, last = i;
-    x = seq_rand(&ld_rng) % (role == LR_CALL ? 100u : 80u);
-    shape = x < 50u ? 0 : x < 80u ? 1 : 2;       /* (an arch, a descent, a rise and hold) */
+    x = seq_rand(&ld_rng) % 100u;               /* (medieval: a call an arch, or a rise and hold; an answer an arch or a
+                                                  * descent) */
+    shape = role == LR_CALL ? (x < 70u ? 0 : 2) : (x < 50u ? 0 : 1);
     if (!g && seq_rand(&ld_rng) % 100u < (uint32_t)(20.0f + 40.0f * intensity)) {   /* the tension note: where, which
                                                   * tone */
         int best = -1, q = 0, cand = 0;
@@ -2273,6 +2444,15 @@ static void ld_gen(ld_motif_t *m, float intensity, int role, const int8_t *g)
                         v *= f < 8 ? LD_P[f] : 0u;
                     if (turn && pass < 2 && (turn > 0 ? y <= prev : y >= prev))
                         v = 0u;
+                    if (p && pass < 2 && f >= 2) {   /* (medieval: no leap of a tritone) */
+                        const int sm = ld_deg_raw(r + y) - ld_deg_raw(r + prev);
+                        if (sm == 6 || sm == -6)
+                            v = 0u;
+                    }
+                    {                            /* (the finale and the tenor draw the line: x1.4) */
+                        const int ab = (((r + y) % ns) + ns) % ns;
+                        v *= ab == 0 || ab == tn ? 7u : 5u;
+                    }
                     v *= cm >> cls & 1u ? (strong && !cls ? 10u : strong ? 6u : 4u) : held ? 0u : strong ? 1u : 4u;
                     tot += wt[k] = v;
                 }
@@ -2293,6 +2473,7 @@ static void ld_gen(ld_motif_t *m, float intensity, int role, const int8_t *g)
     m->n = (uint8_t)n;
     m->heard = 0;
     m->cm = (uint16_t)cm;
+    m->r0 = (int8_t)r;
 }
 #ifdef EN_HOST
 static uint8_t ld_dk, ld_kd[4];                  /* (how the last draw was made; each slot's, LK_*: test readouts) */
@@ -2503,7 +2684,11 @@ static int ld_ending1(int d, int closed, int nine)   /* the role's ending neares
 {
     const int r = ld_cdeg(0);
     int k, best = 99, e = r, c;
-    if (closed) {                                /* the root, or the chord tone nearest a fifth above it */
+    if (closed) {                                /* the root, or the chord tone nearest a fifth above it; (medieval)
+                                                  * the finale when the chord has it */
+        for (k = 0; k < chord_nt && !nine; k++)
+            if (ld_cdeg(k) == 0)
+                return ld_near(d, 0);
         if (nine) {
             int bk = 1;
             for (k = 1; k < chord_nt; k++) {
@@ -2515,6 +2700,10 @@ static int ld_ending1(int d, int closed, int nine)   /* the role's ending neares
         }
         return ld_near(d, e);
     }
+    if (!nine)                                   /* (medieval) open: the tenor, when the chord has it, 60% */
+        for (k = 0; k < chord_nt; k++)
+            if (ld_cdeg(k) == ld_tenor() && ld_cdeg(k) != r && seq_rand(&ld_rng) % 100u < 60u)
+                return ld_near(d, ld_tenor());
     if (!nine)                                   /* open: another chord tone (the nearest) */
         for (k = 1; k < chord_nt; k++)
             if ((c = ld_cdeg(k)) != r) {
@@ -2531,7 +2720,7 @@ static int ld_ending(int d, int closed, int pen, int turn)   /* the phrase's las
                                                   * leapt to); but after a leap into pen (turn: +1 up, -1 down) the one
                                                   * that turns, nearest d if the one nearest pen doesn't */
 {
-    const int nine = closed ? chord_nt > 1 && seq_rand(&ld_rng) % 100u < 30u
+    const int nine = closed ? chord_nt > 1 && seq_rand(&ld_rng) % 100u < 10u
                             : seq_rand(&ld_rng) % 100u < (uint32_t)(5.0f + 20.0f * ld_int);
     const int e = ld_ending1(d, closed, nine);
     int f;
@@ -2729,6 +2918,7 @@ static void ld_cadence(ld_motif_t *m)
         m->dur[i] = (uint8_t)(!i ? 4 : i == k ? 8 : ld_int >= 0.85f ? 1 : 2);
     }
     m->n = (uint8_t)(k + 1);
+    m->r0 = LD_R0_NOW;
 }
 /* a new block (spec 7.1): Memory taken as it is now, for the whole block; its motif (the slot asked for; the theme
  * when it's due, at a piece's first, or after 6 blocks without it at Memory 20 or more: a return of it one pair; else
@@ -2763,7 +2953,7 @@ static int ld_block(void)
                                                   * Lead's own; never without the keys, and before the dice: the same
                                                   * draws as ever) */
         ld_slot = ld_idea;
-        if (!ld_idea || moved || seq_rand(&ld_rng) % 100u >= (uint32_t)ld_mem) {
+        if (!ld_idea || moved || seq_rand(&ld_rng) % 100u >= (uint32_t)(LD_ESTAMPIE ? ld_mem / 2 : ld_mem)) {
             same = 0;
             if (!moved && ld_idea && ld_bank[ld_idea].heard >= 2 && seq_rand(&ld_rng) & 1u) {
                 ld_vary(&ld_bank[ld_idea]);
@@ -2800,9 +2990,11 @@ static int ld_block(void)
     ld_since = ld_slot ? (uint8_t)(ld_since < 255 ? ld_since + 1 : 255) : 0;
     ld_blen = (uint8_t)(ld_mem < 20 || (!ld_slot && (back || asked)) ? 1 : ld_int < 0.5f ? 2 : 3);   /* (the
                                                   * theme back, or the keys': one pair) */
+    if (LD_ESTAMPIE)
+        ld_blen = 1;                             /* (estampie: each pair a punctum of its own) */
     for (k = 0; k < ld_bank[ld_slot].n; k++)
         tot += ld_bank[ld_slot].dur[k];
-    ld_aug = (uint8_t)(!asked && !(ld_bank[ld_slot].cm & LD_KEEP) && tot <= 32 && ld_int < 0.3f &&
+    ld_aug = (uint8_t)(!LD_ESTAMPIE && !asked && !(ld_bank[ld_slot].cm & LD_KEEP) && tot <= 32 && ld_int < 0.3f &&
                        seq_rand(&ld_rng) % 100u < (ar_sec == EN_SEC_BRIDGE ? 50u : 10u));   /* (the values doubled:
                                                   * calm, the Bridge's half the time) */
     ld_sent = (uint8_t)(!asked && ld_blen == 3 && seq_rand(&ld_rng) % 100u < 50u);
@@ -2817,13 +3009,38 @@ static int ld_block(void)
     return same;
 }
 
+static int ld_ficta_mode(void)                   /* the mode raises its 7th at a close: Dorian, Aeolian, Mixolydian */
+{
+    const int m = par[P_MODE];
+    return nsteps == 7 && (unsigned)m < EN_NMODES && pool == EN_MODE_POOL[m] &&
+           (m == MODE_DORIAN || m == MODE_AEOLIAN || m == MODE_MIXOLYDIAN);
+}
+static int ld_landini_mode(void)                 /* (its 6th a whole step under the 7th: not Aeolian's augmented 2nd) */
+{
+    return ld_ficta_mode() && par[P_MODE] != MODE_AEOLIAN;
+}
+static void es_draw(void)                        /* the estampie's two endings for this section */
+{
+    static const int8_t OUV[3][3] = {{3, 2, 1}, {2, 0, 1}, {0, 2, 1}}, CLO[2][3] = {{1, -1, 0}, {2, -1, 0}};
+    static const uint8_t ED[2][3] = {{4, 4, 8}, {6, 2, 8}};
+    const int o = (int)(seq_rand(&ld_rng) % 3u), c = (int)(seq_rand(&ld_rng) % 2u), d = (int)(seq_rand(&ld_rng) % 2u),
+              land = ld_landini_mode() && seq_rand(&ld_rng) % 100u < 35u;
+    int k;
+    for (k = 0; k < 3; k++) {
+        es_tail[0][k] = OUV[o][k];
+        es_tail[1][k] = land ? (int8_t)(k == 0 ? -1 : k == 1 ? -2 : 0) : CLO[c][k];   /* (Landini's: 7 6 8) */
+        es_dur[k] = ED[d][k];
+    }
+    es_sec = ar_sec;
+}
+
 static void lead_plan(void)                      /* the next phrase: the group's next (an answer, a sentence's next), or
                                                   * a pair's call (the block's next, or a new block's first) */
 {
     const int r = ld_cdeg(0), ns = nsteps ? nsteps : 7;
     const uint32_t cm = ld_cmask();
     ld_motif_t t;
-    int i, last = -1, lo = 999, hi = -999, sh = 0, aug, keys;
+    int i, last = -1, lo = 999, hi = -999, sh = 0, aug, keys, est, fi = -1, ti = -1, fpv = -1, fl = 0;
     ld_int = ld_level();
     if (!ld_bank[0].n)                           /* (the theme, a piece's first idea, if it wasn't thought of ahead: a
                                                   * figure of about 4 notes, whatever the section it's first heard in) */
@@ -2831,7 +3048,8 @@ static void lead_plan(void)                      /* the next phrase: the group's
     if (ld_due == 1) {
         ld_step++;
     } else {
-        const int tg = ld_int > 0.4f ? (int)((ld_int - 0.4f) * (5.0f / 0.6f) + 0.5f) : 0;
+        const int tg = ld_int > 0.4f ? (int)((ld_int - 0.4f) * (2.0f / 0.6f) + 0.5f) : 0;   /* (medieval: 2
+                                                  * degrees at most, NACHTFAHRT's 5) */
         ld_reg = (int8_t)(ld_reg + (tg > ld_reg) - (tg < ld_reg));   /* (the register walking to intensity's) */
         if ((ld_next >= 0 || ld_cb || ld_pair >= ld_blen ? ld_block() : 1) && ld_bank[ld_slot].heard >= 2 &&
             seq_rand(&ld_rng) % 100u >= (uint32_t)ld_mem)
@@ -2909,9 +3127,41 @@ static void lead_plan(void)                      /* the next phrase: the group's
     for (i = 0; i < ld_n; i++) {
         ld_dur[i] = (uint8_t)(aug && t.dur[i] < 16 ? 2 * t.dur[i] : aug ? 32 : t.dur[i]);
         ld_dg[i] = t.off[i] == LD_REST ? (int8_t)LD_REST
-                                       : (int8_t)(r + t.off[i] + (ld_role == LR_SEQ && ld_step ? ld_shift : 0));
+                                       : (int8_t)((t.r0 == LD_R0_NOW ? r : t.r0) + t.off[i] +
+                                                  (ld_role == LR_SEQ && ld_step ? ld_shift : 0));
         if (t.off[i] != LD_REST)
             last = i;
+    }
+    est = LD_ESTAMPIE && !keys && (ld_role == LR_CALL || ld_role == LR_ANSWER) && last >= 0;
+    if (est) {                                   /* (estampie: the punctum without its last bar, then the section's
+                                                  * ouvert or clos, in the octave nearest where the punctum stops) */
+        int tot = 0, at = 0, cut, k, bl = last, base;
+        if (es_sec != ar_sec)
+            es_draw();
+        for (i = 0; i < ld_n; i++)
+            tot += ld_dur[i];
+        cut = tot >= 24 ? tot - 16 : (tot / 2) & ~3;
+        for (i = 0; i < ld_n && i < LD_MOTN - 3 && at < cut; i++) {
+            if (at + ld_dur[i] > cut)
+                ld_dur[i] = (uint8_t)(cut - at);
+            at += ld_dur[i];
+            if (ld_dg[i] != LD_REST)
+                bl = i;
+        }
+        ld_n = (uint8_t)i;
+        base = ld_dg[bl] - es_tail[ld_role == LR_ANSWER][0] + ns / 2;   /* (the ending's first note the nearest to
+                                                  * the punctum's last) */
+        base = (base >= 0 ? base / ns : -((ns - 1 - base) / ns)) * ns;
+        {                                        /* (a tritone into it: the punctum's last a step nearer) */
+            const int j = ld_deg_raw(base + es_tail[ld_role == LR_ANSWER][0]) - ld_deg_raw(ld_dg[bl]);
+            if (j == 6 || j == -6)
+                ld_dg[bl] = (int8_t)(ld_dg[bl] + (j > 0 ? 1 : -1));
+        }
+        for (k = 0; k < 3; k++) {
+            ld_dg[ld_n] = (int8_t)(base + es_tail[ld_role == LR_ANSWER][k]);
+            ld_dur[ld_n++] = es_dur[k];
+        }
+        last = ld_n - 1;
     }
     if (last >= 0 && ld_role != LR_CADENCE && !(t.cm & LD_KEEP)) {   /* the pass in the octave nearest the register's
                                                   * centre for intensity now (its home, an octave and a half over the
@@ -2923,8 +3173,8 @@ static void lead_plan(void)                      /* the next phrase: the group's
                                                   * goes on from where the line is); the keys' theme's first pass in
                                                   * the octave it was played in (the Lead answers the player there) */
         if (!ld_step) {
-            const int tc = 10 * (ns + ns / 2) +   /* (in tenths of a degree) */
-                           (ld_int > 0.4f ? (int)((ld_int - 0.4f) * (10.0f / 0.6f) * (float)ns + 0.5f) : 0);
+            const int tc = 10 * (ns + ns / 2);   /* (in tenths of a degree; DUNGEONQUEST, iteration 4: no octave up
+                                                  * at the rise's peak, the medieval ambitus kept) */
             int k, d, bd = 1 << 30, sum = 0, c = 0;
             for (i = 0; i < ld_n; i++)
                 if (ld_dg[i] != LD_REST)
@@ -2951,17 +3201,50 @@ static void lead_plan(void)                      /* the next phrase: the group's
             const int dd = ld_dg[pv] - ld_dg[pp], ds = ld_deg_raw(ld_dg[pv]) - ld_deg_raw(ld_dg[pp]);
             turn = dd >= 3 || dd <= -3 || ds >= 5 || ds <= -5 ? (dd > 0 ? -1 : 1) : 0;
         }
-        if (ld_role != LR_CADENCE)              /* (the cadence's ending its own) */
+        if (ld_role != LR_CADENCE && !est)      /* (the cadence's ending its own; the estampie's the section's) */
             ld_dg[last] = (int8_t)ld_ending(ld_dg[last], ld_role == LR_ANSWER, pv >= 0 ? ld_dg[pv] : ld_dg[last], turn);
-        if ((ld_role == LR_ANSWER && !keys) || ld_role == LR_CADENCE)
+        if (((ld_role == LR_ANSWER && !keys) || ld_role == LR_CADENCE) && !est)
             ld_dur[last] = (uint8_t)(ld_dur[last] < 16 ? 2 * ld_dur[last] : 32);
     }
-    for (i = 0; i < last && (cm != (t.cm & LD_CM) || (ld_role == LR_SEQ && ld_step) || aug); i++)   /* a held note
+    for (i = 0; i < (est ? last - 2 : last) && (cm != (t.cm & LD_CM) || (t.r0 != LD_R0_NOW && t.r0 != r) || (ld_role == LR_SEQ && ld_step) ||
+                             aug); i++)   /* (DUNGEONQUEST: or over another root, its notes kept) */   /* a held note
                                                   * a chord tone (a tension excepted: resolved a step down onto one), the
                                                   * motif over another kind of chord than it was made on, shifted, or its
                                                   * values doubled */
         if (ld_hangs(ld_dg, ld_dur, i, last, r, cm, 1))
             ld_dg[i] = (int8_t)(r + ld_snap(ld_dg[i] - r, cm));
+    if (last >= 0 && !keys && (ld_role == LR_ANSWER || ld_role == LR_CADENCE)) {   /* (DUNGEONQUEST, iteration 4b) the close */
+        const int f = ld_dg[last];
+        int pp;
+        for (fpv = last - 1; fpv >= 0 && ld_dg[fpv] == LD_REST; fpv--)
+            ;
+        for (pp = fpv - 1; pp >= 0 && ld_dg[pp] == LD_REST; pp--)
+            ;
+        if (fpv >= 0 && ((f % ns) + ns) % ns == 0 && ld_ficta_mode()) {
+            if (!est && !(t.cm & (LD_KEEP | LD_PLAYED))) {   /* (the 7th drawn in, now and then, a step or two from
+                                                  * where it was, a short note's; then Landini's cadence now and then; a
+                                                  * written motif's or the keys' theme's notes as they are) */
+                const int dd = ld_dg[fpv] - (f - 1),   /* (from above, or a step from below; never by a leap up into
+                                                  * it, the finale going on up: a leap turns back) */
+                          lp = pp >= 0 ? ld_deg_raw(f - 1) - ld_deg_raw(ld_dg[pp]) : 0;
+                if (dd && dd >= -1 && dd <= 3 && lp < 5 && ld_dur[fpv] < LD_HELD && seq_rand(&ld_rng) % 100u < 75u)
+                    ld_dg[fpv] = (int8_t)(f - 1);
+                int q = pp - 1;                  /* (Landini's: not after a leap down into its 7th, the 6th going on
+                                                  * down) */
+                while (q >= 0 && ld_dg[q] == LD_REST)
+                    q--;
+                if (ld_dg[fpv] == f - 1 && pp >= 0 && ld_landini_mode() && ld_dur[pp] < LD_HELD && ld_dur[fpv] < LD_HELD &&
+                    (q < 0 || ld_deg_raw(f - 1) - ld_deg_raw(ld_dg[q]) > -5) && seq_rand(&ld_rng) % 100u < 25u)
+                    ld_dg[pp] = (int8_t)(f - 1), ld_dg[fpv] = (int8_t)(f - 2);
+            }
+            if (ld_dg[fpv] == f - 1)
+                fi = fpv;
+            else if (ld_dg[fpv] == f - 2 && pp >= 0 && ld_dg[pp] == f - 1 && ld_landini_mode())
+                fi = pp, fl = 1;
+        }
+        if (fpv >= 0 && !fl && !(t.cm & (LD_KEEP | LD_PLAYED)) && ld_dur[fpv] >= 4 && seq_rand(&ld_rng) % 100u < 25u)
+            ti = fpv;                            /* (the trill: rare, the note before the close) */
+    }
     for (i = 0; i < ld_n; i++)                   /* (its range) */
         if (ld_dg[i] != LD_REST) {
             const int x = ld_deg_raw(ld_dg[i]);
@@ -2979,6 +3262,23 @@ static void lead_plan(void)                      /* the next phrase: the group's
             ld_dg[i] = (int8_t)ld_fold(ld_dg[i] + sh / 12 * ns);
         ld_note[i] = (uint8_t)(ld_dg[i] == LD_REST ? 0 : ld_deg_raw(ld_dg[i]));
     }
+    ld_fic = ld_trm = 0;
+    if (fi >= 0) {                               /* (raised, not reached by a leap up: it would go on up, a tritone
+                                                  * at worst) */
+        int q = fi - 1;
+        while (q >= 0 && ld_dg[q] == LD_REST)
+            q--;
+        if (q >= 0 && ld_note[fi] + 1 - ld_note[q] >= 5)
+            fi = -1;
+    }
+    if (fi >= 0 && ld_note[last] - ld_note[fi] == 2 && (!fl || ld_note[last] - ld_note[fpv] == 3)) {
+        ld_fic = (uint16_t)(1u << fi);           /* (a whole step under the finale, as sounded: not folded apart) */
+#ifdef EN_HOST
+        en_lead_landini += (uint32_t)fl;
+#endif
+    }
+    if (ti >= 0)
+        ld_trm = (uint16_t)(1u << ti);
     if (last >= 0)
         ld_end = ld_dg[last];
     ld_i = 0;
@@ -3062,6 +3362,7 @@ static int ld_take(void)
         m->n = (uint8_t)(cp_n - k);
         m->heard = 1;
         m->cm = (uint16_t)(ld_cmask() | LD_PLAYED);
+        m->r0 = (int8_t)r;                       /* (DUNGEONQUEST: the keys' theme comes back on its own notes) */
         cp_r = (int8_t)r;
         ld_next = -1;
         ld_slot = 0;                             /* (the call was the player's) */
@@ -3080,31 +3381,6 @@ static int ld_take(void)
     }
     cp_n = cp_q = 0;
     return c >= 3;
-}
-
-/* a piece's written theme (Umeda's, the user's second motive from the plaza's recording, as the piano plays it: C#6
- * F#6 C#6 A#6 C#6 F#6, as scale degrees over F#4 in F# major pentatonic (the Lead's octave 0 puts the root at F#6, so
- * these are degrees 3 5 3 7 3 5 over it), their lengths in sixteenths at 50: the notes
- * at 0, 1, 5, 6, 8 and 11 of 16, 0.3 s each) taken as the keys' theme is (ld_take: slot 0, LD_PLAYED, so its
- * offspring follow it as its kinship falls), but not played as a call at once: the first block is the theme, when
- * the Lead comes in. Over the chord now, degrees from its root */
-static int8_t theme_pc = -1;
-static const int8_t UM_DEG[6] = {3, 5, 3, 7, 3, 5};
-static const uint8_t UM_DUR[6] = {1, 4, 1, 2, 3, 5};
-static void ld_seed(void)
-{
-    ld_motif_t *m = &ld_bank[0];
-    const int r = ld_cdeg(0);
-    int i;
-    if (theme_pc != 9)
-        return;
-    for (i = 0; i < 6; i++)
-        m->off[i] = (int8_t)(UM_DEG[i] - r), m->dur[i] = UM_DUR[i];
-    m->n = 6;
-    m->heard = 1;
-    m->cm = (uint16_t)(ld_cmask() | LD_PLAYED);
-    ld_prep = 4;                                 /* (the theme thought of: its 4 draws done, the first block may start) */
-    ld_kin = 0;
 }
 
 static void lead_note(int n)                     /* the next note: legato (it glides there), or from silence */
@@ -3155,6 +3431,42 @@ static void lead_release(int id)
         cp_off();
     }
 }
+static int ld_ficta(int n)                       /* the 7th n raised at a close (1), the walk's chord bared to its fifth
+                                                  * under it; 0: the chord's root or fifth is that 7th, or a written chord
+                                                  * holds it: it stays as written */
+{
+    const int p = n % 12;
+    int i, iv[4];
+    if (chord_slot < 0 && en_drift_bars(par[P_DRIFT])) {   /* (at Hold the chord held as it is) */
+        en_voicing(pool, deg, EN_SH_FIFTH, iv);
+        if (chord_pcs[0] == p || (chord_pcs[0] + iv[1]) % 12 == p)
+            return 0;
+        if (shape != EN_SH_FIFTH) {
+            shape = EN_SH_FIFTH;
+            voice_chord();
+#ifdef EN_HOST
+            en_lead_bared++;
+#endif
+        }
+        return 1;
+    }
+    for (i = 0; i < EN_NPAD; i++)
+        if (stab[i].note % 12 == p)
+            return 0;
+    return 1;
+}
+static void lead_half(void)                      /* half a sixteenth on: a trill's upper note (no glide) */
+{
+    if (ld_key >= 0 || !ld_n || !lead.on) {
+        ld_tr = ld_trb = 0;
+        return;
+    }
+    ld_tr--;
+    ld_trb = 1;
+    lead_note(ld_tru);
+    lead.cur = (float)ld_tru;
+}
+
 static void lead_tick(void)                      /* a sixteenth: the phrase goes on, or the breath */
 {
     int planned = 0;
@@ -3165,7 +3477,7 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
                                                   * theme the player played; and while the theme is playing, its answer
                                                   * too) */
         ar_cue = 0;
-        if (!off && ar_sec != EN_SEC_EMERGE && ar_bar >= par[P_LDIN] &&
+        if (!off && ar_bar >= par[P_LDIN] &&
             ((ld_blen ? ld_mem : par[P_LMEM]) >= 20 || (ld_bank[0].cm & LD_PLAYED)) &&
             !(ld_slot == 0 && ld_blen && (ld_pair < ld_blen || ld_due == 1 || ld_n)))
             ld_cb = 1;
@@ -3195,9 +3507,11 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
     } else if (!(sixteenth & 15u) && !ld_n) {    /* a bar line, between pairs */
         if (ld_rest)
             ld_rest--;
-        else if (!off && ar_sec != EN_SEC_EMERGE && ar_bar >= par[P_LDIN] && (ld_blen || ld_prep >= 4 || ld_next >= 0) &&
-                 (ld_due || ld_cb || seq_rand(&ld_rng) % 100u < (uint32_t)(20 + 6 * pe(P_LDENS) / 10) /
-                                                                   (ar_sec == EN_SEC_FLOW ? 3u : 1u)))
+        else if (!off && ar_bar >= par[P_LDIN] && (ld_blen || ld_prep >= 4 || ld_next >= 0) &&
+                 (ld_due || ld_cb || seq_rand(&ld_rng) % 100u < (uint32_t)(20 + 6 * pe(P_LDENS) / 10)))   /* (DUNGEONQUEST,
+                                                  * iteration 4: the melody leads, in Emerge after Lead in and in Flow as
+                                                  * in Solo; NACHTFAHRT kept it out of Emerge and a third as often in
+                                                  * Flow) */
             lead_plan(), planned = 1;            /* (the block's next pair, or the theme due, at once; a block not
                                                   * before Lead in bars from the piece's start, never in Emerge, nor
                                                   * before the theme's been thought of: its 4 draws, a bar each; Solo and
@@ -3209,15 +3523,38 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
         return;
     if (ld_left) {
         ld_left--;
-        if (ld_left)
+        if (ld_left) {
+            if (ld_trb) {                        /* (a trill: back on the main note) */
+                ld_trb = 0;
+                lead_note(ld_trn);
+                lead.cur = (float)ld_trn;
+            }
             return;
+        }
     }
+    ld_tr = ld_trb = 0;
     if (ld_i < ld_n) {
         if (ld_dg[ld_i] == LD_REST) {
             lead_off();                          /* (a rest: the note let go, silence its length) */
         } else {
-            lead_note(ld_note[ld_i]);
+            int n = ld_note[ld_i];
+            if ((ld_fic >> ld_i & 1u) && ld_ficta(n)) {
+                n++;
+#ifdef EN_HOST
+                en_lead_ficta++;
+#endif
+            }
+            lead_note(n);
             en_lead_deg = lead.on ? ld_dg[ld_i] : -1;
+            if ((ld_trm >> ld_i & 1u) && lead.on && ld_dur[ld_i] >= 4) {
+                const int dg = ld_dg[ld_i];
+                ld_trn = (uint8_t)n;
+                ld_tru = (uint8_t)(n != ld_note[ld_i] ? n + 1 : n + ld_deg_raw(dg + 1) - ld_deg_raw(dg));
+                ld_tr = (uint8_t)(ld_dur[ld_i] >= 8 ? 3 : 2);
+#ifdef EN_HOST
+                en_lead_trills++;
+#endif
+            }
         }
         ld_left = ld_dur[ld_i++];
         return;
@@ -3250,6 +3587,7 @@ static void lead_tick(void)                      /* a sixteenth: the phrase goes
  * the new scale) */
 static void ld_cut(void)
 {
+    ld_tr = ld_trb = 0;
     if (ld_key < 0)
         lead_off();
     if (ld_i < ld_n || ld_left) {
@@ -3934,7 +4272,9 @@ static void apply(int p, int v)
 static int deg_dim(int d)                       /* the scale's chord on degree d has a diminished fifth */
 {
     int t[3], n = stack(pool, 0, d, t, 3);
-    return n >= 3 && (t[2] - t[0] + 12) % 12 == 6;
+    return n >= 3 && ((t[2] - t[0] + 12) % 12 == 6 ||
+                       ((par[P_PMODE] & 3) == EN_WALK_MODAL && (t[2] - t[0] + 12) % 12 == 8));   /* (Modal: augmented
+                                                  * neither, DUNGEONQUEST iteration 3) */
 }
 static void pool_set(uint32_t p)
 {
@@ -3960,6 +4300,10 @@ static void pool_set(uint32_t p)
         prog_publish();
     if (deg >= nsteps)
         deg = 0;
+    if ((par[P_PMODE] & 3) == EN_WALK_MODAL && chord_slot < 0 && shape < EN_SH_FIFTH)
+        shape = deg == 0 ? EN_SH_FIFTH : modal_shape(deg);   /* (DUNGEONQUEST, iteration 4b: at power-on the piece's
+                                                  * scale comes after en_init's chord, voiced for no walk yet: Modal's
+                                                  * colours, the home chord bare, as en_regrow makes it) */
     voice_chord();
 }
 
@@ -3970,6 +4314,8 @@ static void regrow(void)                        /* a new piece: the home chord, 
     deg = 0;
     shape = cvoice == CV_STRINGS || cvoice == CV_SAWS || cvoice == CV_GLASS;   /* these like the 9th; the rest the open
                                                                                 * 7th */
+    if ((par[P_PMODE] & 3) == EN_WALK_MODAL)
+        shape = EN_SH_FIFTH;                     /* (Modal: the home chord bare, an open fifth, at the start) */
     walk_shape = shape;
     if (!PLAY_LOOP)                              /* Endless: a fresh piece's eight, from the walk */
         walk_fill();
@@ -4056,7 +4402,6 @@ void en_init(void)
     pn_reset();                                  /* (the Piano's notes, none ringing) */
     dd_reset();
     ld_key = -1;
-    theme_pc = -1;                               /* (no piece's written theme till en_piece_theme) */
     ld_reseed();
     dr_on[0] = dr_on[1] = dr_midi[0] = dr_midi[1] = 0;
     dr_lvl[0] = dr_lvl[1] = 0.0f;
@@ -4118,6 +4463,8 @@ static void clock_pulse(void)
     fo_pulses++;                                 /* (the filter motion's clock) */
     if (++pulse >= 6)
         pulse = 0;
+    if (pulse == 3 && ld_tr && !tick_wait)       /* (a trill's upper note, half a sixteenth on) */
+        lead_half();
 }
 
 static void play_start(int from_top)
@@ -4287,11 +4634,9 @@ static void drain(void)
             ar_start();                          /* (BERLIN) a piece (changed, or back to its recipe) from its arc's
                                                   * start: its intros (Emerge), or Flow at once */
             ld_reseed();                         /* (the Lead's ideas new: a new piece; its phrase let go) */
-            ld_seed();                           /* (a written theme, if the piece has one) */
             lead_off();
             break;
-        case C_THEME:
-            theme_pc = (int8_t)a;
+        case C_THEME:                            /* (DUNGEONQUEST: no piece has a written theme) */
             break;
         case C_SEQ:
             seq_have = (uint8_t)a;
