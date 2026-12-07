@@ -111,14 +111,22 @@ enum {
     P_BRIDGE,                                      /* (format 7) the bridge's move on every filter, 0..100 (+-3 octaves) */
     P_LMEM,                                        /* (format 8) Memory: how much the Lead keeps its ideas, 0..100 (the
                                                     * chance a block's motif is kept; 0 a fresh one every pair) */
+    P_DRUMS,                                       /* (DUNGEONQUEST, drums, format 14) the sixth layer's level, 0..100 */
+    /* (DUNGEONQUEST, format 14) the recipes' own from here on, on no knob: never saved (the project's sector was full),
+     * each piece's taken from its recipe as it loads (P_NSAVED) */
     P_FORM,                                        /* (DUNGEONQUEST, iteration 4b, format 12) the Lead's form: 0 free
                                                     * (calls and answers), 1 estampie (puncta, each with the section's
                                                     * ouvert then its clos: Tavern, Ride); the recipes' only, on no knob */
     P_METER,                                       /* (DUNGEONQUEST, triple metres, format 13) the bar: 0 4/4, 1 3/4, 2 6/8
                                                     * (12 sixteenths; in 6/8 the tempo is the dotted quarter's); the
                                                     * recipes' only, on no knob */
+    P_PERC,                                        /* (format 14) how much the drums play: 0 none, 1 rare (strokes at
+                                                    * the high points), 2 moderate (strokes, and their pattern); the
+                                                    * recipes' only, on no knob */
+    P_PPAT,                                        /* (format 14) the drums' pattern, EN_PP_*; the recipes' only */
     P_NPARAMS
 };
+#define P_NSAVED P_FORM                            /* (the parameters a piece saves: those before it) */
 #define P_MW1 P_SWEEP                              /* (the Sequence's Width is its Sweep: one parameter) */
 typedef struct {
     const char *name;
@@ -145,9 +153,17 @@ void en_regrow(void);                          /* a new piece: fresh loops and p
 void en_seq_get(uint8_t *b);
 void en_seq(const uint8_t *b);
 /* performance (SEL's mode): layers muted (EN_M_*, a mask: set = muted), and the moves held now (EN_PF_*) */
-enum { EN_M_CHORD = 1, EN_M_PINGS = 2, EN_M_BASS = 4, EN_M_KICK = 8, EN_M_HATS = 16, EN_M_NOISE = 32 };   /* (the noise:
+enum { EN_M_CHORD = 1, EN_M_PINGS = 2, EN_M_BASS = 4, EN_M_KICK = 8, EN_M_HATS = 16, EN_M_NOISE = 32, EN_M_DRUMS = 64 };   /* (the noise:
                                                 * OCT- + OCT+ on its page; its level kept) */
 enum { EN_PF_SWEEP = 1, EN_PF_OPEN = 2, EN_PF_CLOSE = 4, EN_PF_DROP = 8, EN_PF_ECHO = 16 };   /* (KICKDROP: Drop, the kick and the bass) */
+/* (DUNGEONQUEST, drums) the sixth layer's kit: the timpani (tuned: a note), the war drums' low and high tom, the
+ * frame drums' low and high, the bass drum, the marching snare, the gong */
+enum { EN_DK_TIMP, EN_DK_TOM_LO, EN_DK_TOM_HI, EN_DK_FRAME_LO, EN_DK_FRAME_HI, EN_DK_BASS, EN_DK_SNARE, EN_DK_GONG,
+       EN_NDK };
+extern const char *const EN_DK_NAME[EN_NDK];
+enum { EN_PP_PROCESSION, EN_PP_RITUAL, EN_PP_WAR, EN_PP_MARCH, EN_PP_DANCE, EN_NPP };   /* the drums' patterns */
+void en_drum_hit(int k, int vel, int note);     /* drum k struck at vel (1..127); note: the timpani's (MIDI) */
+extern volatile uint32_t en_drum_hits;          /* (host: the strikes so far) */
 void en_mute(uint32_t mask);
 void en_perf(uint32_t flags);
 /* the master actions (HOME's and PERFORM's knobs), -50..50 each, 0: the piece as it is; for playing, never saved.
@@ -342,7 +358,7 @@ extern volatile uint32_t en_scope_w;
 /* each layer's notes struck so far, the last one's strength */
 extern volatile uint32_t en_hits[5];
 extern volatile float en_hit_vel[5];
-extern volatile float en_layer_act[5];           /* (BERLIN) the Drone's, the Sequence's, the Lead's, Sequence 2's and the
+extern volatile float en_layer_act[6];           /* (BERLIN) the Drone's, the Sequence's, the Lead's, Sequence 2's and the
                                                   * Atmosphere's activity at its level, 0..1 (the meters) */
 extern volatile uint32_t en_seq_hits[2], en_seq_reps[2];   /* (BERLIN) each sequence's notes and repeats, so far */
 extern volatile float en_echo_pk;               /* the echo's output, its peak since the screen last took it */

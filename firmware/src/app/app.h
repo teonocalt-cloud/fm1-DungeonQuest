@@ -10,7 +10,9 @@
 #define EN_VERSION "DEV"
 #endif
 #define PROJ_MAGIC 0x314C5242u           /* "BRL1": DUB-1's ("DUB1") and AMB-1's ("ENO1") projects give the recipes */
-#define PROJ_FORMAT 13u                  /* (13, DUNGEONQUEST triple metres: the bar (P_METER) appended: saves reset;
+#define PROJ_FORMAT 14u                  /* (14, DUNGEONQUEST drums: their level, how much they play and their
+                                          * pattern (P_DRUMS, P_PERC, P_PPAT) appended: saves reset;
+                                          * 13, DUNGEONQUEST triple metres: the bar (P_METER) appended: saves reset;
                                           * 12, DUNGEONQUEST iteration 4b: the Lead's form (P_FORM) appended: saves reset;
                                           * 11, DUNGEONQUEST iteration 1: the ninth piece is Crypts, no longer Sakura Rain: saves
                                           * reset; 10: a tenth piece, Umeda, the last slot of the sector: saves reset; 9: a ninth piece, Sakura Rain (first Umeda, then Ryokuu): its slot appended, saves reset (the user: "saves -
@@ -20,7 +22,8 @@
 #define NPIECES EN_NPIECES
 
 typedef struct {
-    int16_t par[P_NPARAMS];
+    int16_t par[P_NSAVED];               /* (DUNGEONQUEST, format 14: the recipes' own parameters, P_NSAVED on, not
+                                          * kept: the recipe's, taken as the piece loads) */
     uint16_t pool;
     uint8_t pings[EN_SEQ_N];             /* its patterns as they were left (en_seq_get) */
     uint8_t pings_ok;                    /* 0: none kept (a recipe, or a project from 1.0.0): grown afresh */

@@ -12,19 +12,27 @@ static int global_par(int p) { return p == P_TUNE || p == P_MIDI; }
 
 static void recipe(int i, slot_t *s)
 {
-    en_piece(i, s->par, &s->pool);
+    int16_t par[P_NPARAMS];
+    int p;
+    en_piece(i, par, &s->pool);
+    for (p = 0; p < P_NSAVED; p++)
+        s->par[p] = par[p];
     s->pings_ok = 0;
     s->screen = 0;
 }
 
 _Static_assert(sizeof(project_t) <= 3840u, "the project must fit one storage sector's payload");
 
-static void take(const slot_t *s)                /* a piece's settings into play, the globals kept */
+static void take(const slot_t *s, int piece)     /* a piece's settings into play, the globals kept (the recipe's own,
+                                                  * P_NSAVED on, from piece's recipe) */
 {
+    int16_t par[P_NPARAMS];
+    uint16_t pool;
     int p;
+    en_piece(piece, par, &pool);
     for (p = 0; p < P_NPARAMS; p++)
         if (!global_par(p))
-            proj.par[p] = s->par[p];
+            proj.par[p] = p < P_NSAVED ? s->par[p] : par[p];
     proj.pool = s->pool;
     proj.screen = (uint8_t)(s->screen % 3u);      /* (each piece its own view) */
 }
@@ -32,7 +40,7 @@ static void take(const slot_t *s)                /* a piece's settings into play
 static void keep(void)                           /* the piece playing, into its slot (with its ping loops) */
 {
     int p;
-    for (p = 0; p < P_NPARAMS; p++)
+    for (p = 0; p < P_NSAVED; p++)
         proj.slot[proj.piece].par[p] = proj.par[p];
     proj.slot[proj.piece].pool = proj.pool;
     proj.slot[proj.piece].screen = proj.screen;
@@ -50,7 +58,7 @@ void project_defaults(void)
         recipe(i, &proj.slot[i]);
     for (i = 0; i < P_NPARAMS; i++)
         proj.par[i] = en_param_info(i)->def;
-    take(&proj.slot[0]);
+    take(&proj.slot[0], 0);
     proj.leds = 1;
 }
 
@@ -62,10 +70,10 @@ static int pool_ok(uint32_t p)                   /* the root and at least two mo
     return (p & 1u) && !(p >> 12) && n >= 3;
 }
 
-static int pars_ok(const int16_t *par)
+static int pars_ok(const int16_t *par, int n)
 {
     int i;
-    for (i = 0; i < P_NPARAMS; i++) {
+    for (i = 0; i < n; i++) {
         const en_param_t *p = en_param_info(i);
         if (par[i] < p->lo || par[i] > p->hi)
             return 0;
@@ -73,11 +81,11 @@ static int pars_ok(const int16_t *par)
     return 1;
 }
 
-static void pars_clamp(int16_t *par)            /* a value out of its (now narrower) range: to its end, not the whole
+static void pars_clamp(int16_t *par, int n)     /* a value out of its (now narrower) range: to its end, not the whole
                                                   * project thrown away (1.3.0's one-sided knobs) */
 {
     int i;
-    for (i = 0; i < P_NPARAMS; i++) {
+    for (i = 0; i < n; i++) {
         const en_param_t *p = en_param_info(i);
         if (par[i] < p->lo)
             par[i] = p->lo;
@@ -88,12 +96,12 @@ static void pars_clamp(int16_t *par)            /* a value out of its (now narro
 static int project_valid(void)                  /* (not: the recipes again) */
 {
     int i;
-    if (proj.magic != PROJ_MAGIC || !pool_ok(proj.pool) || !pars_ok(proj.par))
+    if (proj.magic != PROJ_MAGIC || !pool_ok(proj.pool) || !pars_ok(proj.par, P_NPARAMS))
         return 0;
     if (proj.format != PROJ_FORMAT || proj.piece >= NPIECES)
         return 0;
     for (i = 0; i < NPIECES; i++)
-        if (!pool_ok(proj.slot[i].pool) || !pars_ok(proj.slot[i].par))
+        if (!pool_ok(proj.slot[i].pool) || !pars_ok(proj.slot[i].par, P_NSAVED))
             return 0;
     return 1;
 }
@@ -106,9 +114,9 @@ int project_load(void)
     n = plat_store_load(OBJ_PROJ, &buf, sizeof buf);
     if (n == (int)sizeof buf && buf.magic == PROJ_MAGIC && buf.format == PROJ_FORMAT) {
         proj = buf;
-        pars_clamp(proj.par);                    /* (the ranges as they are now) */
+        pars_clamp(proj.par, P_NPARAMS);         /* (the ranges as they are now) */
         for (i = 0; i < NPIECES; i++)
-            pars_clamp(proj.slot[i].par);
+            pars_clamp(proj.slot[i].par, P_NSAVED);
         if (project_valid())
             return 0;
     }
@@ -126,7 +134,7 @@ void project_piece(int i)
 {
     keep();
     proj.piece = (uint8_t)((i % NPIECES + NPIECES) % NPIECES);
-    take(&proj.slot[proj.piece]);
+    take(&proj.slot[proj.piece], proj.piece);
 }
 
 void project_piece_reset(void)
@@ -134,7 +142,7 @@ void project_piece_reset(void)
     slot_t s;
     recipe(proj.piece, &s);
     s.screen = proj.screen;                      /* (the view stays as it is) */
-    take(&s);
+    take(&s, proj.piece);
     proj.slot[proj.piece].pings_ok = 0;          /* (its loops grown afresh too) */
 }
 

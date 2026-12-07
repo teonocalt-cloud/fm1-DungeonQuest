@@ -70,7 +70,8 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Noise width", 0, 100, 50}, {"Noise plate", 0, 100, 50}, {"Noise echo", 0, 100, 50}, {"Atmos width", 0, 100, 20},
     {"Noise LFO", 0, 100, 0}, {"Arc", 0, 100, 0},
     {"Atmos rate", 0, 100, 30}, {"Atmos intro", 0, 64, 0}, {"Bridge", 0, 100, 40}, {"Memory", 0, 100, 50},
-    {"Form", 0, 1, 0},          {"Meter", 0, 2, 0},
+    {"Drums", 0, 100, 70},
+    {"Form", 0, 1, 0},          {"Meter", 0, 2, 0},       {"Perc", 0, 2, 0},        {"Pattern", 0, EN_NPP - 1, 0},
 };
 const en_param_t *en_param_info(int i) { return (i >= 0 && i < P_NPARAMS) ? &PARAMS[i] : &PARAMS[0]; }
 /* (the voices batch, item 5) a shake's voices (the user, 2026-10-30: "currently only add the choir, we just want to
@@ -131,7 +132,7 @@ static const int16_t PC_CRYPTS[] = {          /* (iteration 1, 2026-12-06) "cryp
     P_REVERB, 60, P_SIZE, 90, P_CLOUD, 40, P_ECHO, 40, P_FEEDBACK, 45,
     P_NCHAR, 6, P_CRACKLE, 5, P_NGRAIN, -50,
     P_MW0, 30, P_MR0, 20, P_MI0, 4, P_BRIDGE, 25,
-    P_ARC, 15, P_MOTION, 30, P_LMEM, 60, -1};
+    P_ARC, 15, P_MOTION, 30, P_LMEM, 60, P_PERC, 1, P_PPAT, EN_PP_RITUAL, -1};
 static const int16_t PC_VESPERS[] = {         /* "vepres": D Dorian; a choir held (the Drone's formant Choir), a voice
                                                 * singing over it (the Lead's Choir); no harp; a cathedral; a little wind */
     P_TEMPO, 64, P_ROOT, 2, P_MODE, MODE_DORIAN, P_TRANS, 1,
@@ -152,7 +153,7 @@ static const int16_t PC_BIVOUAC[] = {         /* "bivouac": E Dorian; slow strin
     P_REVERB, 45, P_SIZE, 60,
     P_NCHAR, EN_NNCHAR - 1, P_CRACKLE, 7,
     P_MW0, 25, P_MR0, 25, P_BRIDGE, 30,
-    P_ARC, 20, P_MOTION, 40, P_LMEM, 55, P_METER, 1, -1};
+    P_ARC, 20, P_MOTION, 40, P_LMEM, 55, P_METER, 1, P_PERC, 1, P_PPAT, EN_PP_PROCESSION, -1};
 static const int16_t PC_TAVERN[] = {          /* "taverne": D Mixolydian, lively (its 6/8 waits for the triple metres); a
                                                 * bagpipe drone (Horn), a recorder (Flute), a lute (Pluck) and a dulcimer
                                                 * (FM Clav) ; a small warm room; the hearth (Fire, iteration 5) */
@@ -164,7 +165,7 @@ static const int16_t PC_TAVERN[] = {          /* "taverne": D Mixolydian, lively
     P_REVERB, 30, P_SIZE, 40, P_CLOUD, 15, P_ECHO, 25, P_FEEDBACK, 35,
     P_NCHAR, EN_NNCHAR - 1, P_CRACKLE, 6,
     P_MW0, 20, P_MR0, 30, P_BRIDGE, 25,
-    P_ARC, 20, P_MOTION, 50, P_LMEM, 65, P_FORM, 1, P_METER, 2, -1};
+    P_ARC, 20, P_MOTION, 50, P_LMEM, 65, P_FORM, 1, P_METER, 2, P_PERC, 2, P_PPAT, EN_PP_DANCE, -1};
 static const int16_t PC_RIDE[] = {            /* "chevauchee": D Aeolian (its harmonic minor in iteration 3), driving;
                                                 * strings, a horn (FM Brass), a pizzicato (Pluck in sixteenths) over a bass
                                                 * (FM Bass); wind */
@@ -176,7 +177,7 @@ static const int16_t PC_RIDE[] = {            /* "chevauchee": D Aeolian (its ha
     P_REVERB, 35, P_SIZE, 55, P_ECHO, 40,
     P_NCHAR, 1, P_CRACKLE, 7,
     P_MW0, 25, P_MR0, 30, P_MW3, 20, P_MR3, 30, P_BRIDGE, 35,
-    P_ARC, 25, P_MOTION, 60, P_LMEM, 70, P_FORM, 1, P_METER, 2, -1};
+    P_ARC, 25, P_MOTION, 60, P_LMEM, 70, P_FORM, 1, P_METER, 2, P_PERC, 2, P_PPAT, EN_PP_MARCH, -1};
 static const int16_t PC_NECROMANCER[] = {     /* "necromancien": F Phrygian (its Phrygian dominant in iteration 3); a dark
                                                 * choir, a music box (FM Bell), a theremin low and wavering; a deep space */
     P_TEMPO, 62, P_ROOT, 5, P_MODE, MODE_PHRY_DOM, P_TRANS, 1,
@@ -187,7 +188,7 @@ static const int16_t PC_NECROMANCER[] = {     /* "necromancien": F Phrygian (its
     P_REVERB, 60, P_SIZE, 80, P_CLOUD, 45, P_ECHO, 45, P_FEEDBACK, 55,
     P_NCHAR, 3, P_CRACKLE, 10,
     P_MW0, 40, P_MR0, 30, P_BRIDGE, 35,
-    P_ARC, 20, P_MOTION, 35, P_LMEM, 50, -1};
+    P_ARC, 20, P_MOTION, 35, P_LMEM, 50, P_PERC, 1, P_PPAT, EN_PP_RITUAL, -1};
 static const int16_t PC_WINTER[] = {          /* "hiver": A Aeolian; a glassy pad, a celesta (FM Vibes) far off, a flute;
                                                 * a strong wind */
     P_TEMPO, 66, P_ROOT, 9, P_MODE, MODE_AEOLIAN, P_TRANS, 1,
@@ -209,7 +210,7 @@ static const int16_t PC_THRONE[] = {          /* "trone": D Aeolian; a great org
     P_REVERB, 65, P_SIZE, 95, P_CLOUD, 40,
     P_NCHAR, 1, P_CRACKLE, 7,
     P_MW0, 30, P_MR0, 20, P_MI0, 4, P_BRIDGE, 25,
-    P_ARC, 15, P_MOTION, 30, P_LMEM, 65, P_METER, 1, -1};
+    P_ARC, 15, P_MOTION, 30, P_LMEM, 65, P_METER, 1, P_PERC, 1, P_PPAT, EN_PP_PROCESSION, -1};
 static const int16_t PC_TOMBS[] = {           /* "tombeaux": B Phrygian (its Phrygian dominant in iteration 3), quicker; a
                                                 * dark pad (Saws), an oboe (FM Reed), a harp (Pluck) over a low bass (Sub) */
     P_TEMPO, 90, P_ROOT, 11, P_MODE, MODE_PHRY_DOM, P_TRANS, 1,
@@ -220,7 +221,7 @@ static const int16_t PC_TOMBS[] = {           /* "tombeaux": B Phrygian (its Phr
     P_REVERB, 50, P_SIZE, 70, P_ECHO, 45,
     P_NCHAR, 1, P_CRACKLE, 7,
     P_MW0, 30, P_MR0, 30, P_MW3, 20, P_MR3, 25, P_BRIDGE, 35,
-    P_ARC, 25, P_MOTION, 55, P_LMEM, 60, -1};
+    P_ARC, 25, P_MOTION, 55, P_LMEM, 60, P_PERC, 1, P_PPAT, EN_PP_RITUAL, -1};
 static const int16_t PC_DUNGEON[] = {         /* the tenth, DUNGEONQUEST's own (no adventure of the Python generator): E
                                                 * Aeolian; a dark horn drone, a glass sequence and a pluck drifting apart
                                                 * (16 and 15 steps), a low Mini; drops */
@@ -232,7 +233,7 @@ static const int16_t PC_DUNGEON[] = {         /* the tenth, DUNGEONQUEST's own (
     P_REVERB, 55, P_SIZE, 85, P_CLOUD, 40,
     P_NCHAR, 6, P_CRACKLE, 5, P_NGRAIN, -50,
     P_MW0, 30, P_MR0, 25, P_MW3, 20, P_MR3, 25, P_BRIDGE, 30,
-    P_ARC, 20, P_MOTION, 45, P_LMEM, 50, -1};
+    P_ARC, 20, P_MOTION, 45, P_LMEM, 50, P_PERC, 1, P_PPAT, EN_PP_RITUAL, -1};
 static const pc_t PIECES[EN_NPIECES] = {
     {"Crypts", PC_CRYPTS}, {"Vespers", PC_VESPERS}, {"Bivouac", PC_BIVOUAC}, {"Tavern", PC_TAVERN},
     {"Ride", PC_RIDE}, {"Necromancer", PC_NECROMANCER}, {"Winter", PC_WINTER}, {"Throne", PC_THRONE},
@@ -343,6 +344,12 @@ void en_param_text(int i, int v, char *b)
         s = v ? "Estampie" : "Free";                               /* (the keys and MIDI in only) */
     else if (i == P_METER)
         s = v == 2 ? "6/8" : v ? "3/4" : "4/4";
+    else if (i == P_PERC)
+        s = v == 2 ? "Moderate" : v ? "Rare" : "None";
+    else if (i == P_PPAT) {
+        static const char *const PPN[EN_NPP] = {"Procession", "Ritual", "War", "March", "Dance"};
+        s = PPN[(unsigned)v < EN_NPP ? v : 0];
+    }
     if (s) {
         int k = 0;
         while (s[k] && k < 9) {
@@ -600,7 +607,7 @@ volatile int16_t en_scope[EN_SCOPE_N];
 volatile uint32_t en_scope_w;
 volatile uint32_t en_hits[5];
 volatile float en_hit_vel[5];
-volatile float en_layer_act[5];                  /* (BERLIN) each layer's activity, for the meters (layer_act) */
+volatile float en_layer_act[6];                  /* (BERLIN) each layer's activity, for the meters (layer_act) */
 volatile uint32_t en_seq_hits[2], en_seq_reps[2];   /* (BERLIN) each sequence's notes, and its repeats, so far */
 static float atm_g_out;                          /* (the Atmosphere's gain this chunk, for its meter) */
 volatile float en_atm_gain;
@@ -1405,11 +1412,13 @@ static void fo_step(uint32_t n)                  /* once a chunk: the clock on, 
 }
 
 static void dd_reset(void);
+static void drums_reset(void);
 static void ar_start(void)                       /* the arc from its start: Emerge (an Intro opening), or Flow at once;
                                                   * the intros and the long rise from their start */
 {
     int i;
     dd_reset();                                  /* (Density's drift from nothing too) */
+    drums_reset();                               /* (DUNGEONQUEST: no drum ringing on, their part from its start) */
     ar_bar = 0;
     ar_pos = 0.0f;
     ar_cue = 0;
@@ -3757,6 +3766,7 @@ static void bar_start(void)
     bar++;
 }
 
+static void perc_tick(int st);
 /* the grid: one call a sixteenth (MIDI clock: 6 ticks) */
 static void tick(void)
 {
@@ -3767,6 +3777,7 @@ static void tick(void)
     for (d = 0; d < EN_NDRUM; d++)
         en_drum_pos[d] = (uint8_t)st;
     seq_tick();
+    perc_tick(st);                               /* (DUNGEONQUEST: the drums, the arc's section now the bar's) */
     lead_tick();
 #ifdef EN_HOST
     if (ld_draws > en_lead_dmax)                 /* (the draws this tick; any made between ticks counted with it) */
@@ -4430,7 +4441,7 @@ static void apply(int p, int v)
     case P_MIDI:                                 /* off: every channel's notes off (the chord, pings, bass, drums) */
         if (!v) {
             int c;
-            for (c = 0; c < 4; c++)
+            for (c = 0; c < 5; c++)              /* (DUNGEONQUEST: channel 5 the timpani's) */
                 en_midi_out(0xB0 | (uint32_t)c, 123, 0);
             en_midi_out(0xB9, 123, 0);
         }
@@ -4512,7 +4523,7 @@ static void regrow(void)                        /* a new piece: the home chord, 
 static void notes_off(void)
 {
     int i;
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 5; i++)                      /* (DUNGEONQUEST: channel 5 the timpani's) */
         en_midi_out(0xB0 | (uint32_t)i, 123, 0);
     en_midi_out(0xB9, 123, 0);
 }
@@ -4538,6 +4549,7 @@ static void quiet(void)
 }
 
 static void ch_gt_init(void);
+static void drums_reset(void);
 void en_init(void)
 {
     int i;
@@ -4548,6 +4560,7 @@ void en_init(void)
     ch_gt_init();                                /* (the Choir's level steps here, not on the audio thread's first
                                                   * Choir chunk: ~230 trig calls in one block) */
     rng = 0x9E3779B9u;                           /* (BERLIN) the dice from the top: a reset plays the same again */
+    drums_reset();                               /* (DUNGEONQUEST) no drum ringing on */
     cl_rng = sq_rng = 0x2545F491u;
     dr_rng = 0x6A09E667u;
     ld_rng = 0x3C6EF372u;
@@ -6769,10 +6782,308 @@ static void render_crash(uint32_t n)
     ar_cr_f = fm_maxf(ar_cr_f * fm_exp2f(-(float)n * (5.0f / (4.0f * EN_SR))), 120.0f);
 }
 
+/* ------------------------------------------------------------- the drums --- */
+/* (DUNGEONQUEST, drums P1) the sixth layer's kit, the drums of a stone hall, none of them a drum kit's: each voice up
+ * to four sine modes (a struck membrane's, or a gong's), each with its own ratio, level and decay, their pitch falling
+ * from (1 + drop) times as the strike's energy goes; and the strike itself, noise through a band-pass (the felt
+ * mallet, the hand, the snares), dying faster. Much into the plate, little into the echo (its repeats muddy a beat).
+ * The frame drums after AISLING's Bodhran (Stephen Cummins): a low sine whose pitch falls as the slap over it dies.
+ * NDK voices, a free one or the quietest taken; their own dice (the drums change the sound, never what is played) */
+typedef struct {
+    float r[4], g[4], t60[4];                   /* the modes: ratio, level, decay (s; 0: no mode) */
+    float f, drop, tdrop;                       /* the pitch (Hz; the timpani: its note's), how far it falls, in (s) */
+    float nf, nk, ng, tn;                       /* the strike: its band's centre (Hz), damping, level, decay (s) */
+    float pan, rv;                              /* where it stands (-1 .. 1), how much into the plate */
+    uint8_t gm;                                 /* its General MIDI note on channel 10 (the timpani: channel 5) */
+} dk_snd_t;
+/* (the timpani's modes those of a kettle's head, (1,1) (2,1) (3,1) (4,1): 1, 1.5, 1.98, 2.44; the toms' and the
+ * frame drums' a loose membrane's; the gong's a tam-tam's, inharmonic, its strike a long wash) */
+static const dk_snd_t DK[EN_NDK] = {
+    {{1.0f, 1.5f, 1.98f, 2.44f}, {1.0f, 0.45f, 0.25f, 0.12f}, {2.6f, 1.6f, 1.0f, 0.6f},
+     110.0f, 0.06f, 0.03f, 700.0f, 1.4f, 0.35f, 0.015f, 0.0f, 0.55f, 47},           /* Timpani */
+    {{1.0f, 1.59f, 2.14f, 0.0f}, {1.0f, 0.3f, 0.12f, 0.0f}, {0.55f, 0.3f, 0.18f, 0.0f},
+     72.0f, 0.55f, 0.025f, 1100.0f, 1.2f, 0.5f, 0.03f, -0.2f, 0.6f, 41},           /* Tom low */
+    {{1.0f, 1.59f, 2.14f, 0.0f}, {1.0f, 0.3f, 0.12f, 0.0f}, {0.42f, 0.24f, 0.14f, 0.0f},
+     108.0f, 0.5f, 0.02f, 1500.0f, 1.2f, 0.5f, 0.025f, 0.22f, 0.6f, 43},           /* Tom high */
+    {{1.0f, 2.1f, 0.0f, 0.0f}, {1.0f, 0.18f, 0.0f, 0.0f}, {0.32f, 0.12f, 0.0f, 0.0f},
+     88.0f, 0.7f, 0.02f, 1200.0f, 1.0f, 1.1f, 0.06f, 0.3f, 0.5f, 64},              /* Frame low */
+    {{1.0f, 2.1f, 0.0f, 0.0f}, {1.0f, 0.2f, 0.0f, 0.0f}, {0.2f, 0.08f, 0.0f, 0.0f},
+     176.0f, 0.6f, 0.015f, 2600.0f, 1.0f, 1.3f, 0.05f, -0.3f, 0.5f, 62},           /* Frame high */
+    {{1.0f, 1.5f, 0.0f, 0.0f}, {1.0f, 0.22f, 0.0f, 0.0f}, {0.9f, 0.4f, 0.0f, 0.0f},
+     52.0f, 0.35f, 0.04f, 320.0f, 1.4f, 0.4f, 0.04f, 0.0f, 0.65f, 35},             /* Bass */
+    {{1.0f, 1.61f, 0.0f, 0.0f}, {1.0f, 0.5f, 0.0f, 0.0f}, {0.12f, 0.08f, 0.0f, 0.0f},
+     190.0f, 0.2f, 0.01f, 3600.0f, 1.6f, 1.4f, 0.17f, 0.12f, 0.45f, 38},           /* Snare */
+    {{1.0f, 1.48f, 2.16f, 2.72f}, {0.5f, 0.35f, 0.28f, 0.2f}, {6.0f, 4.5f, 3.5f, 2.6f},
+     64.0f, 0.02f, 0.2f, 1800.0f, 0.9f, 0.18f, 2.5f, 0.0f, 0.8f, 49},              /* Gong */
+};
+const char *const EN_DK_NAME[EN_NDK] = {"Timpani", "Tom low", "Tom high", "Frame low", "Frame high", "Bass",
+                                        "Snare", "Gong"};
+#define NDK 4
+#define DK_GAIN 1.0f                             /* (+6 dB after the first listening in the music:
+                                                  * the frame drums 13 dB under Tavern's music) */
+typedef struct {
+    float ph[4], dt[4], a[4], d[4];             /* the modes: phase, step, amplitude, decay a sample */
+    float env, edec, drop;                      /* the strike's energy (the pitch's fall), its decay a sample */
+    float na, ndec, c[4], s[2];                 /* the strike's noise: amplitude, decay, its band-pass */
+    float gl, gr, rv;
+    int8_t k, nm;
+    uint8_t on, note;
+} dk_voice_t;
+static dk_voice_t dk[NDK];
+static uint32_t dk_rng = 0x3C6EF372u;
+volatile uint32_t en_drum_hits;
+static float dk_dec(float t60) { return fm_expf(-6.9078f / (fm_maxf(t60, 0.001f) * EN_SR)); }
+static float dk_g;                               /* (the layer's level, eased: Drums, a mute) */
+static uint8_t dk_note(int note) { return (uint8_t)(40 + (note % 12 + 8) % 12); }   /* its pitch class in E2 .. D#3 */
+static void dk_restrike(dk_voice_t *v, const dk_snd_t *s, int vel)   /* a drum still ringing, struck again: its
+                                                  * modes on from where they are (no click), the strike's anew */
+{
+    float a = fm_clampf((float)vel * (1.0f / 127.0f), 0.0f, 1.0f);
+    int i;
+    a = a * fm_sqrtf(a);
+    for (i = 0; i < v->nm; i++)
+        v->a[i] = 0.3f * v->a[i] + a * s->g[i];
+    v->env = 1.0f;
+    v->na = a * s->ng;
+    midi(v->k == EN_DK_TIMP ? 0x84u : 0x89u, v->note, 0);
+    midi(v->k == EN_DK_TIMP ? 0x94u : 0x99u, v->note, (uint32_t)vel);
+    en_drum_hits++;
+}
+
+void en_drum_hit(int k, int vel, int note)
+{
+    const dk_snd_t *s;
+    dk_voice_t *v;
+    float lo = 9.0f, a = fm_clampf((float)vel * (1.0f / 127.0f), 0.0f, 1.0f), f;
+    int i, best = 0;
+    if (k < 0 || k >= EN_NDK || vel <= 0)
+        return;
+    s = &DK[k];
+    for (i = 0; i < NDK; i++) {                  /* a free voice, or the quietest */
+        float l = dk[i].on ? dk[i].a[0] + dk[i].na : -1.0f;
+        if (l < lo)
+            lo = l, best = i;
+    }
+    for (i = 0; i < NDK; i++)                    /* the same drum ringing: struck again (a kettle's note: the same) */
+        if (dk[i].on && dk[i].k == k && (k != EN_DK_TIMP || dk[i].note == dk_note(note))) {
+            dk_restrike(&dk[i], s, vel);
+            return;
+        }
+    v = &dk[best];
+    if (v->on)
+        midi(v->k == EN_DK_TIMP ? 0x84u : 0x89u, v->note, 0);
+    f = s->f;
+    if (k == EN_DK_TIMP) {                       /* the timpani: its note folded into E2 .. E3 (the kettles' range) */
+        f = mtof((float)note);
+        while (f >= 164.8f)
+            f *= 0.5f;
+        while (f < 82.4f)
+            f *= 2.0f;
+        v->note = dk_note(note);
+    } else
+        v->note = s->gm;
+    a = a * fm_sqrtf(a);                         /* (a soft strike much softer: vel^1.5) */
+    v->nm = 0;
+    for (i = 0; i < 4; i++) {
+        v->ph[i] = 0.0f;
+        v->dt[i] = f * s->r[i] * (1.0f / EN_SR);
+        v->a[i] = a * s->g[i];
+        v->d[i] = dk_dec(s->t60[i]);
+        if (s->t60[i] > 0.0f)
+            v->nm = (int8_t)(i + 1);
+    }
+    v->env = 1.0f, v->edec = dk_dec(s->tdrop), v->drop = s->drop;
+    v->na = a * s->ng, v->ndec = dk_dec(s->tn);
+    svf_coefs(v->c, s->nf * (0.7f + 0.5f * a), s->nk);   /* (struck harder, brighter) */
+    v->s[0] = v->s[1] = 0.0f;
+    v->gl = fm_sqrtf(0.5f * (1.0f - s->pan)), v->gr = fm_sqrtf(0.5f * (1.0f + s->pan)), v->rv = s->rv;
+    v->k = (int8_t)k, v->on = 1;
+    midi(k == EN_DK_TIMP ? 0x94u : 0x99u, v->note, (uint32_t)vel);
+    en_drum_hits++;
+}
+
+/* (DUNGEONQUEST, drums P2) the drums' part, after the Dungeon Synth's (its arrange.py): none in Emerge; strokes (the
+ * timpani on the tonic, or the fifth, whichever the chord holds, and the bass drum) at the high points: a new section
+ * (Solo; Flow back from a Bridge), and at chord changes, more of them as the arc rises; the pattern (moderate only)
+ * for a chord's span at a time, most in Solo; a timpani roll over a Bridge's swell into the stroke that ends it; the
+ * gong as a Solo begins, in the ritual. Their own dice: the drums never change what the rest plays */
+typedef struct {
+    uint8_t st, k, vel;                         /* a sixteenth of the bar, a drum, its velocity (0: the end) */
+} pp_hit_t;
+#define TL_ EN_DK_TOM_LO
+#define TH_ EN_DK_TOM_HI
+#define FL_ EN_DK_FRAME_LO
+#define FH_ EN_DK_FRAME_HI
+#define BD_ EN_DK_BASS
+#define SN_ EN_DK_SNARE
+static const pp_hit_t PP[EN_NPP][3][9] = {     /* [pattern][4/4, 3/4, 6/8] */
+    {{{0, TL_, 92}, {8, TL_, 76}}, {{0, TL_, 92}}, {{0, TL_, 92}, {6, TL_, 72}}},              /* Procession */
+    {{{0, TL_, 96}, {4, FL_, 62}, {8, TH_, 80}, {12, FH_, 56}, {14, FH_, 46}},                 /* Ritual */
+     {{0, TL_, 96}, {4, FL_, 62}, {8, FH_, 56}},
+     {{0, TL_, 96}, {4, FL_, 58}, {6, TH_, 80}, {10, FH_, 54}}},
+    {{{0, TL_, 98}, {0, BD_, 78}, {6, TH_, 74}, {8, TL_, 90}},                                 /* War */
+     {{0, TL_, 98}, {0, BD_, 78}, {4, TH_, 70}, {8, TH_, 74}},
+     {{0, TL_, 98}, {0, BD_, 78}, {4, TH_, 70}, {6, TL_, 88}, {10, TH_, 66}}},
+    {{{0, BD_, 82}, {0, SN_, 96}, {4, SN_, 60}, {6, SN_, 64}, {7, SN_, 48}, {8, SN_, 90}, {8, BD_, 70},   /* March */
+      {12, SN_, 62}},
+     {{0, BD_, 82}, {0, SN_, 96}, {4, SN_, 60}, {6, SN_, 58}, {8, SN_, 84}, {11, SN_, 50}},
+     {{0, BD_, 82}, {0, SN_, 96}, {4, SN_, 60}, {6, SN_, 86}, {6, BD_, 66}, {10, SN_, 58}}},
+    {{{0, FL_, 96}, {4, FH_, 60}, {6, FL_, 70}, {8, FL_, 84}, {12, FH_, 56}, {14, FH_, 48}},  /* Dance (the tabor) */
+     {{0, FL_, 96}, {4, FH_, 60}, {6, FH_, 48}, {8, FL_, 80}},
+     {{0, FL_, 96}, {4, FH_, 60}, {6, FL_, 84}, {8, FH_, 56}, {10, FH_, 48}}},
+};
+static uint32_t pc_rng = 0x1F83D9ABu;
+static uint8_t pc_sec = 0xFFu, pc_motif;
+#ifdef EN_HOST
+volatile uint32_t en_perc_strokes, en_perc_rolls, en_perc_gongs;
+#endif
+static float pc_rand(void)
+{
+    pc_rng ^= pc_rng << 13;
+    pc_rng ^= pc_rng >> 17;
+    pc_rng ^= pc_rng << 5;
+    return (float)(pc_rng >> 8) * (1.0f / 16777216.0f);
+}
+static void pc_hit(int k, int vel, int note)
+{
+    if (!(mutes & EN_M_DRUMS))
+        en_drum_hit(k, vel, note);
+}
+static void pc_stroke(void)                     /* the timpani (the tonic or the fifth in the chord), the bass drum */
+{
+    const int t = par[P_ROOT] % 12, f5 = (t + 7) % 12, v = 72 + (int)(8.0f * pc_rand());   /* (3 dB under the
+                                                  * patterns' +6) */
+    int i, ht = 0, hf = 0;
+    for (i = 0; i < chord_nt; i++)
+        ht |= chord_pcs[i] == t, hf |= chord_pcs[i] == f5;
+    if (ht || hf)
+        pc_hit(EN_DK_TIMP, v, 48 + (ht ? t : f5));
+    pc_hit(EN_DK_BASS, v - 6, 0);
+#ifdef EN_HOST
+    en_perc_strokes++;
+#endif
+}
+static void perc_tick(int st)
+{
+    const int lvl = par[P_PERC], m = bar_len == 16 ? 0 : beat_len == 6 ? 2 : 1;
+    const pp_hit_t *pp = PP[(unsigned)par[P_PPAT] < EN_NPP ? par[P_PPAT] : 0][m];
+    int i;
+    if (st == 0) {
+        const uint8_t was = pc_sec;
+        pc_sec = ar_sec;
+        if (!lvl || ar_sec == EN_SEC_EMERGE) {
+            pc_motif = 0;
+            return;
+        }
+        if (was != ar_sec || chord_bars == 1) {  /* a new section, or a new chord */
+            const int solo = ar_sec == EN_SEC_SOLO, flow = ar_sec == EN_SEC_FLOW, high = solo || (flow && ar_rise > 0.8f);
+            const float u = pc_rand(), um = pc_rand();
+            int stroke;
+            if (was != ar_sec && was != 0xFFu)   /* Solo begun; Flow from a Bridge (the roll's end), or (moderate)
+                                                  * from Emerge: the drums come in */
+                stroke = solo || (flow && (was == EN_SEC_BRIDGE || lvl >= 2));
+            else if (lvl >= 2)
+                stroke = u < (solo ? 0.6f : 0.35f);
+            else
+                stroke = high && u < 0.5f;
+            if (stroke)
+                pc_stroke();
+            if (solo && was != ar_sec && par[P_PPAT] == EN_PP_RITUAL) {   /* (the gong at the top, in the ritual) */
+                pc_hit(EN_DK_GONG, 84, 0);
+#ifdef EN_HOST
+                en_perc_gongs++;
+#endif
+            }
+            pc_motif = lvl >= 2 && (was != ar_sec || um < (solo ? 0.85f : flow ? 0.75f : 0.5f));   /* (always as
+                                                  * they come in) */
+        }
+    }
+    if (!lvl || ar_sec == EN_SEC_EMERGE)
+        return;
+    if (en_swell && ar_sec == EN_SEC_BRIDGE && ar_left <= 2) {   /* the roll, the Bridge's last bars (rare: the last) */
+        const float p = ((float)(2 - ar_left) * (float)bar_len + (float)st) / (2.0f * (float)bar_len);
+        if ((lvl >= 2 || p >= 0.5f) && !(st % (p < 0.5f ? 2 : 1))) {
+            pc_hit(EN_DK_TIMP, 20 + (int)(67.0f * p * p), 48 + par[P_ROOT] % 12);
+#ifdef EN_HOST
+            en_perc_rolls++;
+#endif
+        }
+        return;                                  /* (no pattern under the roll) */
+    }
+    if (pc_motif)
+        for (i = 0; i < 9 && pp[i].vel; i++)
+            if (pp[i].st == st)
+                pc_hit(pp[i].k, (int)pp[i].vel - 4 + (int)(9.0f * pc_rand()), 0);
+}
+
+static void drums_reset(void)
+{
+    int i;
+    for (i = 0; i < NDK; i++) {                  /* (a drum still ringing: its note off) */
+        if (dk[i].on)
+            midi(dk[i].k == EN_DK_TIMP ? 0x84u : 0x89u, dk[i].note, 0);
+        dk[i].on = 0;
+    }
+    dk_rng = 0x3C6EF372u;
+    pc_rng = 0x1F83D9ABu;
+    pc_sec = 0xFFu;
+    pc_motif = 0;
+}
+
+static void render_drums(uint32_t n)
+{
+    int i, m;
+    uint32_t j, r = dk_rng;
+    const float tg = mutes & EN_M_DRUMS ? 0.0f : DK_GAIN * (float)par[P_DRUMS] * (1.0f / 70.0f);   /* (70: the kit as
+                                                  * it was first heard) */
+    float g;
+    dk_g += (tg - dk_g) * 0.2f;
+    g = dk_g;
+    for (i = 0; i < NDK; i++) {
+        dk_voice_t *v = &dk[i];
+        float env, na, bp, left;
+        if (!v->on)
+            continue;
+        env = v->env, na = v->na;
+        for (j = 0; j < n; j++) {
+            const float pm = 1.0f + v->drop * env * env;
+            float y = 0.0f;
+            for (m = 0; m < v->nm; m++) {
+                y += v->a[m] * sine(v->ph[m]);
+                v->ph[m] += v->dt[m] * pm;
+                if (v->ph[m] >= 1.0f)
+                    v->ph[m] -= 1.0f;
+                v->a[m] *= v->d[m];
+            }
+            r = r * 1664525u + 1013904223u;
+            (void)svf_lp(v->c, v->s, (float)(int32_t)r * (1.0f / 2147483648.0f), &bp);
+            y = (y + na * bp) * g;
+            mixl[j] += y * v->gl;
+            mixr[j] += y * v->gr;
+            rsend[j] += y * v->rv;
+            esend[j] += y * 0.04f;
+            na *= v->ndec;
+            env *= v->edec;
+        }
+        v->env = env < 1e-6f ? 0.0f : env;
+        v->na = na < 1e-6f ? 0.0f : na;
+        for (m = 0, left = v->na; m < v->nm; m++) {
+            if (v->a[m] < 1e-6f)
+                v->a[m] = 0.0f;
+            left += v->a[m];
+        }
+        if (left < 0.0005f) {
+            v->on = 0;
+            midi(v->k == EN_DK_TIMP ? 0x84u : 0x89u, v->note, 0);
+        }
+    }
+    dk_rng = r;
+}
+
 /* (BERLIN) the meters: each layer's activity, 0..1, at its level (a mute: 0), up at once and down over ~half a second */
 static void layer_act(void)
 {
-    float a[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    float a[6] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     int i;
     if (!(mutes & EN_M_CHORD))
         a[0] = fm_maxf(dr_lvl[0], dr_lvl[1]) * (float)par[P_CHORD] * 0.01f;
@@ -6783,7 +7094,11 @@ static void layer_act(void)
     if (ld_audible())
         a[2] = lead.env * (float)par[P_LEAD] * 0.01f;
     a[4] = atm_g_out > 0.0f ? fm_sqrtf(atm_g_out) : 0.0f;
-    for (i = 0; i < 5; i++)
+    if (!(mutes & EN_M_DRUMS))                   /* (DUNGEONQUEST) the drums: the loudest ringing, at their level */
+        for (i = 0; i < NDK; i++)
+            if (dk[i].on)
+                a[5] = fm_maxf(a[5], fm_sqrtf(dk[i].a[0] + dk[i].na) * (float)par[P_DRUMS] * 0.01f);
+    for (i = 0; i < 6; i++)
         en_layer_act[i] = fm_maxf(fm_clampf(a[i], 0.0f, 1.0f), en_layer_act[i] * 0.97f);
 }
 
@@ -6817,6 +7132,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     render_lead(n);
     render_crash(n);
     widen(n);                                    /* (the chord's and the pings' dry, wider) */
+    render_drums(n);                             /* (after it: a strike unsmeared) */
     if (atm_char == ATM_TAPE)
         render_crackle(n);
     else

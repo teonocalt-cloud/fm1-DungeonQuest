@@ -24,18 +24,18 @@
 /* (past NPAGES, on no button of their own: V_MIX, PERFORM's knobs, the four layers' levels; the layers' sound
  * pages, the layer's button pressed again) */
 enum { V_DUB, V_CHORD, V_TEXTURE, V_BASS, V_DRUMS, V_SPACE, V_SETUP, NPAGES, V_MIX = NPAGES, V_CSND, V_PSND, V_BSND,
-       V_DSND, V_CFM, V_PFM, V_BFM, V_CHORDS, V_PAT, V_PERF, V_KEY, V_NSND, V_ESND, V_NSND2, V_ARC, V_SMOVE, V_S2MOVE, V_AMOVE, NVIEWS };
+       V_DSND, V_CFM, V_PFM, V_BFM, V_CHORDS, V_PAT, V_PERF, V_KEY, V_NSND, V_ESND, V_NSND2, V_ARC, V_SMOVE, V_S2MOVE, V_AMOVE, V_PERC, NVIEWS };
 /* (V_PERF: PERFORM's knobs, the master actions; V_MIX while white 6 is held. V_KEY: HOME again, the key and the
  * tempo, the Dub page's second) */
 static const char *const VIEW_NAME[NVIEWS] = {"DungeonQuest", "Drone", "Sequence", "Lead", "Sequence 2", "Space", "Setup",
                                               "Mix", "Drone sound", "Seq sound", "Lead sound", "Seq2 sound",
                                               "Drone move", "Repeats", "Lead move", "Chords", "Pattern", "Perform", "Key",
                                               "Atmosphere", "Echo", "Atmos sound", "Arc", "Seq move", "Seq2 move",
-                                              "Atmos move"};
+                                              "Atmos move", "Drums"};
 #define B_NONE 0xFFu
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, B_NONE, B_NONE, B_NONE, B_NONE,
                                          B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_SAVE, B_NONE, B_NONE,
-                                         B_NONE, B_NONE, B_NONE, B_NONE};
+                                         B_NONE, B_NONE, B_NONE, B_NONE, B_NONE};
 static int sound_of(int v) { return v == V_CHORD ? V_CSND : v == V_TEXTURE ? V_PSND : v == V_BASS ? V_BSND : v == V_DRUMS ? V_DSND : -1; }
 static int fm_of(int v) { return v == V_TEXTURE ? V_PFM : -1; }   /* (BERLIN: no FM pages; the Sequence's third, its
                                                                    * Repeats, in the Ping FM page's place) */
@@ -60,7 +60,7 @@ static int next_page(int v)                      /* (BERLIN) a layer's button ag
 static int atm_view(int v) { return v == V_NSND || v == V_NSND2 || v == V_AMOVE; }   /* (the Atmosphere's pages) */
 static int page_of(int v)                        /* a sound page: its layer's; the Echo page: Space's */
 {
-    return v == V_KEY ? V_DUB : v == V_ESND ? V_SPACE : v == V_NSND2 || v == V_AMOVE ? V_NSND : v == V_ARC ? V_SETUP
+    return v == V_KEY ? V_DUB : v == V_ESND ? V_SPACE : v == V_NSND2 || v == V_AMOVE || v == V_PERC ? V_NSND : v == V_ARC ? V_SETUP
          : parent_of(v) >= 0 ? parent_of(v) : v;
 }
 /* the header's dots, as the buttons sit on the panel: FX ENV LFO GLO, then HOME SAVE ARP SEQ (SELECT's round once) */
@@ -68,11 +68,12 @@ static int page_of(int v)                        /* a sound page: its layer's; t
 static const uint8_t PAGE_ORDER[NROUND] = {V_SPACE, V_CHORD, V_BASS, V_SETUP, V_DUB, V_NSND, V_TEXTURE, V_DRUMS};
 /* the layer a page is (SELECT: its level; OCT- / OCT+: its octave): the Chord, Pings, Bass, Drums and Noise pages
  * and their sound, FM and Pattern pages; -1 elsewhere (the Chords page too) */
-#define NLAYER 5
+#define NLAYER 6                                 /* (DUNGEONQUEST: the Drums the sixth) */
 static int oct_layer(int v)
 {
     v = parent_of(v) >= 0 ? parent_of(v) : v;
-    return v == V_CHORD ? 0 : v == V_TEXTURE ? 1 : v == V_BASS ? 2 : v == V_DRUMS ? 3 : atm_view(v) ? 4 : -1;
+    return v == V_CHORD ? 0 : v == V_TEXTURE ? 1 : v == V_BASS ? 2 : v == V_DRUMS ? 3 : atm_view(v) ? 4
+         : v == V_PERC ? 5 : -1;
 }
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 200, K_CPU, K_NONE, K_SLOT, K_CQ, K_CX,    /* (the Chords page: the slot, and its kind and type) */
@@ -113,6 +114,8 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {P_MW1, P_MT1, P_MR1, P_MI1},                /* the Sequence's Move (ARP, a fourth time; its Width is Sweep) */
     {P_MW3, P_MT3, P_MR3, P_MI3},                /* Sequence 2's Move (SEQ, a fourth time) */
     {P_MW4, P_MT4, P_MR4, P_MI4},                /* the Atmosphere's Move (SAVE, a third time) */
+    {P_DRUMS, K_NONE, K_NONE, K_NONE},           /* (DUNGEONQUEST) the Drums (SAVE, a fourth time): their level; their
+                                                  * sound's knobs with the instruments */
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Filter", "Evolve", "Motion", "Drift"},
@@ -141,10 +144,11 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Width", "Time", "Rate", "Intro"},
     {"Width", "Time", "Rate", "Intro"},
     {"Width", "Time", "Rate", "Intro"},
+    {"Level", "", "", ""},
 };
 /* what each knob does, a line: on the rule above the knobs while it's being turned (in capitals; each fits the
  * rule's 228 px, and every view has its row: the host's expect helpfit) */
-_Static_assert(NVIEWS == 26, "a view added: its KNOB_HELP row too");
+_Static_assert(NVIEWS == 27, "a view added: its KNOB_HELP row too");
 static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, V_DUB .. V_ARC) */
     {"Down shuts, up opens; Off mid", "How often a step changes", "How much, and the sections' pace", "Bars before the chord moves on"},
     {"The root an octave under", "The filter's resonance", "The slow phaser's depth", "How slowly the chord swells in"},
@@ -172,6 +176,7 @@ static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, 
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
+    {"The drums' level", "", "", ""},
 };
 /* (DUNGEONQUEST, iteration 5, 2026-12-07) the Atmosphere's knobs named for its character (the user: "légende bien
  * l'interface des boutons ... soyons cohérent"): Density, Drift and Air (its page), Colour and Ring (its sound page),
@@ -805,15 +810,20 @@ static void set_piece(int i)                    /* the piece playing kept as it 
  *                its ideas and its theme (the keys' too), and grows new ones (en_lead_forget)
  * Each key that does something is lit: a layer while it sounds, a solo (blinking while on), a move and FORGET (dark
  * while held). The rest do nothing; MIDI notes in still change the scale */
-#define PERF_N 15
+#define PERF_N 17
 static const uint8_t PERF_KEY[PERF_N] = {0, 2, 4, 6, 7,          /* white 1-5: the layers */
                                          11, 12, 14, 16, 18,     /* white 7-11: the moves */
-                                         1, 3, 5, 8, 10};        /* black 1-5: the solos */
+                                         1, 3, 5, 8, 10,         /* black 1-5: the solos */
+                                         19, 20};                /* (DUNGEONQUEST) white 12, black 9: the Drums'
+                                                                  * mute and solo, side by side */
+#define PERF_DMUTE 15
+#define PERF_DSOLO 16
 static const char *const PERF_NAME[PERF_N] = {"DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS", "SWEEP", "OPEN", "SHUT",
-                                              "DROP", "ECHO", "DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS"};
+                                              "DROP", "ECHO", "DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS", "DRUMS", "DRUMS"};
 /* each layer's mute (EN_M_*), in the meters' order: Sequence 2 is two of the engine's bits (DUB-1's kick and hats) */
-static const uint32_t LAYER_MUTE[NLAYER] = {EN_M_CHORD, EN_M_PINGS, EN_M_BASS, EN_M_KICK | EN_M_HATS, EN_M_NOISE};
-#define ALL_MUTE (EN_M_CHORD | EN_M_PINGS | EN_M_BASS | EN_M_KICK | EN_M_HATS | EN_M_NOISE)
+static const uint32_t LAYER_MUTE[NLAYER] = {EN_M_CHORD, EN_M_PINGS, EN_M_BASS, EN_M_KICK | EN_M_HATS, EN_M_NOISE,
+                                            EN_M_DRUMS};
+#define ALL_MUTE (EN_M_CHORD | EN_M_PINGS | EN_M_BASS | EN_M_KICK | EN_M_HATS | EN_M_NOISE | EN_M_DRUMS)
 static void perf_mutes(void)                     /* to the engine: the mutes, and with a solo, all but it */
 {
     en_mute(ui.mutes | (ui.solo ? ALL_MUTE & ~ui.solo : 0u));
@@ -856,14 +866,15 @@ static void perf_key(uint32_t key, int down)
         ;
     if (i >= PERF_N)
         return;
-    if (i >= 10) {                               /* a solo: on or off, a press each */
-        uint32_t m = LAYER_MUTE[i - 10];
+    if (i >= 10 && i != PERF_DMUTE) {            /* a solo: on or off, a press each */
+        const int l = i == PERF_DSOLO ? 5 : i - 10;
+        uint32_t m = LAYER_MUTE[l];
         if (!down)
             return;
         ui.solo ^= m;
         perf_mutes();
-        if (ui.view == V_MIX) {                  /* (the mix's knob lit, as for a mute) */
-            ui.touched = (int8_t)(i - 10 < 3 ? i - 10 : 3);
+        if (ui.view == V_MIX && l < 4) {         /* (the mix's knob lit, as for a mute) */
+            ui.touched = (int8_t)(l < 3 ? l : 3);
             ui.touch_until = plat_ms() + 1200u;
         }
         if (ui.solo & m)
@@ -874,19 +885,20 @@ static void perf_key(uint32_t key, int down)
             say("SOLO", "OFF");
         return;
     }
-    if (i < 5) {                                 /* the chord, pings, bass, kick, hats: a mute (the levels kept) */
+    if (i < 5 || i == PERF_DMUTE) {              /* a layer: a mute (the levels kept) */
+        const int l = i == PERF_DMUTE ? 5 : i;
         if (!down)
             return;
-        if ((ui.mutes & LAYER_MUTE[i]) == LAYER_MUTE[i])   /* (Sequence 2: both its bits out, back) */
-            ui.mutes &= ~LAYER_MUTE[i];
+        if ((ui.mutes & LAYER_MUTE[l]) == LAYER_MUTE[l])   /* (Sequence 2: both its bits out, back) */
+            ui.mutes &= ~LAYER_MUTE[l];
         else
-            ui.mutes |= LAYER_MUTE[i];
+            ui.mutes |= LAYER_MUTE[l];
         perf_mutes();
-        if (ui.view == V_MIX) {                  /* the layer's Mix knob lit (the kick and the hats: Drums) */
-            ui.touched = (int8_t)(i < 3 ? i : 3);
+        if (ui.view == V_MIX && l < 4) {         /* the layer's Mix knob lit */
+            ui.touched = (int8_t)(l < 3 ? l : 3);
             ui.touch_until = plat_ms() + 1200u;
         }
-        say(PERF_NAME[i], (ui.mutes & LAYER_MUTE[i]) == LAYER_MUTE[i] ? "OFF" : "ON");
+        say(PERF_NAME[i], (ui.mutes & LAYER_MUTE[l]) == LAYER_MUTE[l] ? "OFF" : "ON");
         return;
     }
     if (down)
@@ -1165,8 +1177,9 @@ static void button(int b)
         break;
     case B_SAVE:                                 /* the Noise page (one page: again stays; saving: GLO held, Setup's
                                                   * KNOB 4) */
-        if (atm_view(ui.view)) {                 /* (SAVE again steps through: its sound, its Move page, back) */
-            set_view(ui.view == V_NSND ? V_NSND2 : ui.view == V_NSND2 ? V_AMOVE : V_NSND);
+        if (atm_view(ui.view) || ui.view == V_PERC) {   /* (SAVE again steps through: its sound, its Move page,
+                                                  * the Drums (DUNGEONQUEST), back) */
+            set_view(ui.view == V_NSND ? V_NSND2 : ui.view == V_NSND2 ? V_AMOVE : ui.view == V_AMOVE ? V_PERC : V_NSND);
         } else {
             ui.noise_from = (uint8_t)ui.view;
             set_view(V_NSND);
@@ -1185,10 +1198,10 @@ static void button(int b)
 #define OCT_SHOW 1200u                           /* the ring up after the last turn, then OCT_FADE fading */
 #define OCT_FADE 250u
 #define NO_OCT 0xFFu
-static const uint8_t LAYER_LEVEL[NLAYER] = {P_CHORD, P_SEQ, P_LEAD, P_SEQ2, P_CRACKLE};
-static const uint8_t LAYER_OCT[NLAYER] = {NO_OCT, P_SEQOCT, P_LOCT, P_SEQ2OCT, NO_OCT};
-static const char *const LAYER_NAME[NLAYER] = {"DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS"};
-static const char *const OCT_NAME[NLAYER] = {"", "SEQ OCTAVE", "LEAD OCTAVE", "SEQ 2 OCTAVE", ""};
+static const uint8_t LAYER_LEVEL[NLAYER] = {P_CHORD, P_SEQ, P_LEAD, P_SEQ2, P_CRACKLE, P_DRUMS};
+static const uint8_t LAYER_OCT[NLAYER] = {NO_OCT, P_SEQOCT, P_LOCT, P_SEQ2OCT, NO_OCT, NO_OCT};
+static const char *const LAYER_NAME[NLAYER] = {"DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS", "DRUMS"};
+static const char *const OCT_NAME[NLAYER] = {"", "SEQ OCTAVE", "LEAD OCTAVE", "SEQ 2 OCTAVE", "", ""};
 static void oct_home_take(void)                  /* a piece loaded (or reset): its octaves, the lights' home */
 {
     int l;
@@ -2128,17 +2141,18 @@ static void line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)   /
     }
 }
 
-static void draw_meters(void)                    /* (BERLIN) left: the five layers, each its own activity at its level */
+static void draw_meters(void)                    /* (BERLIN) left: the six layers (DUNGEONQUEST: the Drums the sixth),
+                                                  * each its own activity at its level */
 {
-    static const uint16_t C[5] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE},
-                          T[5] = {K_PAD_T, K_BELL_T, K_BASS_T, K_PULSE_T, K_PANEL};
+    static const uint16_t C[6] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE, K_RIM},
+                          T[6] = {K_PAD_T, K_BELL_T, K_BASS_T, K_PULSE_T, K_PANEL, K_RIM_T};
     int i;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 6; i++) {
         int32_t x = 8 + i * 9, h = (int32_t)(fm_clampf(en_layer_act[i], 0.0f, 1.0f) * 52.0f + 0.5f);
         cv_round(x, 32, 6, 56, 2, T[i]);
         if (h > 0)
             cv_round(x, 32 + 56 - h - 2, 6, h + 2, 2, C[i]);
-        {   /* the filter: a tick, 6 px an octave from the middle (up: brighter) */
+        if (i < 5) {   /* the filter: a tick, 6 px an octave from the middle (up: brighter; the drums: none) */
             const int32_t o = (int32_t)(fm_clampf(en_fo[i], -4.5f, 4.5f) * 6.0f);
             cv_rect(x - 1, 59 - o, 8, 1, K_TEXT);
         }
@@ -2296,7 +2310,7 @@ static void draw_slots(void)
  * OCT_SHOW after the last turn */
 static void draw_oct(uint32_t now)
 {
-    static const uint16_t C[NLAYER] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE};
+    static const uint16_t C[NLAYER] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE, K_RIM};
     const int32_t r = 30, cy = 66;
     int l = oct_ring_on(now) - 1, f;
     int32_t f2;
@@ -2687,7 +2701,7 @@ static void draw_knobs(void)
 static void leds(void)
 {
     uint32_t b = 0, k = 0, i, ap = pool_abs();
-    if (VIEW_BTN[page_of(ui.view)] != B_NONE && ((parent_of(ui.view) < 0 && ui.view != V_KEY && ui.view != V_ESND && ui.view != V_NSND2 && ui.view != V_AMOVE) || (plat_ms() / 300u) & 1u))
+    if (VIEW_BTN[page_of(ui.view)] != B_NONE && ((parent_of(ui.view) < 0 && ui.view != V_KEY && ui.view != V_ESND && ui.view != V_NSND2 && ui.view != V_AMOVE && ui.view != V_PERC) || (plat_ms() / 300u) & 1u))
         b |= 1u << VIEW_BTN[page_of(ui.view)];   /* (a sound page, or Key: its button blinks) */
     if (en_playing)
         b |= 1u << B_PLAY;
@@ -2725,6 +2739,10 @@ static void leds(void)
             if (!(ui.solo & LAYER_MUTE[i]) || blink)
                 k |= 1u << PERF_KEY[10 + i];
         }
+        if (perf_sounds(5))                      /* (DUNGEONQUEST) the Drums' mute and solo */
+            k |= 1u << PERF_KEY[PERF_DMUTE];
+        if (!(ui.solo & LAYER_MUTE[5]) || blink)
+            k |= 1u << PERF_KEY[PERF_DSOLO];
         if (!(ui.keys >> PERF_FORGET & 1u))      /* FORGET: lit steadily (white 6 and the solos blink), dark while held */
             k |= 1u << PERF_FORGET;
 
@@ -3182,6 +3200,8 @@ static void speak_dump(void)
         sp_print("MSG", t);
     }
     for (x = 10; x < PERF_N; x++) {
+        if (x == PERF_DMUTE)
+            continue;
         msg_text("SOLO", PERF_NAME[x], t);
         sp_print("MSG", t);
         msg_text(PERF_NAME[x], "SOLO OFF", t);
@@ -3191,6 +3211,12 @@ static void speak_dump(void)
     sp_print("MSG", t);
     for (x = 0; x < 10; x++) {
         msg_text(PERF_NAME[x], x < 5 ? "OFF" : 0, t);
+        if (!x) {                                 /* (the Drums' too) */
+            msg_text(PERF_NAME[PERF_DMUTE], "OFF", t);
+            sp_print("MSG", t);
+            msg_text(PERF_NAME[PERF_DMUTE], "ON", t);
+            sp_print("MSG", t);
+        }
         sp_print("MSG", t);
         if (x < 5) {
             msg_text(PERF_NAME[x], "ON", t);

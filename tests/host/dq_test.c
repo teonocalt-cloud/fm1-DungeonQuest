@@ -7,6 +7,8 @@
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
 #include "amb.h"
 
 static int fails;
@@ -45,9 +47,21 @@ static int deg_of(int n)                         /* a note's degree in the scale
             return k;
     return -1;
 }
+static int pc_cap, pc_root, pc_hits, pc_emerge, pc_tbad;   /* (drums P2: the drums' strikes, and the others' notes) */
+static uint32_t pc_hash;
 void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
 {
     const int ch = (int)(st & 15u), on = (st & 0xF0u) == 0x90u && d2, off = (st & 0xF0u) == 0x80u || ((st & 0xF0u) == 0x90u && !d2);
+    if (pc_cap && on && d1 < 128u) {
+        if (ch <= 3)
+            pc_hash = pc_hash * 31u + (d1 | (uint32_t)ch << 7) + en_bars * 977u;
+        else if (ch == 9 || ch == 4) {
+            const int pc = (((int)d1 - pc_root) % 12 + 12) % 12;
+            pc_hits++;
+            pc_emerge += en_section == EN_SEC_EMERGE;
+            pc_tbad += ch == 4 && pc != 0 && pc != 7;
+        }
+    }
     if (!cap || d1 > 127u)
         return;
     if (ch == 0)
@@ -374,6 +388,70 @@ int main(void)
         printf("  %s: rms %.1f dB, peak %.3f\n", EN_NCHAR_NAME[EN_NNCHAR - 1], (double)r, (double)peak);
         CHECK(!strcmp(EN_NCHAR_NAME[EN_NNCHAR - 1], "Fire") && r > -45.0f && r < -25.0f && peak < 0.9f && peak == peak,
               "test_fire: rms %.1f dB, peak %.3f", (double)r, (double)peak);
+    }
+    /* (drums P2, 2026-12-07) the drums' part, 4 minutes each: none in Vespers and Winter; the moderate ones (Tavern,
+     * Ride) their pattern, a rare one (Tombs) far fewer; never in Emerge; the timpani on the tonic or the fifth;
+     * the rest playing the same notes with the drums or without them (their own dice), and a mute silencing them */
+    {
+        static const int AD[5] = {1, 3, 4, 6, 8};
+        int h[5], i, k;
+        uint32_t ref = 0;
+        for (i = 0; i < 5; i++) {
+            int16_t pp[P_NPARAMS];
+            uint16_t pl;
+            en_piece(AD[i], pp, &pl);
+            fresh();
+            piece(AD[i]);
+            en_set(P_MIDI, 1);
+            pc_root = pp[P_ROOT] % 12;
+            pc_hits = pc_emerge = pc_tbad = 0;
+            pc_cap = 1;
+            en_play(1);
+            run(240.0f);
+            pc_cap = 0;
+            h[i] = pc_hits;
+            CHECK(!pc_emerge && !pc_tbad, "test_drums_where: %s, %d strikes in Emerge, %d timpani off the tonic and "
+                  "fifth", en_piece_name(AD[i]), pc_emerge, pc_tbad);
+        }
+        printf("  drums in 4 min: Vespers %d, Tavern %d, Ride %d, Winter %d, Tombs %d\n", h[0], h[1], h[2], h[3], h[4]);
+        CHECK(!h[0] && !h[3] && h[1] >= 100 && h[2] >= 100 && h[4] < h[1] / 4 && h[4] < h[2] / 4,
+              "test_drums_how_much: Vespers %d Winter %d (none), Tavern %d Ride %d (their pattern), Tombs %d (rare)",
+              h[0], h[3], h[1], h[2], h[4]);
+        fresh();
+        for (k = 0; k < 3; k++) {               /* Tavern: with its drums, without, muted; each in a process of its own,
+                                                  * from the same state (en_init doesn't clear everything: two runs one
+                                                  * after the other differ, drums or none) */
+            uint32_t got[2] = {0, 0};
+            int fd[2];
+            if (pipe(fd))
+                break;
+            if (fork() == 0) {
+                piece(3);
+                en_set(P_MIDI, 1);
+                if (k == 1)
+                    en_set(P_PERC, 0);
+                if (k == 2)
+                    en_mute(EN_M_DRUMS);
+                pc_hash = 0;
+                pc_hits = 0;
+                pc_cap = 1;
+                en_play(1);
+                run(120.0f);
+                got[0] = pc_hash, got[1] = (uint32_t)pc_hits;
+                if (write(fd[1], got, sizeof got) != (ssize_t)sizeof got)
+                    _exit(1);
+                _exit(0);
+            }
+            if (read(fd[0], got, sizeof got) != (ssize_t)sizeof got)
+                got[0] = ~ref;
+            wait(0);
+            close(fd[0]), close(fd[1]);
+            if (!k)
+                ref = got[0];
+            CHECK(got[0] == ref && (k ? !got[1] : got[1] > 0), "test_drums_apart: Tavern %s: the others' notes %s, "
+                  "%u strikes", k == 1 ? "without drums" : k ? "muted" : "with drums", got[0] == ref ? "the same" :
+                  "changed", got[1]);
+        }
     }
     printf(fails ? "dq: %d FAILED\n" : "dq: ok\n", fails);
     return fails != 0;

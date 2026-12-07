@@ -81,6 +81,11 @@ tap SAVE
 wait 300
 expect view 25
 said Atmos move page, character Drops: Width
+# (DUNGEONQUEST) SAVE a fourth time: the Drums, their level
+tap SAVE
+wait 300
+expect view 26
+said Drums page: Level 70
 tap FX
 wait 300
 expect view 5
