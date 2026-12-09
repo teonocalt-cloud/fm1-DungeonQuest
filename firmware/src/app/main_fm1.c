@@ -325,6 +325,10 @@ static void fm1_main(void)
             fm1_delay_ms(55);
         }
         lcd_sync();
+        for (f = (UI_SPLASH_N - 1) * 55; f < (int)UI_SPLASH_MS; f += 50) {   /* (then held: 3 s in all) */
+            fm1_wdt_feed();
+            fm1_delay_ms(50);
+        }
     }
     ui_init();
 

@@ -47,6 +47,17 @@ FONTSETS = {
                  ("M", "Rajdhani-Bold.ttf", 26, 1, False, 32, 95),
                  ("L", "Rajdhani-Bold.ttf", 35, 1, False, 32, 95),
                  ("C", "Rajdhani-Bold.ttf", 23, 1, False, 32, 126)],
+    # (DUNGEONQUEST, 2026-12-09) the grimoire: Alegreya SC (small capitals with serifs) for the labels and values, Pirata
+    # One (a readable blackletter) for the titles (G: the piece, the page, the section), the chord (C, L), and
+    # UnifrakturMaguntia (fraktur) for the launch screen's name (T). All SIL OFL 1.1 (assets/fonts/OFL-*.txt)
+    "grimoire": [("XS", "AlegreyaSC-Bold.ttf", 12, 1, False, 32, 126),
+                 ("S", "AlegreyaSC-Bold.ttf", 13, 1, False, 32, 126),
+                 ("B", "AlegreyaSC-Bold.ttf", 15, 1, False, 32, 126),
+                 ("M", "AlegreyaSC-Bold.ttf", 22, 1, False, 32, 95),
+                 ("L", "PirataOne-Regular.ttf", 34, 1, False, 32, 126),
+                 ("C", "PirataOne-Regular.ttf", 26, 1, False, 32, 126),
+                 ("G", "PirataOne-Regular.ttf", 21, 1, False, 32, 126),
+                 ("T", "UnifrakturMaguntia-Book.ttf", 31, 1, False, 32, 126)],
     "chakra": [("XS", "ChakraPetch-SemiBold.ttf", 11, 1, False, 32, 126),
                ("S", "ChakraPetch-Medium.ttf", 14, 1, False, 32, 126),
                ("B", "ChakraPetch-Bold.ttf", 14, 1, False, 32, 126),
@@ -55,7 +66,7 @@ FONTSETS = {
                ("C", "ChakraPetch-Bold.ttf", 19, 1, False, 32, 126)],
 }
 import os  # noqa: E402
-FONTSET = os.environ.get("X0X_FONTSET", "barlow")    # the others need X0X_FONT_DIRS (not in assets/)
+FONTSET = os.environ.get("X0X_FONTSET", "grimoire")    # the others need X0X_FONT_DIRS (not in assets/)
 FONTDIRS = [Path(p) for p in os.environ.get("X0X_FONT_DIRS", "").split(":") if p]
 SIZES = FONTSETS[FONTSET]
 PAD = 2

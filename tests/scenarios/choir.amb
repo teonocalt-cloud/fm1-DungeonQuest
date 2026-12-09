@@ -1,13 +1,13 @@
 # (the voices batch, item 3) Choir, the Drone's formant choir, on its page's ALGORITHM: the Drone's sixth voice (after
 # Glass: five turns on from Organ, five back to it), Horn still its third; said, kept in the project, heard (its vowel moving as Crypts
-# plays: the Drone's Move page), and kept over a restart
+# plays: the Drone's Move page), and kept over a restart. (DUNGEONQUEST T3: the Choir is the Monks, Horn the Horns)
 wait 300
 listen
 tap ENV
 wait 300
 turn ALGO 5
 wait 300
-said VOICE Choir
+said VOICE Monks
 expect par22 5
 turn ALGO -5
 wait 300
@@ -15,11 +15,11 @@ said VOICE Organ
 expect par22 0
 spin ALGO 2
 wait 300
-said VOICE Horn
+said VOICE Horns
 expect par22 2
 spin ALGO 3
 wait 300
-said VOICE Choir
+said VOICE Monks
 expect par22 5
 wait 8000
 expect chwork >0
@@ -31,5 +31,5 @@ expect dirty 0
 expect store_writes >0
 reboot
 wait 500
-expect format 14
+expect format 20
 expect par22 5

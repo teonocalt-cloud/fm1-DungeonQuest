@@ -13,9 +13,9 @@ expect mac2 6
 expect emac2 6
 said ENERGY +12
 expect par18 60
-expect par0 60
-expect par1 25
-expect par2 70
+expect par0 80
+expect par1 93
+expect par2 53
 expect par3 0
 expect view 0
 shot home_energy.png

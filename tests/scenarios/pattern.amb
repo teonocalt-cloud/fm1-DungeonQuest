@@ -8,7 +8,7 @@ tap SEQ
 tap SEQ
 wait 300
 expect view 16
-said Pattern page, voice Moog: Lane Steps, Accent 50, Chance 100%, Play Auto
+said Pattern page, voice Low Bell: Lane Steps, Accent 50, Chance 100%, Play Auto
 expect par105 0
 tapkey w1
 wait 300

@@ -26,49 +26,49 @@ said Drone move page, voice Organ: Width
 tap ARP
 wait 300
 expect view 2
-said Sequence page, voice Pluck: Density 30, Octave 0, Length 8, Grid 8ths
+said Sequence page, voice Harp: Density 65, Octave 0, Length 8, Grid 8ths
 tap ARP
 wait 300
 expect view 9
-said Seq sound page, voice Pluck: Cutoff 45, Decay 60, Reverb 50, Echo 50
+said Seq sound page, voice Harp: Cutoff 45, Decay 60, Reverb 50, Echo 50
 tap ARP
 wait 300
 expect view 13
-said Repeats page, voice Pluck: Repeat A 30, A time 1/8., Repeat B 0, B time 1/4
+said Repeats page, voice Harp: Repeat A 30, A time 1/4, Repeat B 0, B time 1/4
 tap ARP
 wait 300
 expect view 23
-said Seq move page, voice Pluck: Width
+said Seq move page, voice Harp: Width
 tap ARP
 wait 300
 expect view 2
 tap LFO
 wait 300
 expect view 3
-said Lead page, voice FM Brass: Phrases 90, Octave 0, Glide 15, Vibrato 25
+said Lead page, voice Horn: Phrases 90, Octave 0, Glide 15, Vibrato 25
 tap LFO
 wait 300
 expect view 10
-said Lead sound page, voice FM Brass: Tone 50, Attack 10, Reverb 90, Echo 90
+said Lead sound page, voice Horn: Tone 50, Attack 10, Reverb 90, Echo 90
 tap LFO
 wait 300
 expect view 14
-said Lead move page, voice FM Brass: Width
+said Lead move page, voice Horn: Width
 tap SEQ
 wait 300
 expect view 4
-said Sequence 2 page, voice Moog: Chance 100, Octave -1, Length 7, Level 0
+said Sequence 2 page, voice Low Bell: Chance 100, Octave -1, Length 7, Level 0
 tap SEQ
 wait 300
 expect view 11
-said Seq2 sound page, voice Moog: Cutoff 40, Decay 35, Reverb 50, Echo 50
+said Seq2 sound page, voice Low Bell: Cutoff 40, Decay 35, Reverb 50, Echo 50
 tap SEQ
 wait 300
 expect view 16
 tap SEQ
 wait 300
 expect view 24
-said Seq2 move page, voice Moog: Width
+said Seq2 move page, voice Low Bell: Width
 tap SAVE
 wait 300
 expect view 19
@@ -135,7 +135,7 @@ tap LFO
 wait 300
 turn ALGO 1
 wait 300
-said VOICE Choir
+said VOICE Voice
 # a knob: its value said once it settles
 tap ARP
 wait 300
@@ -144,9 +144,9 @@ wait 300
 said Length 4
 expect par28 4
 # a layer's level: SELECT (1 a detent; octsel.amb has the rest)
-expect par1 25
+expect par1 93
 spin SELECT 5
 wait 300
-expect par1 30
+expect par1 98
 # every page's knobs have a help line, NACHTFAHRT's, and each fits the rule
 expect helpfit 0

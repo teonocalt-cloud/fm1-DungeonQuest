@@ -1,7 +1,6 @@
-# (the voices batch, item 5) the FM voices on each layer's ALGORITHM, after the voices that were there before them:
-# said, and at their numbers (the Sequence's 6..15, Sequence 2's 7..16, the Lead's 5..7; none on the Drone since the user's ear); a shot of
-# a long name on each page (the screen's field holds 9 characters: build/scenarios/fmvoices/)
-# (DUNGEONQUEST: from Crypts, the Sequence on Pluck, 5, one on to the first FM voice)
+# (the voices batch, item 5; DUNGEONQUEST, 2026-12-08: the FM voices gone, the Sequences' all rings) each layer's
+# ALGORITHM: every voice said, at its number; a shot of a long name on each page (the screen's field holds 9 characters:
+# build/scenarios/fmvoices/). From Crypts: the Sequence on Harp (0), Sequence 2 on Low Bell (2)
 wait 300
 listen
 tap ARP
@@ -9,105 +8,78 @@ wait 300
 expect view 2
 turn ALGO 1
 wait 300
-said VOICE FM Keys
-expect par33 6
+said VOICE Lute
+expect par33 1
 turn ALGO 1
 wait 300
-said VOICE FM Bell
-expect par33 7
+said VOICE Virginal
+expect par33 2
 shot fm_seq.png
 turn ALGO 1
 wait 300
-said VOICE FM EP
-expect par33 8
+said VOICE Dulcimer
+expect par33 3
 turn ALGO 1
 wait 300
-said VOICE FM Clav
-expect par33 9
+said VOICE Bells
+expect par33 4
 turn ALGO 1
 wait 300
-said VOICE FM Guitar
-expect par33 10
+said VOICE Celesta
+expect par33 5
 turn ALGO 1
 wait 300
-said VOICE FMMarimba
-expect par33 11
-turn ALGO 1
-wait 300
-said VOICE FM Vibes
-expect par33 12
-turn ALGO 1
-wait 300
-said VOICE FM Metal
-expect par33 13
-turn ALGO 1
-wait 300
-said VOICE FM Bass
-expect par33 14
-turn ALGO 1
-wait 300
-said VOICE FM Sub
-expect par33 15
-turn ALGO 1
-wait 300
-said VOICE Piano
-expect par33 16
-turn ALGO 1
-wait 300
-said VOICE 2600
+said VOICE Harp
 expect par33 0
-# Sequence 2: from Moog (1), six on to the first FM voice, then its last
+# Sequence 2: from Low Bell (2) to its last, then its first
 tap SEQ
 wait 300
 expect view 4
-spin ALGO 6
+spin ALGO 1
 wait 300
-said VOICE FM Keys
-expect par35 7
-spin ALGO 9
+said VOICE Sub
+expect par35 3
+spin ALGO 1
 wait 300
-said VOICE FM Sub
-expect par35 16
-spin ALGO -9
+said VOICE Organ Ped
+expect par35 4
+spin ALGO -3
 wait 300
-expect par35 7
-# the Drone: none (the user, 2026-10-30): Choir its last, one turn on from it Organ again
+said VOICE Pizz
+expect par35 1
+spin ALGO -1
+wait 300
+said VOICE Low Harp
+expect par35 0
+# the Drone: none (the user, 2026-10-30): Choir its last (DUNGEONQUEST T3: the Monks), one turn on from it Organ again
 tap ENV
 wait 300
 turn ALGO 5
 wait 300
-said VOICE Choir
+said VOICE Monks
 expect par22 5
 turn ALGO 1
 wait 300
 said VOICE Organ
 expect par22 0
-# the Lead: from FM Brass (Crypts), eight on (round the ten)
+# the Lead (DUNGEONQUEST T3b: its seven held voices, then the plucked and the struck (step 2); was the FM voices): from the Horn (Crypts) on
 tap LFO
 wait 300
 expect view 3
-turn ALGO 8
+turn ALGO 1
 wait 300
-said VOICE FM Lead
+said VOICE Voice
 expect par34 5
 turn ALGO 1
 wait 300
-said VOICE FM Reed
+said VOICE Pipes
 expect par34 6
-turn ALGO 1
-wait 300
-said VOICE FM Brass
-expect par34 7
 shot fm_lead.png
 turn ALGO 1
 wait 300
-said VOICE Choir
-expect par34 8
-turn ALGO 1
+said VOICE Lute
+expect par34 7
+turn ALGO 3
 wait 300
-said VOICE Piano
-expect par34 9
-turn ALGO 1
-wait 300
-said VOICE Odyssey
-expect par34 0
+said VOICE Bells
+expect par34 10

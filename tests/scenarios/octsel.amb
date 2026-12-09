@@ -6,24 +6,24 @@
 # The Drone's and the Atmosphere's pages, and pages of no layer: nothing
 wait 300
 listen
-# Crypts: the Sequence at 25, the tempo 60
+# Crypts: the Sequence at 93 (2026-12-09), the tempo 60
 tap ARP
 wait 300
 expect view 2
-expect par1 25
+expect par1 93
 spin SELECT -6
 wait 200
-expect par1 19
+expect par1 87
 expect view 2
 expect octring 2
-said SEQ 19
+said SEQ 87
 # its sound page too (the same layer)
 tap ARP
 wait 300
 expect view 9
 spin SELECT 1
 wait 200
-expect par1 20
+expect par1 88
 expect view 9
 # Sequence 2's Pattern page: Sequence 2's level (60)
 tap SEQ
@@ -80,11 +80,11 @@ spin SELECT 1
 wait 300
 expect view 17
 expect par18 60
-expect par1 20
+expect par1 88
 expect par3 2
 expect par29 4
-expect par0 60
-expect par2 70
+expect par0 80
+expect par2 53
 tap HOME
 wait 300
 # OCT- / OCT+: Bivouac (its octaves as the expects below)
@@ -103,7 +103,7 @@ expect par21 -1
 said SEQ OCTAVE -1
 expect litbtn12 1
 expect litbtn13 0
-expect par1 35
+expect par1 73
 tap OCT-
 wait 200
 expect par21 -2
@@ -141,10 +141,14 @@ release OCT+
 wait 300
 expect par21 0
 expect mutes 0
-# the Lead (LFO): -2 .. 1
+# the Lead (LFO): -2 .. 1 (DUNGEONQUEST T3b: Bivouac's Flute an octave down, -1: up twice to the top)
 tap LFO
 wait 300
 expect view 3
+tap OCT+
+wait 200
+expect par44 0
+said LEAD OCTAVE 0
 tap OCT+
 wait 200
 expect par44 1
@@ -176,5 +180,5 @@ wait 200
 expect par21 0
 expect par44 1
 expect par23 -2
-expect par0 70
+expect par0 100
 expect octring 0

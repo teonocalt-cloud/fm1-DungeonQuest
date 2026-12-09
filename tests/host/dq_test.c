@@ -11,6 +11,10 @@
 #include <sys/wait.h>
 #include "amb.h"
 
+extern int en_colour_on;                         /* (host: the output's colour, on or off) */
+extern int en_duo_n[2];                          /* (host: the notes the Lead's two voices played) */
+extern int en_ld_notes(int *a, int *b);          /* (host: the Lead's note and its shadow's, -1 silent; 1: hushed) */
+
 static int fails;
 #define CHECK(c, ...)                                                                                              \
     do {                                                                                                           \
@@ -47,6 +51,9 @@ static int deg_of(int n)                         /* a note's degree in the scale
             return k;
     return -1;
 }
+static int fg_cap, fg_n, fg_odd, fg_sn, fg_soff, fg_bn, fg_sec = -1;
+static uint32_t fg_t0;   /* (T4: the figures' notes, off the eighths; in Emerge and
+                                                  * the Bridge, off the beats; the Sequence's in the Bridge) */
 static int pc_cap, pc_root, pc_hits, pc_emerge, pc_tbad;   /* (drums P2: the drums' strikes, and the others' notes) */
 static uint32_t pc_hash;
 void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
@@ -61,6 +68,18 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2)
             pc_emerge += en_section == EN_SEC_EMERGE;
             pc_tbad += ch == 4 && pc != 0 && pc != 7;
         }
+    }
+    if (fg_cap && on && (ch == 1 || ch == 3)) {
+        const int sec = en_section;
+        fg_n++;
+        fg_odd += (int)(en_bars & 1u);
+        if (sec != fg_sec)                       /* (a section's first two bars: the echoes of the last one's) */
+            fg_sec = sec, fg_t0 = en_bars;
+        if ((sec == EN_SEC_EMERGE || (ch == 1 && sec == EN_SEC_BRIDGE)) && en_bars - fg_t0 >= 2u * (uint32_t)cap_bar) {
+            fg_sn++;
+            fg_soff += (int)(en_bars % (uint32_t)cap_bar) % cap_beat != 0;
+        }
+        fg_bn += ch == 1 && sec == EN_SEC_BRIDGE;
     }
     if (!cap || d1 > 127u)
         return;
@@ -198,8 +217,8 @@ int main(void)
         en_piece(0, p, &pl);
         CHECK(p[P_NCHAR] == 6 && p[P_CRACKLE] == 5 && p[P_NGRAIN] == -50, "test_crypts_drops: Atmosphere %d at %d, "
               "density %d (the user: quieter and sparser: 5, -50)", p[P_NCHAR], p[P_CRACKLE], p[P_NGRAIN]);
-        CHECK(p[P_SVOICE] == 5 && p[P_SEQ] == 25 && p[P_SEQGRID] == 0 && p[P_DENSITY] == 30 && p[P_DECAY] == 60,
-              "test_crypts_harp: the harp as it was (Pluck, 25, eighths, 30, 60): %d %d %d %d %d", p[P_SVOICE], p[P_SEQ],
+        CHECK(p[P_SVOICE] == 0 && p[P_SEQ] == 93 && p[P_SEQGRID] == 0 && p[P_DENSITY] == 65 && p[P_DECAY] == 60,
+              "test_crypts_harp: Harp (since 2026-12-08), 93 and 65 (2026-12-09, the user: the Sequences carry the rhythm), eighths, 60: %d %d %d %d %d", p[P_SVOICE], p[P_SEQ],
               p[P_SEQGRID], p[P_DENSITY], p[P_DECAY]);
         for (a = 0; a < EN_NPIECES; a++) {
             fresh();
@@ -452,6 +471,169 @@ int main(void)
                   "%u strikes", k == 1 ? "without drums" : k ? "muted" : "with drums", got[0] == ref ? "the same" :
                   "changed", got[1]);
         }
+    }
+    /* (DUNGEONQUEST, colour T1) the output's colour, on and off, each in its own process from the same state: the
+     * lows (under ~200 Hz) a larger share of the whole, the highs (over ~4 kHz) a smaller one, the peak below the clip */
+    {
+        static const int AD[3] = {0, 2, 8};      /* (Crypts, Bivouac, Tombs: dark, bright, brightest) */
+        int i, k;
+        for (i = 0; i < 3; i++) {
+            float got[2][3];
+            for (k = 0; k < 2; k++) {
+                int fd[2];
+                if (pipe(fd))
+                    break;
+                if (fork() == 0) {
+                    float r[3] = {0.0f, 0.0f, 0.0f}, lo[3] = {0.0f, 0.0f, 0.0f}, h[3] = {0.0f, 0.0f, 0.0f}, el = 0.0f, eh = 0.0f,
+                          et = 0.0f;
+                    int q;
+                    int b, j;
+                    fresh();
+                    en_colour_on = k;
+                    piece(AD[i]);
+                    en_play(1);
+                    run(10.0f);
+                    peak = 0.0f;
+                    for (b = 0; b < (int)(40.0f * 44100.0f / 256.0f); b++) {
+                        en_render(buf, 256, 2048);
+                        for (j = 0; j < 256; j++) {
+                            const float m = 0.5f * (float)(buf[2 * j] + buf[2 * j + 1]) / 8388608.0f;
+                            float x = m;
+                            for (q = 0; q < 3; q++)      /* (three poles each: ~200 Hz down, ~4 kHz up) */
+                                lo[q] += 0.0281f * ((q ? lo[q - 1] : m) - lo[q]);
+                            for (q = 0; q < 3; q++) {
+                                h[q] += 0.435f * (x - h[q]);
+                                x -= h[q];
+                            }
+                            el += lo[2] * lo[2], eh += x * x, et += m * m;
+                            peak = fmaxf(peak, fmaxf(fabsf((float)buf[2 * j]), fabsf((float)buf[2 * j + 1])) / 8388608.0f);
+                        }
+                    }
+                    r[0] = 10.0f * log10f(el / et), r[1] = 10.0f * log10f(eh / et), r[2] = peak;
+                    if (write(fd[1], r, sizeof r) != (ssize_t)sizeof r)
+                        _exit(1);
+                    _exit(0);
+                }
+                if (read(fd[0], got[k], sizeof got[k]) != (ssize_t)sizeof got[k])
+                    got[k][0] = got[k][1] = got[k][2] = 0.0f;
+                wait(0);
+                close(fd[0]), close(fd[1]);
+            }
+            printf("  colour %-8s lows %+.1f -> %+.1f dB, highs %+.1f -> %+.1f dB of the whole, peak %.3f\n",
+                   en_piece_name(AD[i]), (double)got[0][0], (double)got[1][0], (double)got[0][1], (double)got[1][1],
+                   (double)got[1][2]);
+            CHECK(got[1][0] - got[0][0] >= 0.7f && got[1][2] < 0.944f &&   /* (highs: less where there are some;
+                                                  * never more where there were next to none. Instruments T3b: 0.7 and
+                                                  * 1.5 dB, were 1.5 and 5: the new Lead voices put their energy at 2 to
+                                                  * 4 kHz, which the measure's gentle high-pass counts and the colour's
+                                                  * low-pass takes less of, and the flutes an octave lower fill the
+                                                  * low-mids; the spectrum against the references is checked by ear and
+                                                  * by octave, apart) */
+                  (got[0][1] > -40.0f ? got[0][1] - got[1][1] >= 1.5f : got[1][1] <= got[0][1]),
+                  "test_colour %s: lows %+.1f dB, highs %+.1f dB, peak %.3f", en_piece_name(AD[i]),
+                  (double)(got[1][0] - got[0][0]), (double)(got[1][1] - got[0][1]), (double)got[1][2]);
+        }
+        en_colour_on = 1;
+    }
+    /* (DUNGEONQUEST, width T2) as wide as the references (side over middle, over ~125 Hz: theirs -2 .. -6 dB; before, Ride
+     * -8.6), never
+     * hollow: summed to mono (the FM-1's own speaker), no more than 2 dB lost */
+    {
+        static const int AD[3] = {0, 3, 4};      /* (Crypts, Tavern, Ride: the Organ, the Horn, the Strings under the
+                                                  * loudest Lead) */
+        int i, b, j;
+        for (i = 0; i < 3; i++) {
+            float hm = 0.0f, hs = 0.0f, em = 0.0f, es = 0.0f, am = 0.0f, as = 0.0f, sm, mono;
+            fresh();
+            piece(AD[i]);
+            en_play(1);
+            run(10.0f);
+            for (b = 0; b < (int)(40.0f * 44100.0f / 256.0f); b++) {
+                en_render(buf, 256, 2048);
+                for (j = 0; j < 256; j++) {
+                    const float l = (float)buf[2 * j] / 8388608.0f, r = (float)buf[2 * j + 1] / 8388608.0f,
+                                m = 0.5f * (l + r), s = 0.5f * (l - r);
+                    hm += 0.0178f * (m - hm), hs += 0.0178f * (s - hs);   /* (a pole at ~125 Hz: what's over it) */
+                    em += (m - hm) * (m - hm), es += (s - hs) * (s - hs);
+                    am += m * m, as += s * s;
+                }
+            }
+            sm = 10.0f * log10f(es / em), mono = 10.0f * log10f(am / (am + as));
+            printf("  width %-8s side/middle %+.1f dB, mono %+.1f dB\n", en_piece_name(AD[i]), (double)sm, (double)mono);
+            CHECK(sm >= -7.5f && sm <= -1.5f && mono >= -2.0f, "test_width %s: side/middle %+.1f dB, mono %+.1f dB",
+                  en_piece_name(AD[i]), (double)sm, (double)mono);
+        }
+    }
+    /* (DUNGEONQUEST, the Lead's step 3) its second voice on the white keys (Vespers, each mode put on it): the organum a
+     * fifth under (a fourth where the fifth is not the scale's, the octave where neither is: most of them fifths), the
+     * doubling an octave under, the unison on the note; the dialogue's second voice silent under the keys (theirs the
+     * first's); then Tavern's dialogue on its own, 90 s: both voices heard, neither more than four times the other */
+    {
+        static const int MD[4] = {EN_DUO_ORGANUM, EN_DUO_OCTAVE, EN_DUO_UNISON, EN_DUO_DIALOGUE};
+        int k, d, a, b, good, fifths;
+        for (k = 0; k < 4; k++) {
+            fresh();
+            piece(1);
+            en_set(P_DUO, MD[k]);
+            en_play(1);
+            run(0.5f);
+            good = fifths = 0;
+            for (d = 0; d < 8; d++) {
+                en_lead_key(d, 1);
+                run(0.05f);
+                en_ld_notes(&a, &b);
+                fifths += a - b == 7;
+                good += MD[k] == EN_DUO_ORGANUM ? a >= 0 && (a - b == 7 || a - b == 5 || a - b == 12)
+                      : MD[k] == EN_DUO_OCTAVE  ? a >= 0 && a - b == 12
+                      : MD[k] == EN_DUO_UNISON  ? a >= 0 && a == b
+                                                : a >= 0 && b < 0;
+                en_lead_key(d, 0);
+                run(0.05f);
+            }
+            CHECK(good == 8 && (MD[k] != EN_DUO_ORGANUM || fifths >= 5), "test_duo: mode %d, %d of 8 right, %d fifths",
+                  MD[k], good, fifths);
+        }
+        fresh();
+        piece(3);
+        en_play(1);
+        en_duo_n[0] = en_duo_n[1] = 0;
+        run(90.0f);
+        printf("  dialogue Tavern  first voice %d notes, second %d\n", en_duo_n[0], en_duo_n[1]);
+        CHECK(en_duo_n[0] > 10 && en_duo_n[1] > 10 && en_duo_n[0] < 4 * en_duo_n[1] && en_duo_n[1] < 4 * en_duo_n[0],
+              "test_duo_dialogue: Tavern, %d and %d notes", en_duo_n[0], en_duo_n[1]);
+    }
+    /* (DUNGEONQUEST T4) the figures as they play: every adventure with sequences, 6 minutes (Arc 100: its sections
+     * come round): every note on the eighths, in Emerge and (the Sequence) the Bridge on the beats (but the répons, in
+     * the Lead's rhythm, and its repeats: 5% at most; a section's first two bars, the last one's echoes, left out);
+     * the lengths the recipe's, never moved */
+    {
+        int a, k;
+        for (a = 0; a < EN_NPIECES; a++) {
+            int16_t pp[P_NPARAMS];
+            uint16_t pl;
+            int moved = 0;
+            en_piece(a, pp, &pl);
+            if (!pp[P_SEQ] && !pp[P_SEQ2])
+                continue;
+            fresh();
+            piece(a);
+            en_set(P_ARC, 100);
+            cap_bar = pp[P_METER] ? 12 : 16, cap_beat = pp[P_METER] == 2 ? 6 : 4;
+            fg_n = fg_odd = fg_sn = fg_soff = fg_bn = 0;
+            fg_cap = 1;
+            en_play(1);
+            for (k = 0; k < 360; k++) {
+                run(1.0f);
+                moved += (pp[P_SEQ] && en_seq_len[0] != pp[P_SEQLEN]) || (pp[P_SEQ2] && en_seq_len[1] != pp[P_SEQ2LEN]);
+            }
+            fg_cap = 0;
+            printf("  figures %-11s %4d notes, %d off the eighths; Emerge and Bridge %d, %d off the beats (Bridge %d)\n",
+                   en_piece_name(a), fg_n, fg_odd, fg_sn, fg_soff, fg_bn);
+            CHECK(fg_n > 200 && fg_odd * 50 <= fg_n && fg_sn > 0 && fg_soff * 20 <= fg_sn && !moved,
+                  "test_figures %s: %d of %d off the eighths, %d of %d off the beats, length moved %d", en_piece_name(a),
+                  fg_odd, fg_n, fg_soff, fg_sn, moved);
+        }
+        cap_bar = 16, cap_beat = 4;
     }
     printf(fails ? "dq: %d FAILED\n" : "dq: ok\n", fails);
     return fails != 0;
