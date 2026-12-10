@@ -3,9 +3,9 @@
 # the Lead forgets its ideas and its theme ("LEAD FORGOTTEN", a card), nothing else changes. Out of PERFORM the key
 # plays the Lead again
 wait 500
-turn PRESET 4
+turn PRESET 3
 wait 300
-expect piece 4
+expect piece 3
 listen
 tap SEL
 wait 300

@@ -24,18 +24,18 @@
 /* (past NPAGES, on no button of their own: V_MIX, PERFORM's knobs, the four layers' levels; the layers' sound
  * pages, the layer's button pressed again) */
 enum { V_DUB, V_CHORD, V_TEXTURE, V_BASS, V_DRUMS, V_SPACE, V_SETUP, NPAGES, V_MIX = NPAGES, V_CSND, V_PSND, V_BSND,
-       V_DSND, V_CFM, V_PFM, V_BFM, V_CHORDS, V_PAT, V_PERF, V_KEY, V_NSND, V_ESND, V_NSND2, V_ARC, V_SMOVE, V_S2MOVE, V_AMOVE, NVIEWS };
+       V_DSND, V_CFM, V_PFM, V_BFM, V_CHORDS, V_PAT, V_PERF, V_KEY, V_NSND, V_ESND, V_NSND2, V_ARC, V_SMOVE, V_S2MOVE, V_AMOVE, V_PERC, NVIEWS };
 /* (V_PERF: PERFORM's knobs, the master actions; V_MIX while white 6 is held. V_KEY: HOME again, the key and the
  * tempo, the Dub page's second) */
-static const char *const VIEW_NAME[NVIEWS] = {"Nachtfahrt", "Drone", "Sequence", "Lead", "Sequence 2", "Space", "Setup",
+static const char *const VIEW_NAME[NVIEWS] = {"DungeonQuest", "Drone", "Sequence", "Lead", "Sequence 2", "Space", "Setup",
                                               "Mix", "Drone sound", "Seq sound", "Lead sound", "Seq2 sound",
                                               "Drone move", "Repeats", "Lead move", "Chords", "Pattern", "Perform", "Key",
                                               "Atmosphere", "Echo", "Atmos sound", "Arc", "Seq move", "Seq2 move",
-                                              "Atmos move"};
+                                              "Atmos move", "Drums & Tape"};
 #define B_NONE 0xFFu
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, B_NONE, B_NONE, B_NONE, B_NONE,
                                          B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_SAVE, B_NONE, B_NONE,
-                                         B_NONE, B_NONE, B_NONE, B_NONE};
+                                         B_NONE, B_NONE, B_NONE, B_NONE, B_NONE};
 static int sound_of(int v) { return v == V_CHORD ? V_CSND : v == V_TEXTURE ? V_PSND : v == V_BASS ? V_BSND : v == V_DRUMS ? V_DSND : -1; }
 static int fm_of(int v) { return v == V_TEXTURE ? V_PFM : -1; }   /* (BERLIN: no FM pages; the Sequence's third, its
                                                                    * Repeats, in the Ping FM page's place) */
@@ -60,7 +60,7 @@ static int next_page(int v)                      /* (BERLIN) a layer's button ag
 static int atm_view(int v) { return v == V_NSND || v == V_NSND2 || v == V_AMOVE; }   /* (the Atmosphere's pages) */
 static int page_of(int v)                        /* a sound page: its layer's; the Echo page: Space's */
 {
-    return v == V_KEY ? V_DUB : v == V_ESND ? V_SPACE : v == V_NSND2 || v == V_AMOVE ? V_NSND : v == V_ARC ? V_SETUP
+    return v == V_KEY ? V_DUB : v == V_ESND ? V_SPACE : v == V_NSND2 || v == V_AMOVE || v == V_PERC ? V_NSND : v == V_ARC ? V_SETUP
          : parent_of(v) >= 0 ? parent_of(v) : v;
 }
 /* the header's dots, as the buttons sit on the panel: FX ENV LFO GLO, then HOME SAVE ARP SEQ (SELECT's round once) */
@@ -68,11 +68,12 @@ static int page_of(int v)                        /* a sound page: its layer's; t
 static const uint8_t PAGE_ORDER[NROUND] = {V_SPACE, V_CHORD, V_BASS, V_SETUP, V_DUB, V_NSND, V_TEXTURE, V_DRUMS};
 /* the layer a page is (SELECT: its level; OCT- / OCT+: its octave): the Chord, Pings, Bass, Drums and Noise pages
  * and their sound, FM and Pattern pages; -1 elsewhere (the Chords page too) */
-#define NLAYER 5
+#define NLAYER 6                                 /* (DUNGEONQUEST: the Drums the sixth) */
 static int oct_layer(int v)
 {
     v = parent_of(v) >= 0 ? parent_of(v) : v;
-    return v == V_CHORD ? 0 : v == V_TEXTURE ? 1 : v == V_BASS ? 2 : v == V_DRUMS ? 3 : atm_view(v) ? 4 : -1;
+    return v == V_CHORD ? 0 : v == V_TEXTURE ? 1 : v == V_BASS ? 2 : v == V_DRUMS ? 3 : atm_view(v) ? 4
+         : v == V_PERC ? 5 : -1;
 }
 /* the four knobs of each page: a parameter, or one of these; and what the knob is called there */
 enum { K_LEDS = 200, K_CPU, K_NONE, K_SLOT, K_CQ, K_CX,    /* (the Chords page: the slot, and its kind and type) */
@@ -87,7 +88,7 @@ static int lane_seq(int d) { return d == 1 || d == 3; }   /* (a lane's sequence:
 _Static_assert(P_NPARAMS <= K_LEDS, "the knobs' own codes must come after the parameters");
 static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {K_FILTER, P_EVOLVE, P_MOTION, P_DRIFT},
-    {P_PEDAL, P_CRES, P_PHASER, P_CATT},          /* (BERLIN) the Drone */
+    {P_PEDAL, P_CRES, P_PHASER, P_CATT},          /* the Drone (P_CRES Room, P_PHASER Swell: DUNGEONQUEST) */
     {P_DENSITY, P_SEQOCT, P_SEQLEN, P_SEQGRID},  /* the Sequence */
     {P_LDENS, P_LOCT, P_GLIDE, P_VIB},           /* (the Lead) */
     {P_SCH1, P_SEQ2OCT, P_SEQ2LEN, P_SEQ2},      /* (Sequence 2) */
@@ -113,10 +114,13 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {P_MW1, P_MT1, P_MR1, P_MI1},                /* the Sequence's Move (ARP, a fourth time; its Width is Sweep) */
     {P_MW3, P_MT3, P_MR3, P_MI3},                /* Sequence 2's Move (SEQ, a fourth time) */
     {P_MW4, P_MT4, P_MR4, P_MI4},                /* the Atmosphere's Move (SAVE, a third time) */
+    {P_DRUMS, P_TAPE, K_NONE, K_NONE},           /* (DUNGEONQUEST) the Drums (SAVE, a fourth time): their level, and the
+                                                  * cassette's patina (2026-12-10); their
+                                                  * sound's knobs with the instruments */
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Filter", "Evolve", "Motion", "Drift"},
-    {"Pedal", "Reso", "Phaser", "Attack"},
+    {"Pedal", "Room", "Swell", "Attack"},
     {"Density", "Octave", "Length", "Grid"},
     {"Phrases", "Octave", "Glide", "Vibrato"},
     {"Chance", "Octave", "Length", "Level"},
@@ -141,25 +145,26 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Width", "Time", "Rate", "Intro"},
     {"Width", "Time", "Rate", "Intro"},
     {"Width", "Time", "Rate", "Intro"},
+    {"Level", "Tape", "", ""},
 };
 /* what each knob does, a line: on the rule above the knobs while it's being turned (in capitals; each fits the
  * rule's 228 px, and every view has its row: the host's expect helpfit) */
-_Static_assert(NVIEWS == 26, "a view added: its KNOB_HELP row too");
+_Static_assert(NVIEWS == 27, "a view added: its KNOB_HELP row too");
 static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, V_DUB .. V_ARC) */
     {"Down shuts, up opens; Off mid", "How often a step changes", "How much, and the sections' pace", "Bars before the chord moves on"},
-    {"The root an octave under", "The filter's resonance", "The slow phaser's depth", "How slowly the chord swells in"},
+    {"The root an octave under", "How far into the hall it sits", "The organ's swell box breathing", "How slowly the chord swells in"},
     {"How many of the steps sound", "Two octaves down to two up", "Steps before it returns", "Eighths, or sixteenths"},
     {"How often it plays a phrase", "Two octaves down to one up", "How long it slides, note to note", "How deep the late vibrato"},
     {"How likely each note plays", "Its octave (Motion moves it a while)", "Steps: a step short, it drifts", "Its level"},
     {"How much goes into the echo", "The echo's time: 1/8 to a bar", "How long the repeats go on", "How much goes into the plate"},
-    {"Fine tuning, in cents", "Notes and clock out over MIDI", "The keys' and buttons' lights", "A turn saves all eight pieces"},
+    {"Fine tuning, in cents", "Notes and clock out over MIDI", "The keys' and buttons' lights", "A turn saves all nine adventures"},
     {"The Drone's level", "The Sequence's level", "The Lead's level", "Sequence 2's level"},
     {"Darker, or brighter and wider", "How long it fades at a change", "How much goes into the plate", "How much goes into the echo"},
     {"The filter: dark to bright", "How long each note rings", "How much goes into the plate", "How much goes into the echo"},
     {"Dark and soft, or bright", "How slowly a note swells in", "How much goes into the plate", "How much goes into the echo"},
     {"The filter: dark to bright", "How long each note rings", "How much goes into the plate", "How much goes into the echo"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
-    {"Each note again, as loud: 100", "When: a dotted eighth, classic", "A second repeat, into rests", "When the second comes"},
+    {"Each note again, as loud: 100", "When: an eighth to a bar", "A second repeat, into rests", "When the second comes"},
     {"How far its tone wanders: gently", "How long one move takes", "How often a new move starts", "Bars its tone takes to open"},
     {"The slot you're writing", "Its kind (Empty: a gap)", "Triad, 6, 7, Maj7, 9, 11, Add9", "Endless, or the slots in a loop"},
     {"The lane you're writing", "How much quieter off the root", "How likely the lane's steps play", "Auto patterns, or your own"},
@@ -172,33 +177,86 @@ static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, 
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
+    {"The drums' level", "Clean, or a worn 90s cassette", "", ""},
 };
+/* (DUNGEONQUEST, iteration 5, 2026-12-07) the Atmosphere's knobs named for its character (the user: "légende bien
+ * l'interface des boutons ... soyons cohérent"): Density, Drift and Air (its page), Colour and Ring (its sound page),
+ * each as it acts on this one (render_atmos, render_crackle); "-" a knob it leaves alone. Width, Reverb, Echo the same
+ * for all */
+enum { AK_DENS, AK_DRIFT, AK_AIR, AK_COL, AK_RING, AK_N };
+_Static_assert(EN_NNCHAR == 11, "an Atmosphere added: its knobs' names too");
+static const char *const ATM_KNOB[EN_NNCHAR][AK_N] = {
+    {"-", "-", "-", "-", "-"},                               /* None */
+    {"Gusts", "Wander", "Hiss", "Pitch", "Whistle"},          /* Wind */
+    {"Tolls", "-", "Hiss", "Tone", "Ring"},                  /* Bells (DUNGEONQUEST, 2026-12-08: was Surf) */
+    {"Moans", "Spread", "Hiss", "Tone", "Ring"},             /* Wraiths (was Space, then Chains) */
+    {"Breaths", "Pace", "-", "Tone", "-"},                   /* Air */
+    {"Drips", "Swells", "Hiss", "Tone", "Ring"},             /* Cave (was Tape) */
+    {"Drops", "Showers", "Hiss", "Tone", "Ring"},            /* Drops */
+    {"Hail", "Showers", "Hiss", "Tone", "Ring"},             /* Hail */
+    {"Amount", "Swells", "Hiss", "Tone", "-"},               /* Stereo Rain */
+    {"Amount", "Swells", "Hiss", "Tone", "-"},               /* Water */
+    {"Crackle", "Flicker", "Hiss", "Tone", "Pops"},          /* Fire */
+};
+static const char *const ATM_HELP[EN_NNCHAR][AK_N] = {
+    {0, 0, 0, 0, 0},
+    {"How often it gusts", "How quickly it wanders", "The hiss under it", "Low, to high", "A whistle in the wind"},
+    {"How often it tolls", 0, "The hiss under it", "Darker, or brighter", "How long each stroke rings"},
+    {"How often they moan", "How far apart they stand", "The hiss under it", "Their voices lower, or higher",
+     "How long each moan, and how hollow"},
+    {"How often it breathes", "How quickly it breathes", 0, "Darker, or brighter", 0},
+    {"How many drips", "How quickly it swells", "The hiss under it", "Darker, or brighter", "How long each drip rings"},
+    {"How many drops", "How quickly showers come", "The hiss under it", "The drops lower, or higher", "How long each drop rings"},
+    {"How much hail", "How quickly showers come", "The hiss under it", "Darker, or brighter", "How long each stone rings"},
+    {"How loud it is", "How the swells come", "The hiss under it", "Darker, or brighter", 0},
+    {"How loud it is", "How the swells come", "The hiss under it", "Darker, or brighter", 0},
+    {"How much it crackles", "How the flames flicker", "The hiss under it", "Darker, or brighter", "How often a log pops"},
+};
+static int atm_knob(int view, int i)            /* the Atmosphere's knob a view's knob i is (AK_*), -1: none */
+{
+    if (view == V_NSND)
+        return i == 0 ? AK_DENS : i == 2 ? AK_DRIFT : i == 3 ? AK_AIR : -1;
+    return view == V_NSND2 && i < 2 ? (i ? AK_RING : AK_COL) : -1;
+}
+static const char *knob_label(int view, int i)  /* a knob's name on its page */
+{
+    const int a = atm_knob(view, i);
+    return a < 0 ? KNOB_LABEL[view][i] : ATM_KNOB[(unsigned)proj.par[P_NCHAR] % EN_NNCHAR][a];
+}
+static const char *knob_help(int view, int i)   /* what it does, a line */
+{
+    const int a = atm_knob(view, i);
+    const char *h = a < 0 ? KNOB_HELP[view][i] : ATM_HELP[(unsigned)proj.par[P_NCHAR] % EN_NNCHAR][a];
+    return h ? h : "Not used by this atmosphere";
+}
 
-/* (BERLIN) the screen's colours: Cosmic, on black (spec 15): lavender text, a cyan accent; the layers in their own
- * colours, the Drone violet, the Sequence pink, the Lead gold, Sequence 2 cyan, the Atmosphere dim lavender; each with a
- * dark tint for the shapes at rest. (The names stay DUB-1's: K_PAD the Drone, K_BELL the Sequence, K_BASS the Lead,
- * K_PULSE Sequence 2, K_NOISE the Atmosphere.) */
-#define K_BG RGB(0, 0, 0)
-#define K_PANEL RGB(26, 23, 38)
-#define K_LINE RGB(46, 41, 66)
-#define K_DIM RGB(141, 127, 184)
-#define K_TEXT RGB(239, 231, 255)
-#define K_ACC RGB(127, 216, 255)         /* the accent: the page, the knob being turned, a message's word */
-#define K_BELL RGB(255, 106, 213)
-#define K_BELL_T RGB(96, 36, 82)
-#define K_PAD RGB(180, 140, 255)
-#define K_PAD_T RGB(58, 44, 96)
-#define K_PULSE RGB(127, 216, 255)
-#define K_PULSE_T RGB(36, 66, 84)
-#define K_BASS RGB(255, 210, 127)
-#define K_BASS_T RGB(98, 80, 44)
-#define K_FROST RGB(232, 92, 84)         /* dub hold */
-#define K_FROST_T RGB(128, 56, 52)
-#define K_RIM RGB(214, 124, 176)         /* the rim */
-#define K_RIM_T RGB(108, 58, 86)
-#define K_CLAP RGB(232, 206, 98)         /* the clap */
-#define K_CLAP_T RGB(108, 98, 48)
-#define K_NOISE RGB(186, 174, 156)       /* the noise (its level ring) */
+/* (DUNGEONQUEST, 2026-12-09, the user's: "the Grimoire") the screen's colours: an illuminator's pigments on a warm
+ * ink black, after the dungeon synth tapes (Mountain Realm's red spine): bone-white text, a vermilion accent (the
+ * rubric); the layers each its own pigment, the Drone ochre, the Sequence verdigris, the Lead vermilion, Sequence 2
+ * azurite, the Atmosphere stone, the Drums rust; hold murex purple; each with a dark tint for the shapes at rest. (The
+ * names stay DUB-1's: K_PAD the Drone, K_BELL the Sequence, K_BASS the Lead, K_PULSE Sequence 2, K_NOISE the
+ * Atmosphere, K_RIM the Drums.) */
+#define K_BG RGB(11, 8, 7)
+#define K_PANEL RGB(36, 27, 22)
+#define K_LINE RGB(72, 54, 45)
+#define K_DIM RGB(146, 125, 104)
+#define K_TEXT RGB(238, 226, 202)
+#define K_ACC RGB(228, 66, 46)           /* the accent: the page, the knob being turned, a message's word */
+#define K_BELL RGB(98, 172, 138)
+#define K_BELL_T RGB(34, 58, 46)
+#define K_PAD RGB(212, 158, 66)
+#define K_PAD_T RGB(70, 52, 24)
+#define K_PULSE RGB(110, 142, 210)
+#define K_PULSE_T RGB(36, 46, 72)
+#define K_BASS RGB(226, 84, 58)
+#define K_BASS_T RGB(80, 32, 24)
+#define K_FROST RGB(186, 108, 172)       /* hold (murex) */
+#define K_FROST_T RGB(70, 40, 66)
+#define K_RIM RGB(184, 102, 60)          /* the Drums (rust) */
+#define K_RIM_T RGB(68, 38, 24)
+#define K_CLAP RGB(226, 196, 120)        /* solo (gold) */
+#define K_CLAP_T RGB(84, 72, 44)
+#define K_NOISE RGB(156, 148, 134)       /* the Atmosphere (stone) */
 
 static struct {
     uint8_t view;
@@ -209,7 +267,7 @@ static struct {
     int8_t mac[EN_NMAC];               /* the master actions (HOME's Filter, PERFORM's knobs): -50..50, never saved */
     uint32_t fx;                       /* the effects held (EN_FX_*), REC's grid */
     uint32_t bfx;                      /* (BERLIN) the grid's effects held on the black keys (EN_FX_*) */
-    uint8_t mv;                        /* (BERLIN) the black keys' moves held (EN_MV_*) */
+    uint8_t mv;                        /* the black keys' moves held (EN_MV_*: Tutti, Distant, Organum) */
     uint8_t slot, chords_from;         /* the Chords page: the slot edited; the page it was opened from */
     uint8_t noise_from;                /* the Noise page (SAVE): the page it was opened from */
     int8_t oct_home[NLAYER];           /* each layer's octave as its piece was loaded (OCT- / OCT+ lit away from it) */
@@ -352,7 +410,7 @@ static const char *mode_name(void)
 /* the modes as they're stepped through (ALGORITHM, the Key page's Mode): the most common first. (The values kept
  * are the engine's, MODE_*) */
 static const uint8_t MODE_ORDER[EN_NMODES] = {MODE_AEOLIAN, MODE_IONIAN, MODE_DORIAN, MODE_MIXOLYDIAN, MODE_PENT_MIN,
-                                              MODE_PENT_MAJ, MODE_PHRYGIAN, MODE_LYDIAN};
+                                              MODE_PENT_MAJ, MODE_PHRYGIAN, MODE_LYDIAN, MODE_HARM_MIN, MODE_PHRY_DOM};
 static int mode_pos(int m)
 {
     int i;
@@ -741,7 +799,7 @@ static void set_piece(int i)                    /* the piece playing kept as it 
     oct_home_take();
     en_seed(plat_ms());
     en_regrow();
-    say_as("PIECE", piece_name(proj.piece), 0);
+    say_as("ADVENTURE", piece_name(proj.piece), 0);
     sp_piece();                                  /* a screen reader: the piece with its key and tempo */
     mark_dirty();
 }
@@ -756,15 +814,20 @@ static void set_piece(int i)                    /* the piece playing kept as it 
  *                its ideas and its theme (the keys' too), and grows new ones (en_lead_forget)
  * Each key that does something is lit: a layer while it sounds, a solo (blinking while on), a move and FORGET (dark
  * while held). The rest do nothing; MIDI notes in still change the scale */
-#define PERF_N 15
+#define PERF_N 17
 static const uint8_t PERF_KEY[PERF_N] = {0, 2, 4, 6, 7,          /* white 1-5: the layers */
                                          11, 12, 14, 16, 18,     /* white 7-11: the moves */
-                                         1, 3, 5, 8, 10};        /* black 1-5: the solos */
+                                         1, 3, 5, 8, 10,         /* black 1-5: the solos */
+                                         19, 20};                /* (DUNGEONQUEST) white 12, black 9: the Drums'
+                                                                  * mute and solo, side by side */
+#define PERF_DMUTE 15
+#define PERF_DSOLO 16
 static const char *const PERF_NAME[PERF_N] = {"DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS", "SWEEP", "OPEN", "SHUT",
-                                              "DROP", "ECHO", "DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS"};
+                                              "DROP", "ECHO", "DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS", "DRUMS", "DRUMS"};
 /* each layer's mute (EN_M_*), in the meters' order: Sequence 2 is two of the engine's bits (DUB-1's kick and hats) */
-static const uint32_t LAYER_MUTE[NLAYER] = {EN_M_CHORD, EN_M_PINGS, EN_M_BASS, EN_M_KICK | EN_M_HATS, EN_M_NOISE};
-#define ALL_MUTE (EN_M_CHORD | EN_M_PINGS | EN_M_BASS | EN_M_KICK | EN_M_HATS | EN_M_NOISE)
+static const uint32_t LAYER_MUTE[NLAYER] = {EN_M_CHORD, EN_M_PINGS, EN_M_BASS, EN_M_KICK | EN_M_HATS, EN_M_NOISE,
+                                            EN_M_DRUMS};
+#define ALL_MUTE (EN_M_CHORD | EN_M_PINGS | EN_M_BASS | EN_M_KICK | EN_M_HATS | EN_M_NOISE | EN_M_DRUMS)
 static void perf_mutes(void)                     /* to the engine: the mutes, and with a solo, all but it */
 {
     en_mute(ui.mutes | (ui.solo ? ALL_MUTE & ~ui.solo : 0u));
@@ -807,14 +870,15 @@ static void perf_key(uint32_t key, int down)
         ;
     if (i >= PERF_N)
         return;
-    if (i >= 10) {                               /* a solo: on or off, a press each */
-        uint32_t m = LAYER_MUTE[i - 10];
+    if (i >= 10 && i != PERF_DMUTE) {            /* a solo: on or off, a press each */
+        const int l = i == PERF_DSOLO ? 5 : i - 10;
+        uint32_t m = LAYER_MUTE[l];
         if (!down)
             return;
         ui.solo ^= m;
         perf_mutes();
-        if (ui.view == V_MIX) {                  /* (the mix's knob lit, as for a mute) */
-            ui.touched = (int8_t)(i - 10 < 3 ? i - 10 : 3);
+        if (ui.view == V_MIX && l < 4) {         /* (the mix's knob lit, as for a mute) */
+            ui.touched = (int8_t)(l < 3 ? l : 3);
             ui.touch_until = plat_ms() + 1200u;
         }
         if (ui.solo & m)
@@ -825,19 +889,20 @@ static void perf_key(uint32_t key, int down)
             say("SOLO", "OFF");
         return;
     }
-    if (i < 5) {                                 /* the chord, pings, bass, kick, hats: a mute (the levels kept) */
+    if (i < 5 || i == PERF_DMUTE) {              /* a layer: a mute (the levels kept) */
+        const int l = i == PERF_DMUTE ? 5 : i;
         if (!down)
             return;
-        if ((ui.mutes & LAYER_MUTE[i]) == LAYER_MUTE[i])   /* (Sequence 2: both its bits out, back) */
-            ui.mutes &= ~LAYER_MUTE[i];
+        if ((ui.mutes & LAYER_MUTE[l]) == LAYER_MUTE[l])   /* (Sequence 2: both its bits out, back) */
+            ui.mutes &= ~LAYER_MUTE[l];
         else
-            ui.mutes |= LAYER_MUTE[i];
+            ui.mutes |= LAYER_MUTE[l];
         perf_mutes();
-        if (ui.view == V_MIX) {                  /* the layer's Mix knob lit (the kick and the hats: Drums) */
-            ui.touched = (int8_t)(i < 3 ? i : 3);
+        if (ui.view == V_MIX && l < 4) {         /* the layer's Mix knob lit */
+            ui.touched = (int8_t)(l < 3 ? l : 3);
             ui.touch_until = plat_ms() + 1200u;
         }
-        say(PERF_NAME[i], (ui.mutes & LAYER_MUTE[i]) == LAYER_MUTE[i] ? "OFF" : "ON");
+        say(PERF_NAME[i], (ui.mutes & LAYER_MUTE[l]) == LAYER_MUTE[l] ? "OFF" : "ON");
         return;
     }
     if (down)
@@ -975,11 +1040,13 @@ static const uint8_t STEP_KEY[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 2
  * (EN_MV_*, coded 100 + the move) */
 #define NBLACK 11
 static const uint8_t BLACK_KEY[NBLACK] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
-static const uint8_t BLACK_DO[NBLACK] = {EN_FX_TAKEOFF, EN_FX_SUPERNOVA, EN_FX_TWITTER, EN_FX_REPEAT, EN_FX_SHIMMER,
-                                         EN_FX_FREEZE, EN_FX_OCTAVE, EN_FX_RETURN, 100 + EN_MV_RISE, 100 + EN_MV_CLOSE,
-                                         100 + EN_MV_TRANSPOSE};
-static const char *const BLACK_NAME[NBLACK] = {"Take-off", "Supernova", "Twitter", "Repeat", "Shimmer", "Freeze",
-                                               "Octave", "Return", "Rise", "Close", "Transpose"};
+/* (DUNGEONQUEST) the first four the sounds struck (Thunder, Roll, War drum, the Atmosphere's Call), the rest the effects
+ * on the music (Return gone, the user's) */
+static const uint8_t BLACK_DO[NBLACK] = {EN_FX_THUNDER, EN_FX_ROLL, EN_FX_WARDRUM, EN_FX_CALL, EN_FX_REPEAT,
+                                         EN_FX_SHIMMER, EN_FX_FREEZE, EN_FX_OCTAVE, 100 + EN_MV_TUTTI, 100 + EN_MV_DISTANT,
+                                         100 + EN_MV_ORGANUM};
+static const char *const BLACK_NAME[NBLACK] = {"Thunder", "Roll", "War drum", "Call", "Repeat", "Shimmer", "Freeze",
+                                               "Octave", "Tutti", "Distant", "Organum"};
 static int black_of(uint32_t key)                /* the black key's index (0..10), or -1 */
 {
     int b;
@@ -1116,8 +1183,9 @@ static void button(int b)
         break;
     case B_SAVE:                                 /* the Noise page (one page: again stays; saving: GLO held, Setup's
                                                   * KNOB 4) */
-        if (atm_view(ui.view)) {                 /* (SAVE again steps through: its sound, its Move page, back) */
-            set_view(ui.view == V_NSND ? V_NSND2 : ui.view == V_NSND2 ? V_AMOVE : V_NSND);
+        if (atm_view(ui.view) || ui.view == V_PERC) {   /* (SAVE again steps through: its sound, its Move page,
+                                                  * the Drums (DUNGEONQUEST), back) */
+            set_view(ui.view == V_NSND ? V_NSND2 : ui.view == V_NSND2 ? V_AMOVE : ui.view == V_AMOVE ? V_PERC : V_NSND);
         } else {
             ui.noise_from = (uint8_t)ui.view;
             set_view(V_NSND);
@@ -1136,10 +1204,10 @@ static void button(int b)
 #define OCT_SHOW 1200u                           /* the ring up after the last turn, then OCT_FADE fading */
 #define OCT_FADE 250u
 #define NO_OCT 0xFFu
-static const uint8_t LAYER_LEVEL[NLAYER] = {P_CHORD, P_SEQ, P_LEAD, P_SEQ2, P_CRACKLE};
-static const uint8_t LAYER_OCT[NLAYER] = {NO_OCT, P_SEQOCT, P_LOCT, P_SEQ2OCT, NO_OCT};
-static const char *const LAYER_NAME[NLAYER] = {"DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS"};
-static const char *const OCT_NAME[NLAYER] = {"", "SEQ OCTAVE", "LEAD OCTAVE", "SEQ 2 OCTAVE", ""};
+static const uint8_t LAYER_LEVEL[NLAYER] = {P_CHORD, P_SEQ, P_LEAD, P_SEQ2, P_CRACKLE, P_DRUMS};
+static const uint8_t LAYER_OCT[NLAYER] = {NO_OCT, P_SEQOCT, P_LOCT, P_SEQ2OCT, NO_OCT, NO_OCT};
+static const char *const LAYER_NAME[NLAYER] = {"DRONE", "SEQ", "LEAD", "SEQ 2", "ATMOS", "DRUMS"};
+static const char *const OCT_NAME[NLAYER] = {"", "SEQ OCTAVE", "LEAD OCTAVE", "SEQ 2 OCTAVE", "", ""};
 static void oct_home_take(void)                  /* a piece loaded (or reset): its octaves, the lights' home */
 {
     int l;
@@ -1396,7 +1464,7 @@ static void input(void)
         } else if (i == B_GLO && !(ui.btn_used & m) && plat_ms() - ui.down_t[B_GLO] >= NUDGE_HOLD) {
             do_save();                           /* GLO held and let go: saved (held on: the reset, below, unsaved) */
             if (!ui.dirty)
-                card_show("SAVED", "all eight pieces", K_ACC, 0);
+                card_show("SAVED", "all nine adventures", K_ACC, 0);
         } else if (i == B_SEL && !(ui.btn_used & m) && plat_ms() - ui.down_t[B_SEL] >= NUDGE_HOLD) {
             lock_toggle();                       /* (SEL held: Lock; a tap, PERFORM) */
         } else if (!(ui.btn_used & m) && i != B_PLAY) {
@@ -1514,7 +1582,7 @@ static void input(void)
             en_prog_rewalk();
             {   /* the character, and what it does */
                 static const char *const WHAT[EN_NWALK] = {"Home: stays near home", "Wander: roams wider",
-                                                         "Free: goes anywhere"};
+                                                         "Free: goes anywhere", "Modal: the mode's own moves"};
                 say("WALK", WHAT[w]);
             }
         } else if (vp >= 0) {
@@ -1599,6 +1667,53 @@ static void text_c(int32_t cx, int32_t y, const felucca_font_t *f, const char *s
     cv_text(cx - text_w(f, s) / 2, y, f, s, c);
 }
 
+/* (DUNGEONQUEST, the Grimoire) the screen's marks: a lozenge (r: its half width, 0 a pixel) where X0X had dots; a
+ * cross pattee (the beat); a filet, a rule with a lozenge in its middle; a circle a pixel thin (the rosace) */
+static void cv_loz(int32_t cx, int32_t cy, int32_t r, uint16_t c)
+{
+    int32_t j;
+    for (j = -r; j <= r; j++) {
+        const int32_t w = r - (j < 0 ? -j : j);
+        cv_rect(cx - w, cy + j, 2 * w + 1, 1, c);
+    }
+}
+static void cv_cross(int32_t cx, int32_t cy, int32_t r, uint16_t c)
+{
+    int32_t j;
+    cv_rect(cx - 1, cy - 1, 3, 3, c);
+    for (j = 1; j <= r; j++) {                   /* (the arms widen outward) */
+        const int32_t w = j * 2 / 3;
+        cv_rect(cx - w, cy - 1 - j, 2 * w + 1, 1, c), cv_rect(cx - w, cy + 1 + j, 2 * w + 1, 1, c);
+        cv_rect(cx - 1 - j, cy - w, 1, 2 * w + 1, c), cv_rect(cx + 1 + j, cy - w, 1, 2 * w + 1, c);
+    }
+}
+static void cv_filet(int32_t x0, int32_t x1, int32_t y, uint16_t c, uint16_t mid)
+{
+    const int32_t m = (x0 + x1) / 2;
+    if (x1 - x0 < 24) {
+        cv_rect(x0, y, x1 - x0, 1, c);
+        return;
+    }
+    cv_rect(x0, y, m - 6 - x0, 1, c);
+    cv_rect(m + 7, y, x1 - m - 7, 1, c);
+    cv_loz(m, y, 3, mid);
+    cv_rect(x0, y - 1, 1, 3, c);
+    cv_rect(x1 - 1, y - 1, 1, 3, c);
+}
+static void cv_circle(int32_t cx, int32_t cy, int32_t r, uint16_t c)   /* (midpoint) */
+{
+    int32_t x = r, y = 0, e = 1 - r;
+    while (x >= y) {
+        cv_pset(cx + x, cy + y, c), cv_pset(cx - x, cy + y, c), cv_pset(cx + x, cy - y, c), cv_pset(cx - x, cy - y, c);
+        cv_pset(cx + y, cy + x, c), cv_pset(cx - y, cy + x, c), cv_pset(cx + y, cy - x, c), cv_pset(cx - y, cy - x, c);
+        y++;
+        if (e < 0)
+            e += 2 * y + 1;
+        else
+            x--, e += 2 * (y - x) + 1;
+    }
+}
+
 /* anti-aliased drawing (X0X's): a pixel blended over the canvas, a disc, and a knob's ring */
 static void px_blend(int32_t x, int32_t y, uint16_t c, uint32_t a)
 {
@@ -1675,8 +1790,21 @@ static void arc_th(int32_t cx, int32_t cy, int32_t r, float th, float v, uint16_
         disc(fx + fm_cosf(e1) * rm - 0.5f, fy + fm_sinf(e1) * rm - 0.5f, th * 0.5f, hi >= 1.0f ? fill : track);
         if (hi > lo)
             disc(fx + fm_cosf(el) * rm - 0.5f, fy + fm_sinf(el) * rm - 0.5f, th * 0.5f, fill);
-        disc(fx + fm_cosf(ev) * rm - 0.5f, fy + fm_sinf(ev) * rm - 0.5f, th * 0.5f + 1.3f, bg);
-        disc(fx + fm_cosf(ev) * rm - 0.5f, fy + fm_sinf(ev) * rm - 0.5f, th * 0.5f + 0.6f, fill);
+        const int32_t hx = (int32_t)fm_floorf(fx + fm_cosf(ev) * rm), hy = (int32_t)fm_floorf(fy + fm_sinf(ev) * rm),
+                      hr = (int32_t)(th * 0.5f + 1.5f);
+        cv_loz(hx, hy, hr + 1, bg);              /* (DUNGEONQUEST: the handle a lozenge) */
+        cv_loz(hx, hy, hr, fill);
+    }
+}
+
+/* (DUNGEONQUEST) an astrolabe's ticks round a knob's track: seven, from 7:30 to 4:30 */
+static void arc_ticks(int32_t cx, int32_t cy, int32_t r, uint16_t c)
+{
+    int k;
+    for (k = 0; k < 7; k++) {
+        const float a = (0.375f + 0.75f * (float)k / 6.0f) * FM_TWO_PI, co = fm_cosf(a), sn = fm_sinf(a);
+        cv_pset(cx + (int32_t)fm_floorf(co * (float)(r + 2) + 0.5f), cy + (int32_t)fm_floorf(sn * (float)(r + 2) + 0.5f), c);
+        cv_pset(cx + (int32_t)fm_floorf(co * (float)(r + 3) + 0.5f), cy + (int32_t)fm_floorf(sn * (float)(r + 3) + 0.5f), c);
     }
 }
 
@@ -1724,11 +1852,13 @@ static void arc_mark(int32_t cx, int32_t cy, int32_t r, float v, uint16_t col)
         px_blend(cx + (int32_t)(c * d + 0.5f), cy + (int32_t)(sn * d + 0.5f), col, 16u);
 }
 
-static void caps(char *d, const char *s, int n)  /* s in capitals, at most n - 1 characters */
+static void caps(char *d, const char *s, int n)  /* s in capitals, at most n - 1 characters (DUNGEONQUEST, the
+                                                 * Grimoire: as written; its small-capitals face draws the lower case
+                                                 * as small capitals, the first letter a capital) */
 {
     int i;
     for (i = 0; i < n - 1 && s[i]; i++)
-        d[i] = (char)(s[i] >= 'a' && s[i] <= 'z' ? s[i] - 32 : s[i]);
+        d[i] = s[i];
     d[i] = 0;
 }
 
@@ -1794,7 +1924,7 @@ static void draw_header(void)
     if (msg)
         h = hash(hash(h, (uint32_t)ui.msg[0][0] << 8 | ui.msg[0][1]), ui.msg_until);
     if (en_playing)
-        h = hash(h, (en_bars / 4u) & 1u);
+        h = hash(h, (en_bars / en_beat_len) & 1u);
     if (h == ui.sig[0])
         return;
     ui.sig[0] = h;
@@ -1824,7 +1954,7 @@ static void draw_header(void)
             x -= 8;
         }
         if (ui.dirty) {                            /* unsaved */
-            cv_round(x - 5, 12, 5, 5, 2, K_DIM);
+            cv_loz(x - 3, 14, 2, K_DIM);
             x -= 11;
         }
         if (en_ext) {
@@ -1855,21 +1985,22 @@ static void draw_header(void)
         x -= text_w(&FONT_S, t);
         cv_text(x, 6, &FONT_S, t, en_playing ? K_TEXT : K_DIM);
         x -= 16;
-        if (en_playing) {                         /* a slow beat light */
-            int on = ((en_bars / 4u) & 1u) == 0u;
-            cv_round(x, 9, 10, 10, 5, on ? K_PAD : K_PAD_T);
+        if (en_playing) {                         /* a slow beat light (DUNGEONQUEST: a cross pattee) */
+            int on = ((en_bars / en_beat_len) & 1u) == 0u;
+            cv_cross(x + 5, 14, 4, on ? K_ACC : mix(K_BG, K_ACC, 5));
         } else {
             int32_t j;                            /* resting: a play triangle */
             for (j = 0; j < 5; j++)
                 cv_rect(x + 2 + j, 9 + j, 1, 11 - 2 * j, K_DIM);
         }
         }
-        w = text_w(&FONT_B, piece_name(proj.piece)) + 12;   /* the piece, in a coral tag */
-        cv_round(4, 4, w, 20, 6, K_TEXT);
-        cv_text(10, 6, &FONT_B, piece_name(proj.piece), K_BG);
+        w = text_w(&FONT_G, piece_name(proj.piece)) + 14;   /* the piece, in blackletter on a vermilion band (a
+                                                  * tape's spine; DUNGEONQUEST) */
+        cv_rect(0, 0, w, 25, K_ACC);
+        cv_text(7, 1, &FONT_G, piece_name(proj.piece), K_BG);
         if (ui.view != V_SETUP) {                /* (Setup: the room is the CPU's; the root is its first knob) */
-            w = cv_text(w + 10, 8, &FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]], K_TEXT);
-            cv_text(w + 3, 8, &FONT_XS, mode_name(), K_DIM);
+            w = cv_text(w + 7, 6, &FONT_XS, EN_NOTE_NAME[proj.par[P_ROOT]], K_TEXT);
+            cv_text(w + 3, 6, &FONT_XS, mode_name(), K_DIM);
         }
     }
     cv_blit(0, 0);
@@ -1883,11 +2014,13 @@ static void draw_header(void)
 #define CY 67                                    /* (the user, 2026-10-28: down from 48, the chord, its orbits and
                                                   * its ring clear of the top bar, the page's name and CRANKY MAN, the
                                                   * meters, ECHO and the lanes: the layout scenario checks it) */
-#define ORB_RX0 28.0f                            /* the orbits: the Sequence's across, Sequence 2's (31, 44 before the
-                                                  * ring); their height */
-#define ORB_RX1 40.0f
-#define ORB_RY 0.68f
-#define RING_RX 50.0f                            /* the chord's ring (its progress), outside them */
+#define ORB_RX0 23.0f                            /* the orbits: the Sequence's across, Sequence 2's (31, 44 before the
+                                                  * ring); their height (DUNGEONQUEST: a rosace, round: the notes its
+                                                  * twelve lozenges, lit in turn, the Sequence's inside, Sequence 2's
+                                                  * outside; the ring the rosace's crown) */
+#define ORB_RX1 29.0f
+#define ORB_RY 1.0f
+#define RING_RX 34.0f                            /* the chord's ring (its progress), outside them */
 #define RING_RY 34.0f
 /* the echo's output, as measured: its peak each frame, the last few frames (a repeat's level is the peak around
  * when it's due) */
@@ -1941,14 +2074,10 @@ static void draw_stars(void)
         }
         star_init = 1;
     }
-    if (en_playing && ++star_t >= 4u) {
-        star_t = 0;
-        for (i = 0; i < STAR_N; i++)
-            star_x[i]--;                         /* (past the left edge: back in at the right, 16 px later) */
-    }
+    (void)star_t;                                /* (DUNGEONQUEST: no drift, the dust of an old page) */
     for (i = 0; i < STAR_N; i++)
         if (star_x[i] < 240)
-            cv_rect(star_x[i], star_y[i], 1, 1, mix(K_BG, K_DIM, star_b[i]));
+            cv_rect(star_x[i], star_y[i], 1, 1, mix(K_BG, K_DIM, star_b[i] - 1));
 }
 
 /* (BERLIN) the orbits: each note a particle round the chord, fading; its trail the last few places it was */
@@ -1973,7 +2102,8 @@ static void orb_add(int layer, int rep)
     orb[k].layer = (uint8_t)layer;
     orb[k].rep = (uint8_t)rep;
     orb[k].life = rep ? 0.55f : 1.0f;
-    orb[k].a = 0.39f * (float)(orb_hits[layer] + orb_reps[layer]) + (layer ? 3.0f : 0.0f);
+    orb[k].a = (float)((orb_hits[layer] + orb_reps[layer]) % 12u) * (FM_TWO_PI / 12.0f) - 0.25f * FM_TWO_PI +
+               (layer ? FM_TWO_PI / 24.0f : 0.0f);   /* (DUNGEONQUEST: the rosace's lozenges in turn, clockwise from 12) */
 }
 static void orbits_take(void)                    /* the sequences' new notes and repeats, a particle each (3 at most) */
 {
@@ -1992,19 +2122,24 @@ static void orbits_take(void)                    /* the sequences' new notes and
 static int draw_orbits(void)                     /* 1: one still moves */
 {
     int i, k, any = 0;
+    cv_circle(CX, CY, (int32_t)ORB_RX0 + 3, K_PANEL);   /* (DUNGEONQUEST) the rosace at rest: its circles, its lozenges */
+    cv_circle(CX, CY, (int32_t)RING_RX - 2, K_LINE);
+    for (k = 0; k < 24; k++) {
+        const float a = (float)k * (FM_TWO_PI / 24.0f) - 0.25f * FM_TWO_PI, r = k & 1 ? ORB_RX1 : ORB_RX0;
+        cv_loz(CX + (int32_t)fm_floorf(r * fm_cosf(a) + 0.5f), CY + (int32_t)fm_floorf(r * fm_sinf(a) + 0.5f),
+               k % 6 ? 0 : 1, k & 1 ? K_PULSE_T : K_BELL_T);
+    }
     for (i = 0; i < ORB_N; i++) {
-        const float rx = orb[i].layer ? ORB_RX1 : ORB_RX0, ry = rx * ORB_RY;
+        const float r = orb[i].layer ? ORB_RX1 : ORB_RX0;
         const uint16_t c = en_frozen ? K_FROST : orb[i].layer ? K_PULSE : K_BELL;
         if (!orb[i].on)
             continue;
-        for (k = 3; k >= 0; k--) {               /* the trail first, the particle on top */
-            const float a = orb[i].a - 0.09f * (float)k, f = orb[i].life * (1.0f - 0.22f * (float)k);
-            const int32_t x = CX + (int32_t)(rx * fm_cosf(a)), y = CY + (int32_t)(ry * fm_sinf(a)),
-                          d = orb[i].rep || k ? 2 : 3;
-            if (f > 0.03f)
-                cv_round(x - d / 2, y - d / 2, d, d, 1, mix(K_BG, c, (int)(f * 16.0f)));
+        {   /* (a note: its lozenge lit, then fading; a repeat smaller) */
+            const int32_t x = CX + (int32_t)fm_floorf(r * fm_cosf(orb[i].a) + 0.5f),
+                          y = CY + (int32_t)fm_floorf(r * ORB_RY * fm_sinf(orb[i].a) + 0.5f);
+            if (orb[i].life > 0.03f)
+                cv_loz(x, y, orb[i].rep ? 2 : 3, mix(K_BG, c, (int)(orb[i].life * 16.0f)));
         }
-        orb[i].a += orb[i].layer ? 0.045f : 0.06f;
         orb[i].life -= 0.016f;
         if (orb[i].life <= 0.0f)
             orb[i].on = 0;
@@ -2052,10 +2187,12 @@ static void draw_ring(void)
         }
         init = 1;
     }
-    for (k = 0; k < n; k++) {                    /* (each an orbit's particle, 3 px; the head brightest, the three
-                                                  * before it a glow) */
+    for (k = n; k < RING_N && n >= 0; k++)       /* (DUNGEONQUEST: the crown's places to come, a pixel each) */
+        cv_rect(CX + rx[k], CY + ry[k], 1, 1, K_LINE);
+    for (k = 0; k < n; k++) {                    /* (each a lozenge, 3 px; the head brightest, the three before it a
+                                                  * glow) */
         const int back = n - 1 - k, f = back > 3 ? (last ? 12 : 7) : 16 - 2 * back;
-        cv_round(CX + rx[k] - 1, CY + ry[k] - 1, 3, 3, 1, last && !back ? mix(c, K_TEXT, 8) : mix(K_BG, c, f));
+        cv_loz(CX + rx[k], CY + ry[k], 1, last && !back ? mix(c, K_TEXT, 8) : mix(K_BG, c, f));
     }
 }
 
@@ -2079,21 +2216,54 @@ static void line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)   /
     }
 }
 
-static void draw_meters(void)                    /* (BERLIN) left: the five layers, each its own activity at its level */
+static void draw_meters(void)                    /* (BERLIN) left: the six layers (DUNGEONQUEST: the Drums the sixth),
+                                                  * each its own activity at its level */
 {
-    static const uint16_t C[5] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE},
-                          T[5] = {K_PAD_T, K_BELL_T, K_BASS_T, K_PULSE_T, K_PANEL};
+    static const uint16_t C[6] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE, K_RIM},
+                          T[6] = {K_PAD_T, K_BELL_T, K_BASS_T, K_PULSE_T, K_PANEL, K_RIM_T};
     int i;
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < 6; i++) {
         int32_t x = 8 + i * 9, h = (int32_t)(fm_clampf(en_layer_act[i], 0.0f, 1.0f) * 52.0f + 0.5f);
-        cv_round(x, 32, 6, 56, 2, T[i]);
-        if (h > 0)
-            cv_round(x, 32 + 56 - h - 2, 6, h + 2, 2, C[i]);
-        {   /* the filter: a tick, 6 px an octave from the middle (up: brighter) */
+        cv_rect(x, 32, 6, 56, T[i]);            /* (DUNGEONQUEST: square, a lozenge on top) */
+        if (h > 0) {
+            cv_rect(x, 32 + 56 - h, 6, h, mix(K_BG, C[i], 11));
+            cv_loz(x + 3, 32 + 56 - h, 3, C[i]);
+        }
+        if (i < 5) {   /* the filter: a tick, 6 px an octave from the middle (up: brighter; the drums: none) */
             const int32_t o = (int32_t)(fm_clampf(en_fo[i], -4.5f, 4.5f) * 6.0f);
             cv_rect(x - 1, 59 - o, 8, 1, K_TEXT);
         }
     }
+}
+
+/* (DUNGEONQUEST, 2026-12-09, the user's) under ECHO, a small skull: its eyes lit red while an effect is held (the
+ * grid's, the black keys': War drum, Thunder, Shimmer...), fading out over a second after. 0..16, its eyes' light */
+#define SKULL_FADE 1000u
+#define SKULL_X 180                              /* (its place in the main canvas) */
+#define SKULL_Y 95
+static int skull_lit(uint32_t now)
+{
+    static uint32_t last;
+    static uint8_t ever;
+    if (ui.fx || ui.bfx || ui.mv) {
+        last = now;
+        ever = 1;
+        return 16;
+    }
+    return ever && now - last < SKULL_FADE ? 16 - (int)((now - last) * 16u / SKULL_FADE) : 0;
+}
+#include "skull.h"
+static void draw_skull(int lit)                  /* (the user's: "rather like this", a skull drawn, shaded; under ECHO,
+                                                  * right of the lanes) */
+{
+    const uint16_t rim = mix(0x0000u, K_ACC, lit * 6 / 16), core = mix(0x0000u, K_ACC, lit);
+    int32_t r, c;
+    for (r = 0; r < SKULL_H; r++)
+        for (c = 0; c < SKULL_W; c++) {
+            const int i = r * SKULL_W + c, n = SKULL[i >> 1] >> (i & 1 ? 0 : 4) & 15;
+            if (n)
+                cv_pset(SKULL_X + c, SKULL_Y + r, n == 15 ? core : n == 14 ? rim : mix(K_BG, K_TEXT, n * 14 / 13));
+        }
 }
 
 static void draw_duck(void)                      /* (BERLIN) right: the echo's level, rising from the bottom (eased: up
@@ -2104,9 +2274,11 @@ static void draw_duck(void)                      /* (BERLIN) right: the echo's l
     int32_t h;
     lv = fm_maxf(fm_clampf(pk * 3.0f, 0.0f, 1.0f), lv * 0.93f);
     h = (int32_t)(lv * 52.0f + 0.5f);
-    cv_round(220, 32, 8, 56, 3, K_PULSE_T);
-    if (h > 0)
-        cv_round(220, 32 + 54 - h, 8, h + 2, 3, K_PULSE);
+    cv_rect(223, 32, 2, 56, K_LINE);            /* (DUNGEONQUEST: a rule, its level a lozenge riding it) */
+    if (h > 0) {
+        cv_rect(222, 32 + 56 - h, 4, h, mix(K_BG, K_PULSE, 9));
+        cv_loz(224, 32 + 56 - h, 4, K_PULSE);
+    }
     cv_text(216 - text_w(&FONT_XS, "ECHO"), 76, &FONT_XS, "ECHO", K_DIM);
 }
 
@@ -2123,24 +2295,25 @@ static void draw_lanes(void)
                   lit = lay < 0 || lay == (l ? 3 : 1);
         const int32_t y = 108 + l * 16;
         for (i = 0; i < len && i < 16; i++) {
-            const int32_t x = 32 + i * 12;
+            const int32_t x = 26 + i * 9;       /* (DUNGEONQUEST: closer, the skull at their right) */
             if (en_playing && i == pos)
-                cv_round(x - 3, y - 3, 7, 7, 3, lit ? K_TEXT : K_DIM);
+                cv_loz(x, y, 4, lit ? K_TEXT : K_DIM);
             else if (p >> i & 1u)
-                cv_round(x - 2, y - 2, 5, 5, 2, lit ? C[l] : T[l]);
+                cv_loz(x, y, 3, lit ? C[l] : T[l]);
             else
                 cv_rect(x, y, 1, 1, lit ? K_LINE : K_PANEL);
         }
     }
 }
 
-/* the grid's cells, in its order (the host's gridfit checks each fits its 55 px) */
-static const char *const GRID_CELL[EN_NFX] = {"Repeat", "Time", "Stop", "Shimmer", "Low", "High", "Sweep", "Phaser",
-                                              "Reverb", "Takeoff", "Freeze", "Wash", "Octave", "Return", "Twitter",
-                                              "Nova"};
+/* the grid's cells, in its order (the host's gridfit checks each fits its 55 px: Thunder shown Storm, War drum Drum) */
+static const char *const GRID_CELL[EN_NFX] = {"Repeat", "Time", "Hall", "Shimmer", "Low", "High", "Choir", "Toll",
+                                              "Reverb", "Storm", "Freeze", "Wash", "Octave", "Call", "Drum",
+                                              "Roll"};
 static void grid_band(int32_t oy)                 /* the whole screen, in two bands of 240 x 120 */
 {
-    static const char *const GROUP[4] = {"ECHO", "FILTER", "SPACE", "MOVES"};   /* (BERLIN's) */
+    static const char *const GROUP[4] = {"ECHO", "TONE", "SPACE", "MOVES"};   /* (BERLIN's; DUNGEONQUEST: the second
+                                                  * row the filters, the Choir and the Toll) */
     int r, c;
     cv_begin(240, 120, K_BG);
     text_c(120, 2 - oy, &FONT_S, "EFFECTS", K_ACC);
@@ -2215,11 +2388,12 @@ static void draw_pattern(void)
  * progression shows that the chord before it goes on */
 static void draw_slots(void)
 {
-    static const char *const HEAD[4] = {"HOME: THE WALK WRITES SLOT 8", "WANDER: THE WALK WRITES SLOT 8",
-                                        "FREE: THE WALK WRITES SLOT 8", "LOOP: THE SLOTS IN TURN"};
+    static const char *const HEAD[5] = {"HOME: THE WALK WRITES SLOT 8", "WANDER: THE WALK WRITES SLOT 8",
+                                        "FREE: THE WALK WRITES SLOT 8", "MODAL: THE WALK WRITES SLOT 8",
+                                        "LOOP: THE SLOTS IN TURN"};
     int i, loop = (proj.par[P_PMODE] & EN_PLOOP) != 0, n = loop ? prog_count() : EN_NPROG;
     char nm[16];
-    text_c(120, -1, &FONT_XS, HEAD[loop ? 3 : (proj.par[P_PMODE] & 3) % EN_NWALK], K_ACC);
+    text_c(120, -1, &FONT_XS, HEAD[loop ? 4 : (proj.par[P_PMODE] & 3) % EN_NWALK], K_ACC);
     for (i = 0; i < EN_NPROG; i++) {
         int32_t x = 12 + (i & 3) * 55, y = 30 + (i >> 2) * 46;   /* (the two rows in the middle) */
         int filled = !slot_is_gap(i), now = en_playing && i == en_prog_pos && n, sel = i == ui.slot;
@@ -2246,7 +2420,7 @@ static void draw_slots(void)
  * OCT_SHOW after the last turn */
 static void draw_oct(uint32_t now)
 {
-    static const uint16_t C[NLAYER] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE};
+    static const uint16_t C[NLAYER] = {K_PAD, K_BELL, K_BASS, K_PULSE, K_NOISE, K_RIM};
     const int32_t r = 30, cy = 66;
     int l = oct_ring_on(now) - 1, f;
     int32_t f2;
@@ -2305,7 +2479,6 @@ static void draw_card(uint32_t now)
     text_c(CX, y + 28, &FONT_XS, ui.card_text, tc);
 }
 
-#define BERLIN_BY "CRANKY MAN"                   /* (the user's name, on the main screen and the launch screen) */
 static void draw_main(void)
 {
     uint32_t now = plat_ms(), h = hash(2166136261u, (uint32_t)en_frozen << 16 | proj.piece << 24 | (uint32_t)en_playing << 17), i;
@@ -2380,6 +2553,8 @@ static void draw_main(void)
         h = hash(h, (uint32_t)proj.par[view_voice(ui.view)] | (uint32_t)proj.par[P_DECAY] << 8 | (uint32_t)proj.par[P_SEQGRID] << 16);
     }
     h = hash(h, (uint32_t)card_on(now));
+    const int sk = skull_lit(now);
+    h = hash(h, (uint32_t)sk);
     if (h == ui.sig[1] && !moving && !oct_ring_on(now) && !card_on(now))
         return;
     ui.sig[1] = h;
@@ -2427,11 +2602,11 @@ static void draw_main(void)
         char t[12];
         int b;
         caps(t, EN_SEC_NAME[en_section], sizeof t);
-        cv_text(8, 2, &FONT_XS, t, en_section == EN_SEC_FLOW ? K_DIM : K_ACC);
+        cv_text(7, -4, &FONT_G, t, en_section == EN_SEC_FLOW ? K_TEXT : K_ACC);   /* (DUNGEONQUEST: in blackletter) */
         for (b = 0; b < 8; b++) {                /* (1.3.0: bars 4 and 8, the B bars, whiter) */
             const int bb = (b == 3 || b == 7) && !ui.lock, lit = en_playing && b <= en_phrase_bar;   /* (Lock: all alike) */
             uint16_t c = lit ? (bb ? K_TEXT : K_DIM) : (bb ? K_DIM : K_LINE);   /* (B bars: ahead, as bright as one played) */
-            cv_round(9 + b * 5, 22, 3, 3, 1, c);
+            cv_loz(10 + b * 5, 23, 1, c);
         }
     }
     {   /* (1.3.0) top right: the page's name (PERFORM's too); to its left, LOCK and SOLO while on */
@@ -2439,22 +2614,24 @@ static void draw_main(void)
         int32_t x;
         int k;
         caps(pn, VIEW_NAME[ui.view], sizeof pn);
-        x = 232 - text_w(&FONT_B, pn);
-        cv_text(x, 12, &FONT_B, pn, K_ACC);
+        x = 234 - text_w(&FONT_G, pn);
+        cv_text(x, 6, &FONT_G, pn, K_ACC);       /* (DUNGEONQUEST: in blackletter) */
         for (k = 0; k < NROUND; k++)             /* (under it, the round's dots, in the panel's order: FX ENV LFO GLO
                                                   * HOME SAVE ARP SEQ) */
-            cv_round(212 - NROUND * 6 + 2 + k * 6, 31, 4, 4, 2, PAGE_ORDER[k] == page_of(ui.view) ? K_ACC : K_LINE);
+            cv_loz(212 - NROUND * 6 + 4 + k * 6, 33, PAGE_ORDER[k] == page_of(ui.view) ? 2 : 1,
+                   PAGE_ORDER[k] == page_of(ui.view) ? K_ACC : K_LINE);
         if (ui.solo) {                           /* (a solo on, in PERFORM or kept after it) */
             x -= 6 + text_w(&FONT_XS, "SOLO");
             cv_text(x, 14, &FONT_XS, "SOLO", K_CLAP);
         }
     }
-    cv_text(232 - text_w(&FONT_XS, BERLIN_BY), -2, &FONT_XS, BERLIN_BY, K_DIM);   /* (the user's: over the page) */
+    /* (DUNGEONQUEST, 2026-12-08: "after NACHTFAHRT" no longer shown here nor on the launch screen, the user's: the
+     * credits are the repository's) */
     {   /* hold and Lock, in red, after the section's name (top left) */
         char t[12];
         int32_t x;
         caps(t, EN_SEC_NAME[en_section], sizeof t);
-        x = 8 + text_w(&FONT_XS, t) + 6;
+        x = 7 + text_w(&FONT_G, t) + 6;
         if (en_frozen) {
             cv_text(x, 2, &FONT_XS, "hold", K_FROST);
             x += text_w(&FONT_XS, "hold") + 6;
@@ -2464,6 +2641,9 @@ static void draw_main(void)
     }
     draw_meters();
     draw_duck();
+    draw_skull(sk);
+    if (sk && sk < 16)
+        moving = 1;                              /* (its eyes fading: drawn again) */
     draw_lanes();
     {   /* (BERLIN) a sound page: its brightness knob's filter, moved by the filter motion, said under the lanes */
         int layer;
@@ -2574,14 +2754,15 @@ static void draw_knobs(void)
         } else if (now_touch && ui.touched >= 0 && ui.touched < 4) {   /* a knob turning: what it does, the rule's
                                                                           * whole width */
             char hp[48];
-            caps(hp, KNOB_HELP[ui.view][ui.touched], sizeof hp);
+            caps(hp, knob_help(ui.view, ui.touched), sizeof hp);
             cv_rect(0, 0, 240, 12, K_BG);
             xt = cv_text(6, -1, &FONT_XS, hp, K_TEXT) + 5;
             if (xt < 234)
                 cv_rect(xt, 5, 234 - xt, 1, K_LINE);
         } else {
-            xt = 234;                            /* (1.3.0: the page's name and its dots top right now; here the rule) */
-            cv_rect(x0, 5, xt - x0, 1, K_LINE);
+            xt = 234;                            /* (1.3.0: the page's name and its dots top right now; here the rule;
+                                                  * DUNGEONQUEST: a filet) */
+            cv_filet(x0, xt, 5, K_LINE, K_ACC);
             (void)xd, (void)k;
         }
     }
@@ -2601,15 +2782,16 @@ static void draw_knobs(void)
             cv_round(x + 3, 11, 54, 57, 6, K_PANEL);
         knob_range(k, &lo, &hi);
         v = knob_get(k);
-        caps(t, KNOB_LABEL[ui.view][i], sizeof t);
+        caps(t, knob_label(ui.view, i), sizeof t);
         text_c(cx, 12, &FONT_XS, t, hot ? K_TEXT : K_DIM);
         if (k == K_SAVE) {                       /* (Save: a dot, lit while there's something to save) */
             cv_disc(cx, 37, 5, v ? K_ACC : K_LINE);
         } else if (k != K_CPU && hi - lo < 10) { /* a switch: its positions as pips (up to ten) */
             int n = hi - lo + 1, j, pw = n > 6 ? 3 : n > 4 ? 6 : 9, gap = n > 6 ? 2 : 3, w0 = n * (pw + gap) - gap;
             for (j = 0; j < n; j++)
-                cv_round(cx - w0 / 2 + j * (pw + gap), 33, pw, 8, 2, j == v - lo ? fill : K_LINE);
+                cv_rect(cx - w0 / 2 + j * (pw + gap), 33, pw, 8, j == v - lo ? fill : K_LINE);
         } else if (k != K_CPU) {
+            arc_ticks(cx, 37, 12, K_LINE);
             arc(cx, 37, 12, hi > lo ? (float)(v - lo) / (float)(hi - lo) : 0.0f, K_LINE, fill, bg, lo < 0);
             {   /* (a knob the music moves: the filter motion's, Density's drift: where the sound is now, as a second arc inside the
                  * ring, from the set point to it) */
@@ -2636,7 +2818,7 @@ static void draw_knobs(void)
 static void leds(void)
 {
     uint32_t b = 0, k = 0, i, ap = pool_abs();
-    if (VIEW_BTN[page_of(ui.view)] != B_NONE && ((parent_of(ui.view) < 0 && ui.view != V_KEY && ui.view != V_ESND && ui.view != V_NSND2 && ui.view != V_AMOVE) || (plat_ms() / 300u) & 1u))
+    if (VIEW_BTN[page_of(ui.view)] != B_NONE && ((parent_of(ui.view) < 0 && ui.view != V_KEY && ui.view != V_ESND && ui.view != V_NSND2 && ui.view != V_AMOVE && ui.view != V_PERC) || (plat_ms() / 300u) & 1u))
         b |= 1u << VIEW_BTN[page_of(ui.view)];   /* (a sound page, or Key: its button blinks) */
     if (en_playing)
         b |= 1u << B_PLAY;
@@ -2674,6 +2856,10 @@ static void leds(void)
             if (!(ui.solo & LAYER_MUTE[i]) || blink)
                 k |= 1u << PERF_KEY[10 + i];
         }
+        if (perf_sounds(5))                      /* (DUNGEONQUEST) the Drums' mute and solo */
+            k |= 1u << PERF_KEY[PERF_DMUTE];
+        if (!(ui.solo & LAYER_MUTE[5]) || blink)
+            k |= 1u << PERF_KEY[PERF_DSOLO];
         if (!(ui.keys >> PERF_FORGET & 1u))      /* FORGET: lit steadily (white 6 and the solos blink), dark while held */
             k |= 1u << PERF_FORGET;
 
@@ -2780,7 +2966,7 @@ static void sp_value(int k)
 }
 static void sp_knob(int view, int i)           /* "Stabs 30": the name the page gives it, then its value */
 {
-    sp_cat(KNOB_LABEL[view][i]);
+    sp_cat(knob_label(view, i));
     sp_cat(" ");
     sp_value(VIEW_KNOB[view][i]);
 }
@@ -2835,7 +3021,7 @@ static void sp_page(int all)
     }
     if (!all)
         return;
-    sp_cat(". Piece ");
+    sp_cat(". Adventure ");
     sp_cat(piece_name(proj.piece));
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);
@@ -2899,7 +3085,7 @@ static void sp_garden(void)
         if (k >= 0 && fm_fabsf(en_fo[layer]) >= 0.25f) {
             const int oct = (int)(fm_fabsf(en_fo[layer]) + 0.5f);
             sp_cat(". ");
-            sp_cat(KNOB_LABEL[ui.view][k]);
+            sp_cat(knob_label(ui.view, k));
             const int st = move_state(en_fo[layer], en_fo_dir[layer], 1);   /* (a drift said by where it is and which way it goes) */
             sp_cat(en_fo[layer] < 0.0f ? (st > 0 ? " moving darker, about " : " darker, about ")
                                        : (st > 0 ? " moving brighter, about " : " brighter, about "));
@@ -2934,11 +3120,11 @@ static void sp_garden(void)
 }
 
 
-static void sp_piece_text(void)                /* "PIECE Timewind, D Minor, tempo 96" */
+static void sp_piece_text(void)                /* "ADVENTURE Crypts, D Dorian, tempo 60" */
 {
     sp_n = 0;
     sp_buf[0] = 0;
-    sp_cat("PIECE ");
+    sp_cat("ADVENTURE ");
     sp_cat(piece_name(proj.piece));
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);
@@ -3131,6 +3317,8 @@ static void speak_dump(void)
         sp_print("MSG", t);
     }
     for (x = 10; x < PERF_N; x++) {
+        if (x == PERF_DMUTE)
+            continue;
         msg_text("SOLO", PERF_NAME[x], t);
         sp_print("MSG", t);
         msg_text(PERF_NAME[x], "SOLO OFF", t);
@@ -3140,6 +3328,12 @@ static void speak_dump(void)
     sp_print("MSG", t);
     for (x = 0; x < 10; x++) {
         msg_text(PERF_NAME[x], x < 5 ? "OFF" : 0, t);
+        if (!x) {                                 /* (the Drums' too) */
+            msg_text(PERF_NAME[PERF_DMUTE], "OFF", t);
+            sp_print("MSG", t);
+            msg_text(PERF_NAME[PERF_DMUTE], "ON", t);
+            sp_print("MSG", t);
+        }
         sp_print("MSG", t);
         if (x < 5) {
             msg_text(PERF_NAME[x], "ON", t);
@@ -3177,15 +3371,17 @@ static void speak_dump(void)
 }
 #endif
 
+uint8_t ui_autoplay;
 void ui_init(void)
 {
     memset(&ui, 0, sizeof ui);
     ui.touched = -1;
     oct_home_take();
     lcd_fill(0, 0, 240, 240, K_BG);
-    if (!en_playing)
-        en_play(1);                              /* it plays from the start */
-    sp_tp.playing = 1;
+    if (!en_playing && ui_autoplay)
+        en_play(1);                              /* it plays from the start (DUNGEONQUEST: only where asked; the device
+                                                  * waits for PLAY) */
+    sp_tp.playing = en_playing;
     sp_tp.play_t = plat_ms();
 }
 
@@ -3215,23 +3411,36 @@ void ui_frame(void)
 
 void ui_input_only(void) { input(); }
 
-/* (BERLIN) the launch screen, the user's: NACHTFAHRT large (BERLIN's new name, the user's), "by CRANKY MAN" under
- * it, on black among a few stars, fading in; the version small at the foot. Frame f of UI_SPLASH_N, drawn whole (two
- * bands of 240 x 120) */
+/* (DUNGEONQUEST, 2026-12-09, the Grimoire) the launch screen: a double frame with lozenge corners, a sword, the name in
+ * fraktur under it in vermilion, a filet, the version small at the foot; fading in (was BERLIN's: DUNGEONQUEST large
+ * among a few stars). Frame f of UI_SPLASH_N, drawn whole (two bands of 240 x 120) */
 static void splash_band(int f, int32_t oy)
 {
-    static const uint8_t SX[14] = {18, 51, 77, 103, 139, 171, 205, 226, 33, 66, 121, 158, 190, 214},
-                         SY[14] = {22, 61, 15, 190, 31, 205, 48, 120, 150, 218, 230, 92, 168, 9};
-    int k;
+    const int k = f >= 8 ? 16 : 2 * f;
+    const uint16_t tx = mix(K_BG, K_TEXT, k), dm = mix(K_BG, K_DIM, k), ln = mix(K_BG, K_LINE, k), ac = mix(K_BG, K_ACC, k);
+    const int32_t sx = 120, y0 = 22 - oy;
     cv_begin(240, 120, K_BG);
-    for (k = 0; k < 14; k++)
-        cv_rect(SX[k], SY[k] - oy, 1, 1, mix(K_BG, K_DIM, 3 + (k & 3)));
-    if (f >= 1)
-        text_c(120, 92 - oy, &FONT_L, "NACHTFAHRT", mix(K_BG, K_TEXT, f >= 8 ? 16 : 2 * f));
-    if (f >= 8)
-        text_c(120, 132 - oy, &FONT_S, "by " BERLIN_BY, mix(K_BG, K_BELL, f >= 16 ? 16 : 2 * (f - 7)));
+    cv_rect(6, 6 - oy, 228, 1, ln), cv_rect(6, 233 - oy, 228, 1, ln);   /* (the frames) */
+    cv_rect(6, 6 - oy, 1, 228, ln), cv_rect(233, 6 - oy, 1, 228, ln);
+    cv_rect(10, 10 - oy, 220, 1, dm), cv_rect(10, 229 - oy, 220, 1, dm);
+    cv_rect(10, 10 - oy, 1, 220, dm), cv_rect(229, 10 - oy, 1, 220, dm);
+    cv_loz(10, 10 - oy, 4, ac), cv_loz(229, 10 - oy, 4, ac), cv_loz(10, 229 - oy, 4, ac), cv_loz(229, 229 - oy, 4, ac);
+    if (f >= 1) {                                /* the sword: pommel, grip, guard, blade (a fuller down it), point */
+        int32_t j;
+        cv_loz(sx, y0 + 4, 5, tx);
+        cv_rect(sx - 2, y0 + 9, 5, 15, dm);
+        cv_rect(sx - 20, y0 + 24, 41, 5, tx);
+        cv_loz(sx - 21, y0 + 26, 4, tx), cv_loz(sx + 21, y0 + 26, 4, tx);
+        cv_rect(sx - 4, y0 + 29, 9, 88, tx);
+        cv_rect(sx, y0 + 31, 1, 82, dm);
+        for (j = 0; j < 12; j++)
+            cv_rect(sx - 4 + j / 3, y0 + 117 + j, 9 - 2 * (j / 3), 1, tx);
+        text_c(120, 150 - oy, &FONT_T, "DungeonQuest", ac);
+    }
+    if (f >= 4)
+        cv_filet(50, 190, 196 - oy, ln, ac);
     if (f >= 16)
-        text_c(120, 224 - oy, &FONT_XS, EN_VERSION, K_DIM);
+        text_c(120, 206 - oy, &FONT_XS, "An Endless Quest by Polo", K_DIM);   /* (the user's, where the version was) */
     cv_blit(0, (uint32_t)oy);
 }
 

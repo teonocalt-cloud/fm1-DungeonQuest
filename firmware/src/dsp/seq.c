@@ -47,138 +47,171 @@ uint32_t seq_rand(uint32_t *rng)
     return x;
 }
 
-/* one note for a step: mostly the core cell (root, fifth, octave), sometimes any step of the scale */
-static int seq_pick_deg(uint32_t *rng, int nscale)
+/* (DUNGEONQUEST T4, 2026-12-09) the figures, in the Berlin patterns' place (root-fifth-octave drawn at random over the
+ * grid, octave jumps, lengths across the bar: Rubycon's): medieval ones, on the eighths, a bar (or two) long, the bar's
+ * first step accented. Each a row of the scale's degrees over the chord's root (seq_pitch moves it with the chord):
+ * r the root, s the 2nd, t the 3rd, q the 4th, f the 5th, n the 6th, o the octave, x the 10th; '-' a rest.
+ *   ARCH    the harp's slow arpeggio, rising and falling over the chord's tones, a step between now and then
+ *   DRONE   the drone danced: the root and the fifth struck in a dance's cell, a neighbour at the bar's end
+ *   GROUND  a short ostinato (a ground): a few notes by steps, the same each bar, in a rhythm of the metre
+ *   FIFTHS  the bass in fifths, on the beats
+ *   PEDAL   the root held, struck at the bar
+ *   LOWARP  a low arpeggio in quarters
+ * Four-four: 8 eighths a bar; three-four and six-eight 6 (beat: 2 eighths, or 3 in six-eight) */
+static const char *const FG44[SEQ_NFIG][4] = {
+    {"rfoxoftf", "rtfofts-", "rfotfo-f", "rf-ofxo-"},
+    {"r-rfr-rf", "r-rfr-fn", "r-f-r-fn", 0},
+    {"x-xxx-x-", "x-x-x-xx", "xxx-x-x-", 0},
+    {"r---f---", "r-f-r-f-", "r---r-f-", 0},
+    {"r-------", "r---r---", 0, 0},
+    {"r-f-o-f-", "r-t-f-o-", 0, 0}};
+static const char *const FG34[SEQ_NFIG][4] = {   /* (three-four: three beats of 2) */
+    {"rfoxof", "rtfoft", "rfotfs", "rf-of-"},
+    {"r-f-f-", "r-r-fn", 0, 0},
+    {"x-xxx-", "x-x-xx", 0, 0},
+    {"r-f-f-", "r---f-", 0, 0},
+    {"r-----", "r---r-", 0, 0},
+    {"r-f-o-", "r-t-f-", 0, 0}};
+static const char *const FG68[SEQ_NFIG][4] = {   /* (six-eight: two beats of 3, long-short) */
+    {"rfoxof", "rtfoft", "rfotfs", "rf-of-"},
+    {"r-rf-f", "r-ff-n", "r-ro-f", 0},
+    {"x-xx-x", "xx-x-x", 0, 0},
+    {"r--f--", "r-rf-f", 0, 0},
+    {"r-----", "r--r--", 0, 0},
+    {"r-fo-f", "r-tf-o", 0, 0}};
+
+static void fig_tones(int nscale, int *t)        /* the degrees of r s t q f n o x */
 {
-    int core[3], ncore;
-    if (nscale < 1)
-        nscale = 1;
-    if (nscale > 12)
-        nscale = 12;
-    core[0] = 0;
-    if (nscale < 3) {
-        core[1] = nscale;
-        ncore = 2;
-    } else {
-        core[1] = (nscale * 7 + 6) / 12;   /* the fifth: the step nearest 7 semitones */
-        core[2] = nscale;
-        ncore = 3;
+    const int fi = nscale < 3 ? nscale : (nscale * 7 + 6) / 12, th = nscale >= 6 ? 2 : nscale >= 3 ? 1 : 0;
+    t[0] = 0;
+    t[1] = th > 1 ? 1 : th;
+    t[2] = th;
+    t[3] = fi > 1 ? fi - 1 : fi;
+    t[4] = fi;
+    t[5] = fi + 1 < nscale ? fi + 1 : fi;
+    t[6] = nscale;
+    t[7] = nscale + th;
+}
+static int fig_deg(char c, const int *t)         /* a row's letter, its degree; -1: a rest */
+{
+    switch (c) {
+    case 'r': return t[0];
+    case 's': return t[1];
+    case 't': return t[2];
+    case 'q': return t[3];
+    case 'f': return t[4];
+    case 'n': return t[5];
+    case 'o': return t[6];
+    case 'x': return t[7];
+    default: return -1;
     }
-    if (seq_rand(rng) % 100u < 70u || nscale < 3)
-        return core[seq_rand(rng) % (uint32_t)ncore];
-    return (int)(seq_rand(rng) % (uint32_t)nscale);   /* any other step of the scale */
+}
+static const char *fig_row(int fam, int bar, int beat, uint32_t *rng, const char *not)   /* a bar's row, drawn */
+{
+    const char *const *r = bar == 8 ? FG44[fam] : beat == 3 ? FG68[fam] : FG34[fam];
+    int n = 0, k;
+    while (n < 4 && r[n])
+        n++;
+    k = (int)(seq_rand(rng) % (uint32_t)n);
+    if (n > 1 && r[k] == not)                    /* (a second bar: another row) */
+        k = (k + 1) % n;
+    return r[k];
 }
 
-/* grow a Berlin School pattern: the root first and accented, mostly root-fifth-octave, some rests,
- * and octave jumps only among the last few playing steps */
-void seq_grow(seq_t *s, uint32_t *rng, int nscale, int density, int len)
+void seq_figure(seq_t *s, uint32_t *rng, int fam, int nscale, int bar, int beat, int len)
 {
-    int i, n, played, last[SEQ_MAX], nlast = 0, noct;
-    float f;
+    int t[8], i, d = 0, top;
+    const char *row = 0, *first = 0;
+    int8_t gd[12];                               /* (the ground's notes, by its row's place) */
     if (nscale < 1)
         nscale = 1;
     if (nscale > 12)
         nscale = 12;
-    if (density < 0)
-        density = 0;
-    if (density > 100)
-        density = 100;
+    if (fam < 0 || fam >= SEQ_NFIG)
+        fam = SEQ_ARCH;
+    if (bar != 6)
+        bar = 8;
     if (len < 1)
         len = 1;
     if (len > SEQ_MAX)
         len = SEQ_MAX;
     memset(s, 0, sizeof *s);
-    s->len = (uint8_t)len;
-    s->base_len = (uint8_t)len;
-
-    /* how many steps play: a quarter even at density 0 */
-    f = (float)len * (0.25f + 0.75f * (float)density / 100.0f);
-    n = (int)(f + 0.5f);
-    if (n < 1)
-        n = 1;
-    if (n > len)
-        n = len;
-
-    /* gates: step 0 always, then random free steps */
-    s->gate = 1u;
-    for (played = 1; played < n;) {
-        int p = 1 + (int)(seq_rand(rng) % (uint32_t)(len - 1));
-        if (!((s->gate >> p) & 1u)) {
-            s->gate |= (uint16_t)(1u << p);
-            played++;
-        }
-    }
-
+    s->len = s->base_len = (uint8_t)len;
+    fig_tones(nscale, t);
+    top = t[5];
     for (i = 0; i < len; i++) {
-        if (!((s->gate >> i) & 1u))
-            continue;
-        if (i == 0) {
-            s->deg[0] = 0;
-            s->acc |= 1u;
-            continue;
-        }
-        s->deg[i] = (int8_t)seq_pick_deg(rng, nscale);
-        last[nlast++] = i;
-    }
-
-    /* octave flags: some of the last 1..3 playing steps, never step 0 */
-    noct = 1 + (int)(seq_rand(rng) % 3u);
-    for (i = nlast - 1; i >= 0 && noct > 0; i--, noct--)
-        if (seq_rand(rng) & 1u)
-            s->oct |= (uint16_t)(1u << last[i]);
-}
-
-/* the performer: one structural move (return point, a skip or an octave; without len_moves a skip or an octave)
- * with probability motion/100, and independently a note change with probability evolve/100 x 1/8. step 0 is never
- * touched, acc never changes */
-void seq_vary(seq_t *s, uint32_t *rng, int nscale, int motion, int evolve, int len_moves)
-{
-    int cand[SEQ_MAX], n = 0, i, len = s->len, base = s->base_len;
-    if (evolve > 100)
-        evolve = 100;
-    if (len > SEQ_MAX)
-        len = SEQ_MAX;
-
-    if (motion > 0 && seq_rand(rng) % 100u < (uint32_t)motion) {
-        switch (len_moves ? seq_rand(rng) % 3u : 1u + seq_rand(rng) % 2u) {
-        case 0:   /* return point: away from base_len by 1..3 (not below 3), home, or away again */
-            if (base >= 3) {
-                int lo = base - 3 < 3 ? 3 : base - 3, to;
-                if (len == base) {
-                    to = base - 1 - (int)(seq_rand(rng) % 3u);
-                    s->len = (uint8_t)(to < 3 ? 3 : to);
-                } else if (seq_rand(rng) & 1u) {
-                    s->len = (uint8_t)base;
-                } else {
-                    s->len = (uint8_t)(lo + (int)(seq_rand(rng) % (uint32_t)(base - lo + 1)));
+        const int p = i % bar;
+        if (!p) {                                /* a bar: its row (the ground's: the first bar's, every bar) */
+            if (fam == SEQ_GROUND && first)
+                row = first;
+            else {
+                row = fig_row(fam, bar, beat, rng, first);
+                if (!first)
+                    first = row;
+            }
+            if (fam == SEQ_GROUND && row == first && i == 0) {   /* the ground's notes: from the root, by steps */
+                int k;
+                d = 0;
+                for (k = 0; k < bar; k++) {
+                    if (row[k] != 'x')
+                        continue;
+                    if (k) {
+                        const uint32_t u = seq_rand(rng) % 6u;
+                        d += u < 3u ? 1 : u < 5u ? -1 : 0;
+                        if (d < 0)
+                            d = 1;
+                        if (d > top)
+                            d = top - 1;
+                    }
+                    gd[k] = (int8_t)d;
                 }
             }
-            break;
-        case 1:   /* skip: flip a gated step in 1..len-1 */
-            for (i = 1; i < len; i++)
-                if ((s->gate >> i) & 1u)
-                    cand[n++] = i;
-            if (n)
-                s->skip ^= (uint16_t)(1u << cand[seq_rand(rng) % (uint32_t)n]);
-            break;
-        default:   /* octave: flip one of the last 3 gated steps, never step 0 */
-            for (i = len - 1; i >= 1 && n < 3; i--)
-                if ((s->gate >> i) & 1u)
-                    cand[n++] = i;
-            if (n)
-                s->oct ^= (uint16_t)(1u << cand[seq_rand(rng) % (uint32_t)n]);
-            break;
+            s->acc |= (uint16_t)(1u << i);
         }
+        if (row[p] == '-')
+            continue;
+        s->gate |= (uint16_t)(1u << i);
+        s->deg[i] = (int8_t)(fam == SEQ_GROUND ? gd[p] : fig_deg(row[p], t));
     }
+    s->deg[0] = 0;                               /* (the root first, always) */
+    s->gate |= 1u;
+}
 
-    /* a note change: rare, one gated step other than the root */
-    if (evolve > 0 && seq_rand(rng) % 800u < (uint32_t)evolve) {
-        for (n = 0, i = 1; i < len; i++)
-            if ((s->gate >> i) & 1u)
-                cand[n++] = i;
-        if (n)
-            s->deg[cand[seq_rand(rng) % (uint32_t)n]] = (int8_t)seq_pick_deg(rng, nscale);
-    }
+/* the figure played on (at most once per 4 bars): now and then (Motion) one note other than a bar's first turned to
+ * its neighbour, a chord tone's to the step above or below, a step's back to the nearest chord tone (so it wanders
+ * and comes home, never far); rarely (Evolve) a second one. Never a step's place, a rest, a length or an octave */
+static int fig_chordy(int d, const int *t) { return d == t[0] || d == t[2] || d == t[4] || d == t[6] || d == t[7]; }
+static void fig_turn(seq_t *s, uint32_t *rng, int nscale, int bar)
+{
+    int cand[SEQ_MAX], n = 0, i, t[8], d;
+    fig_tones(nscale, t);
+    for (i = 1; i < s->len && i < SEQ_MAX; i++)
+        if ((s->gate >> i & 1u) && i % bar)
+            cand[n++] = i;
+    if (!n)
+        return;
+    i = cand[seq_rand(rng) % (uint32_t)n];
+    d = s->deg[i];
+    if (fig_chordy(d, t))
+        d += (seq_rand(rng) & 1u) && d > 0 ? -1 : 1;
+    else
+        d += fig_chordy(d - 1, t) ? -1 : 1;
+    if (d < 0)
+        d = 0;
+    if (d > t[7])
+        d = t[7];
+    s->deg[i] = (int8_t)d;
+}
+void seq_fvary(seq_t *s, uint32_t *rng, int nscale, int motion, int evolve, int bar)
+{
+    if (nscale < 1)
+        nscale = 1;
+    if (bar != 6)
+        bar = 8;
+    if (motion > 0 && seq_rand(rng) % 200u < (uint32_t)motion)
+        fig_turn(s, rng, nscale, bar);
+    if (evolve > 0 && seq_rand(rng) % 800u < (uint32_t)evolve)
+        fig_turn(s, rng, nscale, bar);
 }
 
 /* the note of scale degree d (0 up, past nscale climbs the octaves) */

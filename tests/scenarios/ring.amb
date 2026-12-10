@@ -1,16 +1,20 @@
 # (the user, 2026-10-28) the chord's progress: a ring of dots round it, growing clockwise from 12 o'clock as the chord
 # goes on, full as it changes, then from 12 again; brighter in its last bar; as it is while held (REC); none at Drift
-# Hold. Sunrain (Drift 16 bars, 130): its chords change on bars 17, 33 (this run's, deterministic); 32 dots, two a bar
+# Hold. Tombs (DUNGEONQUEST, 4/4: was Sunrain, then Tavern, now in 6/8), its Drift set to 16 bars, 90: its chords change on bars 17, 33 (this run's,
+# deterministic); 32 dots, two a bar
 wait 300
-turn PRESET 5
+spin PRESET 7
 wait 500
-expect piece 5
+expect piece 7
+spin K4 2
+wait 300
+expect par6 3
 # the chord's last sixteenth (bar 16 played): full, the last bar
 bar 17
 expect ringdots 32
 expect ringlast 1
 # the new chord, its first sixteenth: empty
-wait 150
+wait 200
 expect ringdots 0
 expect ringlast 0
 shot ring_0.png
@@ -21,7 +25,7 @@ expect ringlast 0
 shot ring_50.png
 # its last bar, half through: brighter
 bar 32
-wait 900
+wait 1150
 expect ringdots 30
 expect ringlast 1
 shot ring_last.png

@@ -25,6 +25,8 @@
  *                                Both print the film's time there, "@ mm:ss.s  bar N  LABEL" (the edit's cue)
  *   storefile PATH               a saved project from a file (tests/host/proj-*.bin)
  *   pingmark                     remember the ping loops (expect pingsame 1: they are as they were)
+ *   bootreal                     boot again as the device does: the launch screen UI_SPLASH_MS, then the UI,
+ *                                the music waiting for PLAY
  *   splashrun                    the launch screen played out as the device does at power-on (55 ms a frame,
  *                                the music running, the UI not), then the UI started again
  *   film FILE | filmstop         record the device, 30 frames a second of simulated time, to FILE: each frame
@@ -447,13 +449,25 @@ static double now_ns(void)
     return (double)t.tv_sec * 1e9 + (double)t.tv_nsec;
 }
 
+static int boot_real;                    /* (DUNGEONQUEST) boot as the device: the launch screen UI_SPLASH_MS, the music
+                                          * waiting for PLAY (the emulator; "bootreal"); else the UI at once, playing
+                                          * (the scenarios) */
+static uint32_t splash_t0;
 static void boot(void)
 {
     en_init();
     project_load();
     project_apply();
     lcd_fill(0, 0, 240, 240, 0);
-    ui_init();
+    ui_autoplay = (uint8_t)!boot_real;
+    if (boot_real) {
+        en_play(0);                              /* (a reboot in a script: en_init leaves it as it was) */
+        ui_off = 2;                              /* (run_ms plays the launch screen out, then ui_init) */
+        splash_t0 = now_ms;
+        ui_splash(0);
+    } else {
+        ui_init();
+    }
 }
 
 static void run_ms(uint32_t ms)
@@ -493,7 +507,15 @@ static void run_ms(uint32_t ms)
             static const uint8_t HELLO[] = {ANN_H0, ANN_H1, ANN_H2, ANN_HELLO, ANN_VER};
             ann_frame(HELLO, sizeof HELLO, now_ms);
         }
-        if (ui_off) {
+        if (ui_off == 2) {                         /* (boot_real: the launch screen, its frames 55 ms apart, then held) */
+            const uint32_t t = now_ms - splash_t0, f = t / 55u;
+            if (t >= UI_SPLASH_MS) {
+                ui_off = 0;
+                ui_init();
+            } else if (t % 55u == 0u && f < UI_SPLASH_N) {
+                ui_splash((int)f);
+            }
+        } else if (ui_off) {
         } else if (now_ms >= ui_due) {
             ui_due = now_ms + 16;
             ui_frame();
@@ -535,7 +557,9 @@ static int key_of(const char *s)
 static int expect(const char *what, const char *val)
 {
     int got;
-    if (!strcmp(what, "playing"))
+    if (!strcmp(what, "skull"))                   /* (DUNGEONQUEST) the skull's eyes, 0..16 (lit while an effect is held) */
+        got = skull_lit(plat_ms());
+    else if (!strcmp(what, "playing"))
         got = en_playing;
     else if (!strcmp(what, "frozen"))
         got = en_frozen;
@@ -604,7 +628,7 @@ static int expect(const char *what, const char *val)
         static const float RX[] = {ORB_RX0, ORB_RX1, RING_RX}, RY[] = {ORB_RX0 * ORB_RY, ORB_RX1 * ORB_RY, RING_RY};
         for (v = 0; v < NVIEWS; v++) {
             caps(pn, VIEW_NAME[v], sizeof pn);
-            pw = text_w(&FONT_B, pn) > pw ? text_w(&FONT_B, pn) : pw;
+            pw = text_w(&FONT_G, pn) > pw ? text_w(&FONT_G, pn) : pw;
         }
         got = 0;
         for (v = 0; v < (int)(sizeof RX / sizeof RX[0]); v++)
@@ -612,11 +636,11 @@ static int expect(const char *what, const char *val)
                 const double a = 6.283185307 * k / 720.0;
                 const int32_t x = CX + (int32_t)lrint(RX[v] * cos(a)), y = CY + (int32_t)lrint(RY[v] * sin(a));
                 const int32_t x0 = x - 2, x1 = x + 2, y0 = y - 2, y1 = y + 2;   /* (a dot, 3 px, and a pixel clear) */
-                int bad = (x1 >= 232 - pw - 6 - text_w(&FONT_XS, "SOLO") && y0 <= 12 + FONT_B.h)   /* the page's name,
+                int bad = (x1 >= 234 - pw - 6 - text_w(&FONT_XS, "SOLO") && y0 <= 6 + FONT_G.h - 4)   /* the page's name,
                                                                        * SOLO, CRANKY MAN */
                     || (x1 >= 212 - NROUND * 6 && y0 <= 36)            /* the page's dots */
-                    || (x0 <= 8 + text_w(&FONT_XS, "EMERGE") + 6 + text_w(&FONT_XS, "hold") + 6 + text_w(&FONT_XS, "lock")
-                        && y0 <= 2 + FONT_XS.h)                        /* the section, hold, lock */
+                    || (x0 <= 7 + text_w(&FONT_G, "Emerge") + 6 + text_w(&FONT_XS, "hold") + 6 + text_w(&FONT_XS, "lock")
+                        && y0 <= 24)                        /* the section, hold, lock */
                     || (x0 <= 52 && y0 <= 90)                          /* the meters, the bars under the section */
                     || (x1 >= 216 - text_w(&FONT_XS, "ECHO") - 2 && y0 <= 90 && y1 >= 30)   /* ECHO */
                     || y1 >= 104;                                      /* the lanes */
@@ -646,6 +670,16 @@ static int expect(const char *what, const char *val)
                 caps(hp, KNOB_HELP[v][k], sizeof hp);
                 if (text_w(&FONT_XS, hp) > 222 || strlen(KNOB_HELP[v][k]) >= sizeof hp)
                     printf("  too wide: %s\n", hp), got++;
+            }
+        for (v = 0; v < EN_NNCHAR; v++)          /* (DUNGEONQUEST, iteration 5: the Atmosphere's, by character) */
+            for (k = 0; k < AK_N; k++) {
+                const char *l = ATM_HELP[v][k] ? ATM_HELP[v][k] : "Not used by this atmosphere";
+                caps(hp, l, sizeof hp);
+                if (text_w(&FONT_XS, hp) > 222 || strlen(l) >= sizeof hp)
+                    printf("  too wide: %s\n", hp), got++;
+                caps(hp, ATM_KNOB[v][k], sizeof hp);
+                if (text_w(&FONT_XS, hp) > 52)
+                    printf("  name too wide: %s\n", hp), got++;
             }
     }
     else if (!strcmp(what, "gridfit")) {          /* (the voices batch) the effects grid's cells whose name is wider
@@ -718,7 +752,8 @@ static int expect(const char *what, const char *val)
     }
     else if (!strcmp(what, "peak_db_max") || !strcmp(what, "peak_db_min")) {
         double db = 20.0 * log10(peak_out > 1e-9f ? peak_out : 1e-9f);
-        int bad = what[8] == 'm' && what[9] == 'a' ? db > atof(val) : db < atof(val);
+        const double lim = atof(val + (val[0] == '<' || val[0] == '>'));   /* (the bound after its "<" or ">") */
+        int bad = what[8] == 'm' && what[9] == 'a' ? db > lim : db < lim;
         printf("%s peak %.1f dBFS (%s %s)\n", bad ? "FAIL" : "  ok", db, what + 8, val);
         return bad;
     } else {
@@ -964,7 +999,13 @@ int main(int argc, char **argv)
             ui_init();
         } else if (!strcmp(cmd, "splash"))           /* splash N: the launch screen's frame N (shot it after) */
             ui_splash(atoi(a));
-        else if (!strcmp(cmd, "reboot")) {
+        else if (!strcmp(cmd, "bootreal")) {     /* (DUNGEONQUEST) boot again as the device does: the launch screen,
+                                                  * the music waiting for PLAY */
+            memset(&proj, 0, sizeof proj);
+            boot_real = 1;
+            boot();
+            boot_real = 0;
+        } else if (!strcmp(cmd, "reboot")) {
             memset(&proj, 0, sizeof proj);
             boot();
         } else if (!strcmp(cmd, "listen")) {

@@ -78,107 +78,116 @@ static void test_next_pos_beyond_len(void)
     CHECK(seq_cycle(&s) == 4, "cycle ignores skips above len");
 }
 
-static int pop16(unsigned v)
+/* (DUNGEONQUEST T4) the figures: every family, metre and length */
+static const int FB[3][2] = {{8, 2}, {6, 2}, {6, 3}};   /* (four-four, three-four, six-eight: eighths a bar, a beat) */
+static seq_t fig(uint32_t seed, int fam, int ns, int m, int len)
 {
-    int n = 0;
-    for (; v; v >>= 1)
-        n += (int)(v & 1u);
-    return n;
-}
-
-/* the oct and acc rules: no octave on the root, only the root accented, octaves only on the last 3 gated steps */
-static void check_rules(const seq_t *s, int len, int nscale)
-{
-    int i, rank = 0;
-    CHECK(!(s->oct & 1u), "nscale %d: no octave on step 0", nscale);
-    CHECK(s->acc == 1u, "nscale %d: only bit 0 accented, got %x", nscale, (unsigned)s->acc);
-    for (i = len - 1; i >= 0; i--)
-        if ((s->gate >> i) & 1u)
-            rank++;
-        else
-            CHECK(!((s->oct >> i) & 1u), "nscale %d: oct on a rest at %d", nscale, i);
-    rank = 0;
-    for (i = len - 1; i >= 0; i--)
-        if ((s->gate >> i) & 1u) {
-            rank++;
-            if (rank > 3)
-                CHECK(!((s->oct >> i) & 1u), "nscale %d: oct on step %d, gated rank %d from the end", nscale, i, rank);
-        }
-}
-
-static void test_grow_root_first(void)
-{
-    uint32_t seed;
-    for (seed = 1; seed <= 50; seed++) {
-        uint32_t rng = seed;
-        seq_t s;
-        memset(&s, 0, sizeof s);
-        seq_grow(&s, &rng, 7, 50, 8);
-        check_rules(&s, 8, 7);
-        CHECK(s.gate & 1u, "seed %u: step 0 plays", (unsigned)seed);
-        CHECK(s.deg[0] == 0, "seed %u: step 0 is the root", (unsigned)seed);
-        CHECK(s.acc & 1u, "seed %u: step 0 accented", (unsigned)seed);
-        CHECK(s.len == 8 && s.base_len == 8 && s.skip == 0, "seed %u: len/skip", (unsigned)seed);
-    }
-}
-
-static void test_grow_density(void)
-{
-    uint32_t rng = 5;
+    uint32_t rng = seed;
     seq_t s;
-    memset(&s, 0, sizeof s);
-    seq_grow(&s, &rng, 7, 0, 8);
-    CHECK(pop16(s.gate & 0xFFu) == 2, "density 0: 2 gates, got %d", pop16(s.gate & 0xFFu));
-    CHECK((s.gate & 0xFF00u) == 0, "no gates past len");
-    seq_grow(&s, &rng, 7, 100, 8);
-    CHECK(pop16(s.gate & 0xFFu) == 8, "density 100: 8 gates, got %d", pop16(s.gate & 0xFFu));
+    memset(&s, 0xA5, sizeof s);
+    seq_figure(&s, &rng, fam, ns, FB[m][0], FB[m][1], len);
+    return s;
 }
 
-static void test_grow_in_scale(void)
+static void test_fig_shape(void)
 {
-    static const int ns[6] = {1, 2, 3, 5, 7, 12};
-    int k, i;
+    static const int lens[5] = {6, 8, 12, 16, 3};
+    int f, m, k, i;
     uint32_t seed;
-    for (k = 0; k < 6; k++)
-        for (seed = 1; seed <= 100; seed++) {
-            uint32_t rng = seed;
-            seq_t s;
-            memset(&s, 0, sizeof s);
-            seq_grow(&s, &rng, ns[k], 60, SEQ_MAX);
-            check_rules(&s, SEQ_MAX, ns[k]);
-            for (i = 0; i < SEQ_MAX; i++)
+    for (f = 0; f < SEQ_NFIG; f++)
+        for (m = 0; m < 3; m++)
+            for (k = 0; k < 5; k++)
+                for (seed = 1; seed <= 20; seed++) {
+                    const int len = lens[k], bar = FB[m][0];
+                    seq_t s = fig(seed, f, 7, m, len);
+                    CHECK(s.len == len && s.base_len == len, "fam %d len %d: len %d", f, len, s.len);
+                    CHECK(s.gate & 1u && s.deg[0] == 0, "fam %d: the root first", f);
+                    CHECK(s.oct == 0 && s.skip == 0, "fam %d: no octave, no skip", f);
+                    CHECK((s.gate >> len) == 0, "fam %d: no gate past len", f);
+                    for (i = 0; i < len; i++) {
+                        CHECK(((s.acc >> i) & 1u) == (i % bar == 0), "fam %d m %d: accent at %d", f, m, i);
+                        if (i % bar == 0)
+                            CHECK((s.gate >> i) & 1u, "fam %d m %d: a bar's first step plays (%d)", f, m, i);
+                        if ((s.gate >> i) & 1u)
+                            CHECK(s.deg[i] >= 0 && s.deg[i] <= 9, "fam %d: deg %d at %d", f, s.deg[i], i);
+                    }
+                }
+}
+
+static void test_fig_tones(void)                 /* the chord's tones, a step between now and then */
+{
+    int f, m, i, n = 0, ch = 0;
+    uint32_t seed;
+    for (f = 0; f < SEQ_NFIG; f++)
+        for (m = 0; m < 3; m++)
+            for (seed = 1; seed <= 50; seed++) {
+                seq_t s = fig(seed, f, 7, m, 16);
+                for (i = 0; i < 16; i++)
+                    if ((s.gate >> i) & 1u) {
+                        const int d = s.deg[i];
+                        n++;
+                        ch += d == 0 || d == 2 || d == 4 || d == 7 || d == 9;
+                        if (f != SEQ_GROUND)
+                            CHECK(d != 6 && d != 8, "fam %d: deg %d (a 7th, a 9th)", f, d);
+                    }
+            }
+    CHECK(ch * 10 >= n * 7, "chord tones %d of %d", ch, n);
+    for (m = 0; m < 3; m++)                      /* the bass: root and fifth only */
+        for (seed = 1; seed <= 50; seed++) {
+            seq_t s = fig(seed, SEQ_FIFTHS, 7, m, 12), p = fig(seed, SEQ_PEDAL, 7, m, 12);
+            for (i = 0; i < 12; i++) {
                 if ((s.gate >> i) & 1u)
-                    CHECK(s.deg[i] >= 0 && s.deg[i] <= 2 * ns[k], "nscale %d: deg %d out of range", ns[k], s.deg[i]);
+                    CHECK(s.deg[i] == 0 || s.deg[i] == 4, "fifths: deg %d", s.deg[i]);
+                if ((p.gate >> i) & 1u)
+                    CHECK(p.deg[i] == 0, "pedal: deg %d", p.deg[i]);
+            }
         }
 }
 
-static void test_grow_core_cell(void)
+static void test_fig_ground(void)               /* by steps, the same each bar */
 {
-    int core = 0, total = 0, i;
+    int m, i;
     uint32_t seed;
-    for (seed = 1; seed <= 200; seed++) {
-        uint32_t rng = seed * 2654435761u;
-        seq_t s;
-        memset(&s, 0, sizeof s);
-        seq_grow(&s, &rng, 7, 60, 16);
-        for (i = 0; i < 16; i++)
-            if ((s.gate >> i) & 1u) {
-                total++;
-                core += (s.deg[i] == 0 || s.deg[i] == 4 || s.deg[i] == 7);
+    for (m = 0; m < 3; m++)
+        for (seed = 1; seed <= 100; seed++) {
+            const int bar = FB[m][0];
+            seq_t s = fig(seed, SEQ_GROUND, 7, m, 2 * bar);
+            int last = -1;
+            for (i = 0; i < bar; i++) {
+                CHECK(((s.gate >> i) & 1u) == ((s.gate >> (i + bar)) & 1u) && s.deg[i] == s.deg[i + bar],
+                      "ground m %d seed %u: bar 2 differs at %d", m, (unsigned)seed, i);
+                if ((s.gate >> i) & 1u) {
+                    if (last >= 0)
+                        CHECK(s.deg[i] - last <= 1 && last - s.deg[i] <= 1, "ground: a leap %d -> %d", last, s.deg[i]);
+                    CHECK(s.deg[i] >= 0 && s.deg[i] <= 5, "ground: deg %d", s.deg[i]);
+                    last = s.deg[i];
+                }
             }
-    }
-    CHECK(core * 10 >= total * 6, "core cell %d of %d gated steps", core, total);
+        }
 }
 
-static void test_grow_deterministic(void)
+static void test_fig_small_scales(void)
+{
+    static const int ns[5] = {1, 2, 3, 5, 12};
+    int k, f, i;
+    for (k = 0; k < 5; k++)
+        for (f = 0; f < SEQ_NFIG; f++) {
+            seq_t s = fig(3, f, ns[k], 0, 16);
+            for (i = 0; i < 16; i++)
+                if ((s.gate >> i) & 1u)
+                    CHECK(s.deg[i] >= 0 && s.deg[i] <= 2 * ns[k] + 2, "nscale %d fam %d: deg %d", ns[k], f, s.deg[i]);
+        }
+}
+
+static void test_fig_deterministic(void)
 {
     uint32_t r1 = 1234, r2 = 1234;
     seq_t a, b;
     memset(&a, 0, sizeof a);
     memset(&b, 0, sizeof b);
-    seq_grow(&a, &r1, 7, 70, 12);
-    seq_grow(&b, &r2, 7, 70, 12);
-    CHECK(memcmp(&a, &b, sizeof a) == 0, "same seed, same pattern");
+    seq_figure(&a, &r1, SEQ_ARCH, 7, 8, 2, 16);
+    seq_figure(&b, &r2, SEQ_ARCH, 7, 8, 2, 16);
+    CHECK(memcmp(&a, &b, sizeof a) == 0, "same seed, same figure");
     CHECK(r1 == r2, "same seed, same rng after");
     CHECK(seq_rand(&r1) != 0, "rand never 0");
     {
@@ -187,111 +196,28 @@ static void test_grow_deterministic(void)
     }
 }
 
-static void test_grow_tiny_pool(void)
+static void test_fvary(void)                     /* a note turned, nothing else; near home */
 {
-    int nscale, density, i;
-    uint32_t seed;
-    for (nscale = 1; nscale <= 2; nscale++)
-        for (density = 0; density <= 100; density += 25)
-            for (seed = 0; seed < 20; seed++) {
-                uint32_t rng = seed;
-                seq_t s;
-                memset(&s, 0, sizeof s);
-                seq_grow(&s, &rng, nscale, density, 8);
-                check_rules(&s, 8, nscale);
-                CHECK(pop16(s.gate) >= 1, "tiny pool: a gate");
-                for (i = 0; i < 8; i++)
-                    if ((s.gate >> i) & 1u)
-                        CHECK(s.deg[i] == 0 || s.deg[i] == nscale, "nscale %d: deg %d", nscale, s.deg[i]);
-            }
-}
-
-/* the performer: one pattern, played on, changed mostly by its return point, skips and octaves */
-static seq_t grown(uint32_t seed, int len)
-{
-    uint32_t rng = seed;
-    seq_t s;
-    memset(&s, 0, sizeof s);
-    seq_grow(&s, &rng, 7, 70, len);
-    return s;
-}
-
-static void test_vary_still(void)
-{
-    uint32_t rng = 99;
-    seq_t s = grown(7, 8), o = s;
-    int i;
-    for (i = 0; i < 1000; i++)
-        seq_vary(&s, &rng, 7, 0, 0, 1);
-    CHECK(memcmp(&s, &o, sizeof s) == 0, "motion 0 evolve 0 changes nothing");
-}
-
-static void test_vary_notes_rare(void)
-{
-    uint32_t rng = 4242;
-    seq_t s = grown(11, 8);
-    int i, changed = 0;
-    for (i = 0; i < 800; i++) {
-        seq_t o = s;
-        seq_vary(&s, &rng, 7, 0, 100, 1);
-        CHECK(memcmp(&o.gate, &s.gate, sizeof s.gate) == 0 && o.len == s.len && o.skip == s.skip && o.oct == s.oct,
-              "evolve alone moves only notes");
-        changed += memcmp(o.deg, s.deg, sizeof o.deg) != 0;
-    }
-    CHECK(changed >= 1 && changed <= 100, "notes changed in %d of 800 calls", changed);
-}
-
-static void test_vary_return_point(void)
-{
-    uint32_t rng = 31337;
-    seq_t s = grown(3, 8);
-    int i, seen[SEQ_MAX + 1] = {0}, kinds = 0, home = 0;
-    for (i = 0; i < 400; i++) {
-        seq_vary(&s, &rng, 7, 100, 0, 1);
-        CHECK(s.len >= 3 && s.len <= 8, "len %d out of 3..8", s.len);
-        seen[s.len] = 1;
-        home += s.len == 8;
-    }
-    for (i = 0; i <= SEQ_MAX; i++)
-        kinds += seen[i];
-    CHECK(kinds >= 3, "len took %d different values", kinds);
-    CHECK(home * 10 >= 400 * 3, "back at base_len %d of 400 calls", home);
-    CHECK(s.base_len == 8, "base_len kept");
-}
-
-/* (the user, 2026-10-28) Sequence 2's performer moves no return point: its 8/7 against the Sequence stays 8/7 (no
- * drift to 8/6, 8/5); its skips and octaves still move */
-static void test_vary_no_len(void)
-{
-    uint32_t rng = 31337;
-    seq_t s = grown(3, 7);
-    int i, moved = 0;
-    for (i = 0; i < 400; i++) {
-        seq_t o = s;
-        seq_vary(&s, &rng, 7, 100, 0, 0);
-        CHECK(s.len == 7 && s.base_len == 7, "len %d (base %d): no return-point move", s.len, s.base_len);
-        moved += o.skip != s.skip || o.oct != s.oct;
-    }
-    CHECK(moved >= 300, "skips and octaves moved in %d of 400 calls", moved);
-}
-
-static void test_vary_root_kept(void)
-{
-    static const int mo[3] = {0, 50, 100}, ev[3] = {0, 50, 100};
-    int a, b, i;
-    for (a = 0; a < 3; a++)
-        for (b = 0; b < 3; b++) {
-            uint32_t rng = 17u + (uint32_t)(a * 3 + b);
-            seq_t s = grown(5u + (uint32_t)a, 12);
-            uint16_t acc = s.acc;
-            for (i = 0; i < 1000; i++) {
-                seq_vary(&s, &rng, 7, mo[a], ev[b], 1);
-                CHECK(s.deg[0] == 0 && (s.gate & 1u), "root lost");
-                CHECK(!(s.skip & 1u) && !(s.oct & 1u), "step 0 skipped or octaved");
-                CHECK(s.acc == acc, "acc changed");
-                CHECK(seq_cycle(&s) >= 1, "everything skipped");
-            }
+    int f, i, k, turned = 0;
+    for (f = 0; f < SEQ_NFIG; f++) {
+        uint32_t rng = 77u + (uint32_t)f;
+        seq_t s = fig(9, f, 7, 0, 16), o = s, st = s;
+        for (i = 0; i < 1000; i++)
+            seq_fvary(&st, &rng, 7, 0, 0, 8);
+        CHECK(memcmp(&st, &o, sizeof st) == 0, "fam %d: motion 0 evolve 0 changes nothing", f);
+        for (i = 0; i < 2000; i++) {
+            seq_t was = s;
+            seq_fvary(&s, &rng, 7, 100, 100, 8);
+            CHECK(s.gate == o.gate && s.acc == o.acc && s.oct == o.oct && s.skip == o.skip && s.len == o.len,
+                  "fam %d: only notes move", f);
+            CHECK(s.deg[0] == 0 && s.deg[8] == o.deg[8], "fam %d: a bar's first note kept", f);
+            for (k = 0; k < 16; k++)
+                if ((s.gate >> k) & 1u)
+                    CHECK(s.deg[k] >= 0 && s.deg[k] <= 9, "fam %d: deg %d", f, s.deg[k]);
+            turned += memcmp(was.deg, s.deg, sizeof s.deg) != 0;
         }
+    }
+    CHECK(turned >= 2000, "notes turned in %d of %d calls", turned, 2000 * SEQ_NFIG);
 }
 
 /* pitch: D minor (Aeolian) at root_note 50 */
@@ -329,7 +255,7 @@ static void test_pitch_parallel(void)
     seq_t s;
     int i;
     memset(&s, 0, sizeof s);
-    seq_grow(&s, &rng, 7, 80, 16);
+    seq_figure(&s, &rng, SEQ_ARCH, 7, 8, 2, 16);
     for (i = 0; i < 16; i++)
         CHECK(seq_pitch(&s, i, aeo, 7, 50, 1, 5) == seq_pitch(&s, i, aeo, 7, 50, 1, 0) + 5, "step %d: +5", i);
 }
@@ -347,7 +273,7 @@ static void test_pitch_diatonic(void)
                 const int *st = n ? pent : aeo;
                 int ns = n ? 5 : 7;
                 memset(&s, 0, sizeof s);
-                seq_grow(&s, &rng, ns, 80, 16);
+                seq_figure(&s, &rng, (int)(seed % SEQ_NFIG), ns, 8, 2, 16);
                 for (i = 0; i < 16; i++)
                     CHECK(in_scale(seq_pitch(&s, i, st, ns, 50, 0, off) - 50, st, ns),
                           "nscale %d off %d step %d: out of scale", ns, off, i);
@@ -392,17 +318,12 @@ int main(void)
     test_next_skips();
     test_next_all_skipped();
     test_next_pos_beyond_len();
-    test_grow_root_first();
-    test_grow_density();
-    test_grow_in_scale();
-    test_grow_core_cell();
-    test_grow_deterministic();
-    test_grow_tiny_pool();
-    test_vary_still();
-    test_vary_notes_rare();
-    test_vary_return_point();
-    test_vary_no_len();
-    test_vary_root_kept();
+    test_fig_shape();
+    test_fig_tones();
+    test_fig_ground();
+    test_fig_small_scales();
+    test_fig_deterministic();
+    test_fvary();
     test_pitch_root();
     test_pitch_parallel();
     test_pitch_diatonic();

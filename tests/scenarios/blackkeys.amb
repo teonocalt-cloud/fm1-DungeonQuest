@@ -1,37 +1,37 @@
-# (BERLIN) the black keys in normal playing: an effect each while held (Take-off, Supernova, Twitter, Repeat, Shimmer,
-# Freeze, Octave, Return, Rise, Close, Transpose), said, lit; let go, gone, whatever took the keys meanwhile; in PERFORM
-# they still solo (on Stratosfear: both sequences from the first bar)
+# the black keys in normal playing: an effect each while held (Thunder, Roll, War drum, Call, Repeat, Shimmer,
+# Freeze, Octave, Tutti, Distant, Organum), said, lit; let go, gone, whatever took the keys meanwhile; in PERFORM
+# they still solo (on Tavern, Ride gone 2026-12-10: both sequences from the first bars)
 wait 300
-turn PRESET 4
+turn PRESET 3
 wait 300
-expect piece 4
+expect piece 3
 listen
 wait 2000
 key b0 down
 wait 300
-said Take-off
+said Thunder
 expect bfx >0
 key b0 up
 wait 300
 expect bfx 0
-# (the voices batch) the fifth, Shimmer (where Swell was): said, held, let go
-key b4 down
+# (the voices batch) Shimmer (where Swell was; DUNGEONQUEST: the sixth, Call before it): said, held, let go
+key b5 down
 wait 300
 said Shimmer
 expect bfx 8
-key b4 up
+key b5 up
 wait 300
 expect bfx 0
-# Rise (b8): the filters open, the Sequence's offset up; Close (b9): down
+# Tutti (b8): the filters a little brighter (the Sequence's offset -96 -> about -13); Distant (b9): down
 key b8 down
 wait 2500
-said Rise
-expect fo1 >60
+said Tutti
+expect fo1 >-40
 key b8 up
 wait 5000
 key b9 down
 wait 2500
-said Close
+said Distant
 expect fo1 <-150
 key b9 up
 wait 6000

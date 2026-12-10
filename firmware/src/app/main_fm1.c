@@ -7,7 +7,11 @@ extern uint32_t _data_start[], _data_end[], _data_load[], _bss_start[], _bss_end
 extern uint32_t _pool_start[], _pool_end[], _rt_start[], _rt_end[], _rt_load[];
 
 /* --------------------------------------------------------------- audio --- */
-/* Felucca's 256-frame halves (5.8 ms): AMB-1's render is light, and a strum wants the short latency */
+/* Felucca's 256-frame halves (5.8 ms): AMB-1's render is light, and a strum wants the short latency.
+ * (DUNGEONQUEST, after AISLING 0.6, Stephen Cummins) Rendered one half ahead: each ISR copies the half it rendered
+ * last time into the free half, then renders the next. A render may then run past its 5.8 ms (a chord change, a
+ * string struck, a drum hit, a cache miss) unheard, so long as the next is lighter; only a run of heavy halves drops
+ * audio. The cost is one half (5.8 ms) more latency and 2 KB of RAM. */
 #define HALF_FRAMES 256u                    /* I2S half buffer: 5.8 ms at 44.1 kHz */
 #define HALF_WORDS (HALF_FRAMES * 2u)
 #define FS 44100u
@@ -16,6 +20,8 @@ extern uint32_t _pool_start[], _pool_end[], _rt_start[], _rt_end[], _rt_load[];
 _Static_assert(REND_FRAMES == UA_HALF, "usb.c sizes the USB audio ring band for this block");
 #endif
 static int32_t abuf[2u * HALF_WORDS] __attribute__((aligned(4)));
+static int32_t ahead[HALF_WORDS] __attribute__((aligned(4)));   /* the next half, rendered one early */
+static uint32_t want_half = 2u;                     /* the half the next ISR should find free (2: not known) */
 
 #define DBG_MAGIC 0x44424731u                       /* "DBG1": read with `fm1t memr` */
 struct en_dbg {
@@ -68,13 +74,19 @@ void fm1_alnk0_irq(void)                            /* via isr_alnk0 (hal/fm1_is
     uint8_t p = fm1_audio_pending();
     fm1_audio_ack_aux(p);
     if (p & FM1_AUDIO_HALF) {
-        uint32_t half = fm1_audio_free_half();
-        render_block(&abuf[half * HALF_WORDS]);
-        fm1_audio_ack_half();
-        if (fm1_audio_free_half() != half) {
-            en_dbg.late++;                         /* the DMA moved on while we rendered */
+        uint32_t half = fm1_audio_free_half(), i;
+        int32_t *o = &abuf[half * HALF_WORDS];
+        fm1_audio_ack_half();                      /* at once: a half freed during the render below stays
+                                                    * pending, and this ISR runs again straight after */
+        for (i = 0; i < HALF_WORDS; i++)           /* last time's render: the DMA reaches it in 5.8 ms */
+            o[i] = ahead[i];
+        if (fm1_audio_free_half() != half || (want_half < 2u && half != want_half)) {
+            en_dbg.late++;                         /* a dropout: the DMA reached the half before the copy, or
+                                                    * a render ran so long that a half was never filled */
             audio_xruns++;
         }
+        want_half = half ^ 1u;
+        render_block(ahead);
     }
 }
 extern void isr_alnk0(void);
@@ -92,6 +104,9 @@ static void audio_silence(void)                     /* IRQs off (flash erase): t
     uint32_t i;
     for (i = 0; i < sizeof abuf / sizeof abuf[0]; i++)
         abuf[i] = 0;
+    for (i = 0; i < HALF_WORDS; i++)                /* and the half rendered ahead, from before it */
+        ahead[i] = 0;
+    want_half = 2u;                                 /* (halves pass unserved while IRQs are off: not dropouts) */
 }
 
 /* ------------------------------------------------------------ timer --- */
@@ -157,7 +172,7 @@ static void fm1_fault(const fm1_crash_t *c)
     uint32_t t0;
     fm1_audio_stop();
     lcd_fill(0, 0, 240, 240, RGB(160, 0, 0));
-    draw_text_box(0, 8, 240, &FONT_S, "NACHTFAHRT CRASH", C_WHITE, 1);
+    draw_text_box(0, 8, 240, &FONT_S, "DUNGEONQUEST CRASH", C_WHITE, 1);
     hexs(b, c->vec);
     draw_text_box(10, 40, 220, &FONT_S, b, C_WHITE, 0);
     hexs(b, c->pc);
@@ -194,7 +209,7 @@ static void safe_main(void)
     char b[24];
     uint32_t t0, play;
     lcd_fill(0, 0, 240, 240, C_BLACK);
-    draw_text_box(0, 18, 240, &FONT_B, "NACHTFAHRT SAFE MODE", C_HI, 1);
+    draw_text_box(0, 18, 240, &FONT_B, "DUNGEONQUEST SAFE MODE", C_HI, 1);
     draw_text_box(0, 52, 240, &FONT_S, "IT CRASHED TWICE", C_WHITE, 1);
     draw_text_box(0, 72, 240, &FONT_S, "WHILE STARTING.", C_WHITE, 1);
     draw_text_box(0, 102, 240, &FONT_S, "NO SOUND. USB IS ON:", C_WHITE, 1);
@@ -224,7 +239,7 @@ static void safe_main(void)
         if ((fm1_in.buttons & play) && fm1_ms - t0 > 500u) {
             bootguard.failed = 0;                   /* try DUB-1 again, from scratch */
             bootguard.pending = 0;
-            draw_text_box(0, 172, 240, &FONT_S, "STARTING NACHTFAHRT...", C_HI, 1);
+            draw_text_box(0, 172, 240, &FONT_S, "STARTING DUNGEONQUEST...", C_HI, 1);
             usb_detach();
             fm1_delay_ms(30);
             fm1_reboot();
@@ -310,6 +325,10 @@ static void fm1_main(void)
             fm1_delay_ms(55);
         }
         lcd_sync();
+        for (f = (UI_SPLASH_N - 1) * 55; f < (int)UI_SPLASH_MS; f += 50) {   /* (then held: 3 s in all) */
+            fm1_wdt_feed();
+            fm1_delay_ms(50);
+        }
     }
     ui_init();
 

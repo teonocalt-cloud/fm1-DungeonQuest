@@ -37,7 +37,8 @@
 
 /* modes: pools relative to the root (bit i: root + i semitones) */
 enum { MODE_IONIAN, MODE_DORIAN, MODE_PHRYGIAN, MODE_LYDIAN, MODE_MIXOLYDIAN, MODE_AEOLIAN, MODE_PENT_MAJ,
-       MODE_PENT_MIN, EN_NMODES };
+       MODE_PENT_MIN, MODE_HARM_MIN, MODE_PHRY_DOM, EN_NMODES };   /* (DUNGEONQUEST, iteration 3: harmonic minor and
+                                        * Phrygian dominant appended, so every saved mode keeps its place) */
 extern const char *const EN_MODE_NAME[EN_NMODES];
 extern const uint16_t EN_MODE_POOL[EN_NMODES];
 extern const char *const EN_NOTE_NAME[12];
@@ -110,8 +111,30 @@ enum {
     P_BRIDGE,                                      /* (format 7) the bridge's move on every filter, 0..100 (+-3 octaves) */
     P_LMEM,                                        /* (format 8) Memory: how much the Lead keeps its ideas, 0..100 (the
                                                     * chance a block's motif is kept; 0 a fresh one every pair) */
+    P_DRUMS,                                       /* (DUNGEONQUEST, drums, format 14) the sixth layer's level, 0..100 */
+    P_TAPE,                                        /* (DUNGEONQUEST, 2026-12-10, format 21) the 90s cassette's patina,
+                                                    * 0 clean .. 100 a copy of a copy: wow and flutter, tape's
+                                                    * saturation and lost highs, hiss (the sector's last room) */
+    /* (DUNGEONQUEST, format 14) the recipes' own from here on, on no knob: never saved (the project's sector was full),
+     * each piece's taken from its recipe as it loads (P_NSAVED) */
+    P_FORM,                                        /* (DUNGEONQUEST, iteration 4b, format 12) the Lead's form: 0 free
+                                                    * (calls and answers), 1 estampie (puncta, each with the section's
+                                                    * ouvert then its clos: Tavern, Ride); the recipes' only, on no knob */
+    P_METER,                                       /* (DUNGEONQUEST, triple metres, format 13) the bar: 0 4/4, 1 3/4, 2 6/8
+                                                    * (12 sixteenths; in 6/8 the tempo is the dotted quarter's); the
+                                                    * recipes' only, on no knob */
+    P_PERC,                                        /* (format 14) how much the drums play: 0 none, 1 rare (strokes at
+                                                    * the high points), 2 moderate (strokes, and their pattern); the
+                                                    * recipes' only, on no knob */
+    P_PPAT,                                        /* (format 14) the drums' pattern, EN_PP_*; the recipes' only */
+    P_DUO,                                         /* (DUNGEONQUEST, the Lead's step 3) its second voice: EN_DUO_*; the
+                                                    * recipes' only, on no knob */
+    P_LV2,                                         /* (step 3) that voice (EN_BV_NAME); the recipes' only */
+    P_SFIG, P_S2FIG,                               /* (DUNGEONQUEST T4) the Sequence's figure and Sequence 2's (seq.h,
+                                                    * SEQ_ARCH ..); the recipes' only */
     P_NPARAMS
 };
+#define P_NSAVED P_FORM                            /* (the parameters a piece saves: those before it) */
 #define P_MW1 P_SWEEP                              /* (the Sequence's Width is its Sweep: one parameter) */
 typedef struct {
     const char *name;
@@ -138,9 +161,17 @@ void en_regrow(void);                          /* a new piece: fresh loops and p
 void en_seq_get(uint8_t *b);
 void en_seq(const uint8_t *b);
 /* performance (SEL's mode): layers muted (EN_M_*, a mask: set = muted), and the moves held now (EN_PF_*) */
-enum { EN_M_CHORD = 1, EN_M_PINGS = 2, EN_M_BASS = 4, EN_M_KICK = 8, EN_M_HATS = 16, EN_M_NOISE = 32 };   /* (the noise:
+enum { EN_M_CHORD = 1, EN_M_PINGS = 2, EN_M_BASS = 4, EN_M_KICK = 8, EN_M_HATS = 16, EN_M_NOISE = 32, EN_M_DRUMS = 64 };   /* (the noise:
                                                 * OCT- + OCT+ on its page; its level kept) */
 enum { EN_PF_SWEEP = 1, EN_PF_OPEN = 2, EN_PF_CLOSE = 4, EN_PF_DROP = 8, EN_PF_ECHO = 16 };   /* (KICKDROP: Drop, the kick and the bass) */
+/* (DUNGEONQUEST, drums) the sixth layer's kit: the timpani (tuned: a note), the war drums' low and high tom, the
+ * frame drums' low and high, the bass drum, the marching snare, the gong */
+enum { EN_DK_TIMP, EN_DK_TOM_LO, EN_DK_TOM_HI, EN_DK_FRAME_LO, EN_DK_FRAME_HI, EN_DK_BASS, EN_DK_SNARE, EN_DK_GONG,
+       EN_DK_WAR, EN_NDK };                     /* (EN_DK_WAR: the grid's War drum only) */
+extern const char *const EN_DK_NAME[EN_NDK];
+enum { EN_PP_PROCESSION, EN_PP_RITUAL, EN_PP_WAR, EN_PP_MARCH, EN_PP_DANCE, EN_NPP };   /* the drums' patterns */
+void en_drum_hit(int k, int vel, int note);     /* drum k struck at vel (1..127); note: the timpani's (MIDI) */
+extern volatile uint32_t en_drum_hits;          /* (host: the strikes so far) */
 void en_mute(uint32_t mask);
 void en_perf(uint32_t flags);
 /* the master actions (HOME's and PERFORM's knobs), -50..50 each, 0: the piece as it is; for playing, never saved.
@@ -158,14 +189,18 @@ int en_heard(int p);
 void en_lock(int on);                          /* PERFORM's Lock: each phrase keeps the kick's shape, the noise's groove,
                                                 * the drums' and the bass's plan, the shaker's pattern */
 /* the effects grid (REC held): the effects held now, a bit each (EN_FX_*), in the grid's order */
-enum { EN_FX_REPEAT, EN_FX_TIME, EN_FX_TAPESTOP, EN_FX_SHIMMER, EN_FX_LOWPASS, EN_FX_HIGHPASS, EN_FX_SWEEP, EN_FX_PHASER,
-       EN_FX_REVERB, EN_FX_TAKEOFF, EN_FX_FREEZE, EN_FX_WASH, EN_FX_OCTAVE, EN_FX_RETURN, EN_FX_TWITTER, EN_FX_SUPERNOVA,
+/* (DUNGEONQUEST, 2026-12-08: Hall, Choir, Toll, Thunder, War drum, Roll in the places of Tape stop, Sweep, Phaser,
+ * Take-off, Twitter, Supernova; Call in Return's: the Atmosphere's own event, now) */
+enum { EN_FX_REPEAT, EN_FX_TIME, EN_FX_HALL, EN_FX_SHIMMER, EN_FX_LOWPASS, EN_FX_HIGHPASS, EN_FX_CHOIR, EN_FX_TOLL,
+       EN_FX_REVERB, EN_FX_THUNDER, EN_FX_FREEZE, EN_FX_WASH, EN_FX_OCTAVE, EN_FX_CALL, EN_FX_WARDRUM, EN_FX_ROLL,
        EN_NFX };
 extern const char *const EN_FX_NAME[EN_NFX];
 void en_fx(uint32_t mask);
-/* (BERLIN) the black keys' moves, held: every layer's filter opened together (Rise, +2 octaves), closed (Close, -4),
- * both sequences three scale steps up (Transpose) */
-enum { EN_MV_RISE = 1, EN_MV_CLOSE = 2, EN_MV_TRANSPOSE = 4 };
+/* the black keys' moves, held (DUNGEONQUEST, 2026-12-09, the user's: were BERLIN's Rise, Close and Transpose): Tutti,
+ * the organ's full stops (the pedal and the Drone up, the Sequences denser, a little brighter); Distant, the music
+ * from another hall (darker, further into the reverb, the direct sound down); Organum, both Sequences doubled a fifth
+ * above in the scale (parallel fifths) */
+enum { EN_MV_TUTTI = 1, EN_MV_DISTANT = 2, EN_MV_ORGANUM = 4 };
 void en_move(uint32_t mask);
 /* MIDI clock in (as FoMni): ticks drive the 1/16 grid (6 a step) while they keep coming */
 enum { EN_CLK_TICK, EN_CLK_START, EN_CLK_CONTINUE, EN_CLK_STOP };
@@ -180,23 +215,18 @@ void en_midi_out(uint32_t st, uint32_t d1, uint32_t d2);
 /* the voices: each layer's sounds (ALGORITHM on the layer's page) */
 #define EN_NCV 6                         /* (BERLIN) the Drone's voices: Organ, Strings, Horn, Saws, Glass, Choir (no FM
                                           * voices: the user's ear, 2026-10-30) */
-#define EN_NBV 10                        /* (BERLIN) the Lead's voices: Odyssey, Mini, Flute, Theremin, Synthi, then the
-                                          * three FM voices (the voices batch, item 5): FM Lead, FM Reed, FM Brass, then Choir
-                                          * (2026-10-31: the Drone's formant choir as a voice: Tone is its vowel), then
-                                          * Piano (sampled: Umeda's) */
-#define EN_BV_FM 5                       /* the first of them on its knob (the voices before them: what a shake picks
-                                          * from) */
-#define EN_NSV 17                       /* (BERLIN) the Sequence's voices: 2600, Moog, Synthi, Pulse, Glass, Pluck,
-                                         * then the ten FM voices (the voices batch, item 5): FM Keys, FM Bell, FM EP,
-                                         * FM Clav, FM Guitar, FMMarimba, FM Vibes, FM Metal, FM Bass, FM Sub, then the
-                                         * Piano (2026-10-31, Umeda: sampled, like the Lead's) */
-#define EN_NS2V 18                      /* Sequence 2's: the same five, Sub, Pluck, the ten FM voices (the voices batch:
-                                         * Pluck, then the FM voices, appended to both, so every saved value keeps its
-                                         * voice; the Sequence's 5 is Pluck, Sequence 2's 5 Sub and 6 Pluck) */
-#define EN_SV_FM 6                      /* the first FM voice on the Sequence's knob, Sequence 2's (the voices before */
-#define EN_S2V_FM 7                     /* them: what a shake picks from) */
-extern const char *const EN_SV_NAME[EN_NS2V];   /* all eighteen: 2600 .. Glass, Sub, Pluck, the FM voices, Piano (the engine's
-                                                 * own numbers) */
+/* (DUNGEONQUEST, the Lead's step 3) its second voice, P_DUO: none, organum (a fifth under), the octave under, unison,
+ * dialogue (the calls the Lead's voice, the answers and cadences P_LV2's) */
+enum { EN_DUO_NONE, EN_DUO_ORGANUM, EN_DUO_OCTAVE, EN_DUO_UNISON, EN_DUO_DIALOGUE, EN_NDUO };
+#define EN_NBV 12                        /* (DUNGEONQUEST, instruments T3b) the Lead's voices: Flute, Recorder,
+                                          * Shawm, Fiddle, Horn, Voice, Pipes (held); Lute, Harp, Virginal (plucked),
+                                          * Bells, Celesta (struck: the Lead's step 2); was BERLIN's Odyssey, Mini, Flute,
+                                          * Theremin, Synthi, the three FM voices, Choir, Piano */
+#define EN_NSV 6                        /* (DUNGEONQUEST, the Sequences' lot) the Sequence's voices: Harp, Lute,
+                                         * Virginal, Dulcimer, Bells, Celesta; was BERLIN's 2600, Moog, Synthi, Pulse,
+                                         * Glass, Pluck, the ten FM voices, the Piano */
+#define EN_NS2V 5                       /* Sequence 2's: Low Harp, Pizz, Low Bell, Sub, Organ Ped */
+extern const char *const EN_SV_NAME[EN_NSV], *const EN_S2V_NAME[EN_NS2V];
 extern volatile uint8_t en_seq_len[2];          /* each sequence's return point as it plays (the performer's moves) */
 extern volatile int8_t en_s2oct_shift;          /* Sequence 2's octave away from its knob's (home): -1, 0, 1 (Motion's,
                                                  * at the section changes; the UI shows the knob as home + it) */
@@ -216,12 +246,7 @@ void en_lead_forget(void);                      /* (PERFORM's top key) the Lead 
  * tests: a phrase begins where the count moves) */
 enum { LR_CALL, LR_ANSWER, LR_SEQ, LR_FRAG, LR_CADENCE };
 extern volatile uint8_t en_lead_role, en_lead_phr;
-#define FM_NREC_HOST 16                         /* (the voices batch, item 5) fm1_open's FM recipes (fm.c's FM_NREC) */
 #ifdef EN_HOST
-/* (host tests only) FM recipe rec (fm.c's order: fm1_open's) alone at MIDI note `note`, n samples, held for the
- * first half and let go for the second: 1 if every sample was finite; its loudest into peak, 1 into ok if its state is
- * finite and has no denormal after */
-int en_fm_probe(int rec, int note, uint32_t n, float *peak, int *ok);
 /* (host tests only) the phrase playing's motif slot (0: the theme), a count of its blocks so far (a block begins where
  * it moves), the intensity it was planned at (0..100) */
 extern volatile uint8_t en_lead_slot, en_lead_blk, en_lead_int;
@@ -229,6 +254,11 @@ extern volatile uint8_t en_lead_slot, en_lead_blk, en_lead_int;
  * is near its limit: never more than 1); the notes in the white keys' capture buffer now; the theme (slot 0): its
  * entries (degrees from the chord root's, LD_REST: a rest; lengths in sixteenths) into off and dur, its count */
 extern volatile uint8_t en_lead_dmax;
+extern volatile uint32_t en_seq_echoes, en_seq_thinned;   /* (DUNGEONQUEST, iteration 5, host: the harp's répons
+                                          * played, its notes left out under the Lead) */
+extern volatile uint32_t en_lead_ficta, en_lead_landini, en_lead_trills, en_lead_bared;   /* (DUNGEONQUEST, iteration
+                                                  * 4b: 7ths raised at a close, Landini's cadences, trills, chords bared
+                                                  * for a raised 7th) */
 extern volatile uint32_t en_shm_work;            /* (Shimmer) the shifter's samples worked so far (0 at rest) */
 extern volatile float en_shm_ret;                /* (Shimmer) its return's share, 1 (0: the dry's lift alone) */
 int en_state_ok(void);                           /* 1: the plate's and the shifter's state finite (no NaN, Inf) */
@@ -237,19 +267,14 @@ extern volatile uint8_t en_wn_part;              /* (Hail's calibration: 1 the d
                                                   * alone, 0 both) */
 extern volatile float en_pl_steal;               /* the loudest a sounding sequence voice was (its last output sample)
                                                   * when taken for a new note, since it was last set to 0 */
-int en_ks_ok(void);                              /* 1: Pluck's strings' float state finite, no denormals */
+int en_ks_ok(void);                              /* 1: the rings' float state (strings and struck) finite, no denormals */
 int en_dd_off(void);                             /* (host tests) Density's slow drift now, in its units */
-int en_pn_act(int l);                            /* (host tests) a sequence's Piano notes ringing and not stolen */
-int en_pl_on(void);                              /* the sequences' voices sounding now (of the six) */
-int en_fm_ok(void);                              /* (the voices batch, item 5) 1: every FM voice's state (the sequences',
-                                                  * the Lead's) finite, no denormals */
+int en_pl_on(void);                              /* the sequences' rings sounding now (of the eight) */
 extern volatile float en_ch_vowel;               /* (Choir) the vowel heard: 0 'oo', 1 'oh', 2 'ah', 3 'eh', 4 'ee' */
 extern volatile uint32_t en_ch_work;             /* (Choir) its samples rendered so far */
 int en_ch_ok(void);                              /* 1: Choir's float state finite, no denormals */
-float en_ch_gain(float hz);                      /* (Choir) its three formants' gain at hz, as last set */
 uint32_t en_rl_wrap(int head);                 /* (host tests) the 44.1 kHz samples a read head plays from its start until it wraps:
                                                   * the loop twice (2 x its samples) for the left, a little less for the right */
-float en_lc_gain(float hz);                     /* (host tests) the Choir lead's resonators' gain at hz, as last set */
 uint32_t en_rl_hash(void);                      /* (host tests) the rain loop decoded whole: an FNV-1a of its samples */
 int en_atm_ok(void);                             /* 1: the Atmosphere's float state finite, no denormals */
 int en_lead_cap(void);
@@ -308,6 +333,7 @@ extern volatile uint8_t en_drum_pos[EN_NDRUM];
 extern volatile uint32_t en_drum_pat[EN_NDRUM];/* bit i: a hit on step i (all 16 steps) */
 extern volatile float en_drum_glow[EN_NDRUM];
 extern volatile uint32_t en_bars;              /* sixteenths played since start (for tests) */
+extern volatile uint8_t en_beat_len;           /* a beat's sixteenths: 4, 6 in 6/8 (the screen's beat light) */
 extern volatile uint8_t en_pulse_rest;         /* the kick is out (a Break) */
 extern volatile uint8_t en_pad_note[EN_NPAD];  /* the note each voice plays (MIDI) */
 extern volatile float en_pad_amp[EN_NPAD];     /* and how loud */
@@ -329,7 +355,7 @@ extern volatile uint32_t en_scope_w;
 /* each layer's notes struck so far, the last one's strength */
 extern volatile uint32_t en_hits[5];
 extern volatile float en_hit_vel[5];
-extern volatile float en_layer_act[5];           /* (BERLIN) the Drone's, the Sequence's, the Lead's, Sequence 2's and the
+extern volatile float en_layer_act[6];           /* (BERLIN) the Drone's, the Sequence's, the Lead's, Sequence 2's and the
                                                   * Atmosphere's activity at its level, 0..1 (the meters) */
 extern volatile uint32_t en_seq_hits[2], en_seq_reps[2];   /* (BERLIN) each sequence's notes and repeats, so far */
 extern volatile float en_echo_pk;               /* the echo's output, its peak since the screen last took it */
@@ -367,9 +393,16 @@ void en_walk_chord(uint32_t pool, int root, int deg, int *r, int *q, int *x);
 void en_prog_rotate(void);                     /* Loop to Endless (by hand): the slot playing up to slot 1 */
 void en_prog_rewalk(void);                     /* the walk's character turned (by hand): its slots walked again, all but
                                                 * the one playing (yours and the gaps kept) */
-enum { EN_WALK_HOME, EN_WALK_WANDER, EN_WALK_FREE, EN_NWALK, EN_PLOOP = 4 };
+enum { EN_WALK_HOME, EN_WALK_WANDER, EN_WALK_FREE, EN_WALK_MODAL, EN_NWALK, EN_PLOOP = 4 };
+/* (DUNGEONQUEST, iteration 3) Modal, the walk's fourth character (the free value of Play's two bits): each mode's own
+ * moves (Aeolian i-VII-VI and i-iv, Phrygian i-bII, Mixolydian I-bVII-IV, harmonic minor's V, ...), no diminished or
+ * augmented chord, and the chords' colours growing with the arc: bare in Emerge (an open fifth, a triad), sus4 and
+ * add9 in Flow, the 7ths and 9ths in Solo and Bridge (the user likes the enriched chords: their evolution) */
+enum { EN_SH_OPEN7, EN_SH_NINTH, EN_SH_FIFTH, EN_SH_TRIAD, EN_SH_ADD9, EN_SH_SUS4, EN_NSH };   /* a walk slot's voicing
+                                        * (its type cell): the open 7th and the 9th NACHTFAHRT's; the rest Modal's */
 extern const char *const EN_WALK_NAME[EN_NWALK];
-#define EN_NNCHAR 10                     /* (BERLIN) the Atmosphere's: None, Wind, Surf, Space, Air, Tape, Drops (was Rain),
+#define EN_NNCHAR 11                     /* (BERLIN) the Atmosphere's: None, Wind, Surf, Space, Air, Tape, Drops (was Rain),
+                                          * Fire (DUNGEONQUEST, iteration 5, 2026-12-07: appended, the saves keep theirs),
                                           * Hail (2026-10-30: appended, so every saved one keeps its character), Rain
                                           * (2026-10-31: the author's recording of rain, a loop of SEA5 in rainloop.c; the
                                           * heavy synthesised "Rain" of 0.9.6 to 0.9.8 had this place, taken away), Water
@@ -381,7 +414,7 @@ void en_chord_iv(int kind, int type, int *iv); /* a slot's voicing: four interva
 const char *en_chord_label(int root, int kind, int type, char *buf);   /* "Fm7", "Bbsus4", "Eb6" ("-": empty) */
 
 /* the pieces: recipes for every parameter (Tune and MIDI out included, but they are the player's) */
-#define EN_NPIECES 10
+#define EN_NPIECES 9                       /* (DUNGEONQUEST, 2026-12-10: nine adventures, Ride gone) */
 /* (2026-10-30: Sakura Rain, the ninth piece, the user's: one more save slot of the two the project's sector holds;
  * 2026-10-31: Umeda, the tenth, the last slot the sector holds) */
 const char *en_piece_name(int i);

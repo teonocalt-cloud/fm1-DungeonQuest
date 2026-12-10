@@ -64,7 +64,11 @@ __attribute__((used, visibility("default"))) void web_said_clear(void) { said_n 
 __attribute__((used, visibility("default"))) uint8_t *web_sysex_buf(void) { return sx_in; }
 __attribute__((used, visibility("default"))) void web_sysex(uint32_t n) { ann_frame(sx_in, n > sizeof sx_in ? sizeof sx_in : n, now_ms); }
 
-__attribute__((used, visibility("default"))) void web_boot(void) { boot(); }
+__attribute__((used, visibility("default"))) void web_boot(void)   /* (DUNGEONQUEST: as the device boots) */
+{
+    boot_real = 1;
+    boot();
+}
 __attribute__((used, visibility("default"))) void web_buttons(uint32_t m) { held_btn = m; }
 __attribute__((used, visibility("default"))) void web_keys(uint32_t m) { held_keys = m; }
 __attribute__((used, visibility("default"))) void web_enc(int role, int32_t n)
