@@ -157,14 +157,14 @@ static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, 
     {"How often it plays a phrase", "Two octaves down to one up", "How long it slides, note to note", "How deep the late vibrato"},
     {"How likely each note plays", "Its octave (Motion moves it a while)", "Steps: a step short, it drifts", "Its level"},
     {"How much goes into the echo", "The echo's time: 1/8 to a bar", "How long the repeats go on", "How much goes into the plate"},
-    {"Fine tuning, in cents", "Notes and clock out over MIDI", "The keys' and buttons' lights", "A turn saves all eight pieces"},
+    {"Fine tuning, in cents", "Notes and clock out over MIDI", "The keys' and buttons' lights", "A turn saves all nine adventures"},
     {"The Drone's level", "The Sequence's level", "The Lead's level", "Sequence 2's level"},
     {"Darker, or brighter and wider", "How long it fades at a change", "How much goes into the plate", "How much goes into the echo"},
     {"The filter: dark to bright", "How long each note rings", "How much goes into the plate", "How much goes into the echo"},
     {"Dark and soft, or bright", "How slowly a note swells in", "How much goes into the plate", "How much goes into the echo"},
     {"The filter: dark to bright", "How long each note rings", "How much goes into the plate", "How much goes into the echo"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
-    {"Each note again, as loud: 100", "When: a dotted eighth, classic", "A second repeat, into rests", "When the second comes"},
+    {"Each note again, as loud: 100", "When: an eighth to a bar", "A second repeat, into rests", "When the second comes"},
     {"How far its tone wanders: gently", "How long one move takes", "How often a new move starts", "Bars its tone takes to open"},
     {"The slot you're writing", "Its kind (Empty: a gap)", "Triad, 6, 7, Maj7, 9, 11, Add9", "Endless, or the slots in a loop"},
     {"The lane you're writing", "How much quieter off the root", "How likely the lane's steps play", "Auto patterns, or your own"},
@@ -799,7 +799,7 @@ static void set_piece(int i)                    /* the piece playing kept as it 
     oct_home_take();
     en_seed(plat_ms());
     en_regrow();
-    say_as("PIECE", piece_name(proj.piece), 0);
+    say_as("ADVENTURE", piece_name(proj.piece), 0);
     sp_piece();                                  /* a screen reader: the piece with its key and tempo */
     mark_dirty();
 }
@@ -1464,7 +1464,7 @@ static void input(void)
         } else if (i == B_GLO && !(ui.btn_used & m) && plat_ms() - ui.down_t[B_GLO] >= NUDGE_HOLD) {
             do_save();                           /* GLO held and let go: saved (held on: the reset, below, unsaved) */
             if (!ui.dirty)
-                card_show("SAVED", "all eight pieces", K_ACC, 0);
+                card_show("SAVED", "all nine adventures", K_ACC, 0);
         } else if (i == B_SEL && !(ui.btn_used & m) && plat_ms() - ui.down_t[B_SEL] >= NUDGE_HOLD) {
             lock_toggle();                       /* (SEL held: Lock; a tap, PERFORM) */
         } else if (!(ui.btn_used & m) && i != B_PLAY) {
@@ -3021,7 +3021,7 @@ static void sp_page(int all)
     }
     if (!all)
         return;
-    sp_cat(". Piece ");
+    sp_cat(". Adventure ");
     sp_cat(piece_name(proj.piece));
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);
@@ -3120,11 +3120,11 @@ static void sp_garden(void)
 }
 
 
-static void sp_piece_text(void)                /* "PIECE Timewind, D Minor, tempo 96" */
+static void sp_piece_text(void)                /* "ADVENTURE Crypts, D Dorian, tempo 60" */
 {
     sp_n = 0;
     sp_buf[0] = 0;
-    sp_cat("PIECE ");
+    sp_cat("ADVENTURE ");
     sp_cat(piece_name(proj.piece));
     sp_cat(", ");
     sp_cat(EN_NOTE_NAME[proj.par[P_ROOT]]);
