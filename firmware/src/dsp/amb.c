@@ -1931,6 +1931,105 @@ static void seq_tick(void)                       /* a sixteenth: the sequences' 
  * Emerge, a breath between pairs (Phrases: how often). Voices (DUNGEONQUEST T3b): render_lead's seven held
  * instruments. MIDI channel 3. (DUNGEONQUEST, the Lead's step 3) a second voice, ld2, its shadow (P_DUO: organum,
  * doubled, dialogue): the same voice, as a type */
+/* (DUNGEONQUEST, 2026-12-10) the singers: GR!MM's choirs (formant.c, choir_block: GPL-3.0; its tables VocalSet's,
+ * CC BY 4.0, choir_tab.h), written again in floating point for the Drone's Monks and TapeChoir and the Lead's Voice.
+ * Each singer is a single cycle of a recorded singer (three men, three women, the nearer of the two notes each was
+ * measured on), as large as its pitch allows (64 .. 8 harmonics: band-limited), morphed between two vowels of the
+ * Choir's path ('oo' 'oh' 'ah' 'eh' 'ee'); its pitch a little apart from the others' (the detune), wandering (a new aim
+ * now and then, glided to), swaying slowly (a sixteenth of its vibrato's rate) and with a vibrato of its own. Set once
+ * a chunk (sg_set: the tables, the steps), read each sample (sg_read) in integers, as GR!MM does: a 32-bit phase, the
+ * cycle's index its top bits, 8 bits of fraction (a float read cost the Drone a quarter more of the engine's time) */
+#include "choir_tab.h"
+#define SG_N 4                                   /* (the most singers a note: the Voice's) */
+typedef struct {
+    uint32_t ph[SG_N];                           /* each singer's phase (a turn: 2^32) */
+    float dr[SG_N], aim[SG_N], vp[SG_N], cp[SG_N];   /* its wander now and its aim (cents), its vibrato's phase, its
+                                                  * sway's */
+    uint32_t rng;                                /* (their own dice: the music's left alone) */
+} sg_t;
+typedef struct {
+    const int8_t *t0, *t1;                       /* its cycle on the two vowels */
+    uint32_t inc, sh, sf, mk;                    /* its step; the index's shift, the fraction's, the index's mask */
+    int32_t mf;                                  /* the morph, 0 .. 255 (0: t0 alone) */
+} sgr_t;
+enum { SG_GREG, SG_CATH, SG_NUNS, SG_NT };
+static const struct {
+    uint8_t n, women, oct;                       /* singers; which are women (bit k), which an octave up */
+    int8_t det[SG_N];                            /* each one's detune (cents) */
+    float vib, drift;                            /* their vibrato, their wander (cents) */
+} SGK[SG_NT] = {
+    {3, 0x0, 0x0, {-7, -1, 6, 0}, 4.0f, 6.0f},   /* the Monks: GREGORIAN's men, three, little vibrato */
+    {3, 0x2, 0x2, {-6, 3, 7, 0}, 9.0f, 5.0f},    /* the TapeChoir: CATHEDRAL's, two men, a woman an octave over them */
+    {4, 0xF, 0x0, {-8, -3, 3, 8}, 3.0f, 4.0f},   /* the Voice: NUNS', four women (the Lead's own vibrato over theirs) */
+};
+static const float SG_VR[SG_N] = {5.3f, 5.7f, 5.0f, 5.9f};   /* (their vibratos' rates, Hz: GR!MM's) */
+static const uint8_t SG_VW[5] = {4, 3, 0, 1, 2};   /* ('oo' 'oh' 'ah' 'eh' 'ee' in GR!MM's A E I O U) */
+static const uint16_t SG_OFF[4] = {0, 256, 384, 448};   /* (a cycle's four sizes in CHOIR_T: 256, 128, 64, 32) */
+static void sg_reset(sg_t *s, uint32_t seed)     /* (from rest: the singers out of step, their wanders at 0) */
+{
+    int k;
+    s->rng = seed | 1u;
+    for (k = 0; k < SG_N; k++) {
+        s->rng ^= s->rng << 13, s->rng ^= s->rng >> 17, s->rng ^= s->rng << 5;
+        s->ph[k] = s->rng;
+        s->vp[k] = (float)(s->rng & 255u) * (1.0f / 256.0f);
+        s->cp[k] = (float)(s->rng >> 24 & 255u) * (1.0f / 256.0f);
+        s->dr[k] = s->aim[k] = 0.0f;
+    }
+}
+/* n samples on: a note (dt: its step) of choir ty, vowel vw (0 'oo' .. 4 'ee'), wow (the TapeChoir's tape, a ratio) */
+static void sg_set(sg_t *s, sgr_t *q, int ty, float dt, float vw, float wow, uint32_t n)
+{
+    const float f0 = dt * EN_SR, glide = fm_minf((float)n * (1.0f / 8000.0f), 1.0f);
+    const int v = vw >= 4.0f ? 4 : vw > 0.0f ? (int)vw : 0, ns = SGK[ty].n;
+    const float mf = v >= 4 ? 0.0f : fm_clampf(vw - (float)v, 0.0f, 1.0f);
+    int k;
+    for (k = 0; k < ns; k++) {
+        const uint32_t w = SGK[ty].women >> k & 1u;
+        const float f = SGK[ty].oct >> k & 1u ? 2.0f * f0 : f0;
+        const int8_t *c = CHOIR_T[w][k % CHOIR_NS][f >= (w ? 370.0f : 185.0f)][0];   /* (the note it was sung
+                                                  * nearest: men C3 or C4, women C4 or C5, the edge F#) */
+        int lv = 0;
+        float ct;
+        s->rng ^= s->rng << 13, s->rng ^= s->rng >> 17, s->rng ^= s->rng << 5;
+        if ((s->rng >> 18) < n)                  /* (a new aim, about every 0.4 s) */
+            s->aim[k] = SGK[ty].drift * ((float)(s->rng & 1023u) * (1.0f / 512.0f) - 1.0f);
+        s->dr[k] += (s->aim[k] - s->dr[k]) * glide;
+        s->vp[k] += (float)n * SG_VR[k] * (1.0f / EN_SR);
+        s->cp[k] += (float)n * SG_VR[k] * (1.0f / (16.0f * EN_SR));
+        s->vp[k] -= (float)(int)s->vp[k], s->cp[k] -= (float)(int)s->cp[k];
+        ct = (float)SGK[ty].det[k] + s->dr[k] + 4.0f * sine(s->cp[k]) + SGK[ty].vib * sine(s->vp[k]);
+        while (lv < 3 && f * (float)(64 >> lv) > 19000.0f)   /* (its harmonics under ~19 kHz) */
+            lv++;
+        {                                        /* (between two vowels, the singers go over one by one, each in
+                                                  * its own stretch of the way: a choir's blend, only one singer of a
+                                                  * note morphing at a time, the others on a vowel: a third of the
+                                                  * reading; the whole choir's mix as the morph's) */
+            const float m = fm_clampf((mf - ((float)k + 0.5f) / (float)ns) * (float)ns + 0.5f, 0.0f, 1.0f);
+            const int8_t *t = c + SG_OFF[lv];
+            q[k].t0 = t + SG_VW[m >= 1.0f ? v + 1 : v] * CHOIR_LEN;
+            q[k].t1 = m > 0.0f && m < 1.0f ? t + SG_VW[v + 1] * CHOIR_LEN : q[k].t0;
+            q[k].mf = q[k].t1 != q[k].t0 ? (int32_t)(m * 256.0f) : 0;
+        }
+        q[k].sh = 24u + (uint32_t)lv, q[k].sf = 16u + (uint32_t)lv, q[k].mk = (256u >> lv) - 1u;
+        q[k].inc = (uint32_t)(fm_minf(f * (1.0f / EN_SR) * (1.0f + 0.000578f * ct + wow), 0.49f) * 4294967296.0f);   /*
+                                                  * (2^(c / 1200) ~ 1 + c x 0.000578) */
+    }
+}
+static inline int32_t sg_read(const sgr_t *q, uint32_t *ph)   /* a singer's sample, x 256 (-32768 .. 32512), its
+                                                  * phase on */
+{
+    const uint32_t p = *ph, j = p >> q->sh, j1 = (j + 1u) & q->mk;
+    const int32_t fr = (int32_t)(p >> q->sf & 255u), a0 = q->t0[j];
+    int32_t a = (a0 << 8) + (q->t0[j1] - a0) * fr;
+    if (q->mf) {                                 /* (between two vowels: the other's too, morphed) */
+        const int32_t e0 = q->t1[j], e = (e0 << 8) + (q->t1[j1] - e0) * fr;
+        a += ((e - a) * q->mf) >> 8;
+    }
+    *ph = p + q->inc;
+    return a;
+}
+
 typedef struct {
     uint8_t on, note, hush;                      /* sounding (its gate); the note it glides to; (the dialogue's other
                                                   * voice playing: its gate kept, its sound silent) */
@@ -1938,7 +2037,9 @@ typedef struct {
     float f1[2], f2[2], f3[2], nb[2], dph, chiff;   /* (T3b: the formants', the breath's states; the Pipes' drone; the
                                                   * tongue's or the bow's attack) */
     uint32_t nr;                                 /* (the breath's own noise: the music's dice left alone) */
-    float lc[7], det;                            /* (the Voice's resonators' states; the shadow's detune, semitones) */
+    float det;                                   /* (the shadow's detune, semitones) */
+    sg_t sg;                                     /* (the Voice's singers; DUNGEONQUEST, was its resonators' states) */
+    sgr_t sq[SG_N];
 } ld_t;
 static ld_t lead, ld2;
 static uint8_t ld_who;                           /* (the dialogue: 0 the first voice's phrase, 1 the second's) */
@@ -4472,7 +4573,6 @@ static void quiet(void)
     notes_off();
 }
 
-static void ch_gt_init(void);
 static void drums_reset(void);
 static void col_init(void);
 static void fx_reset(void);                      /* (below, with the effects) */
@@ -4486,8 +4586,6 @@ void en_init(void)
                   0.06f * sint[5 * i % SN] + 0.12f * sint[6 * i % SN] + 0.12f * sint[8 * i % SN];   /* (DUNGEONQUEST T3:
                                                   * a church's principal chorus, 8' 4' 2 2/3' 2' and a mixture, 1 1/3'
                                                   * 1'; was four Hammond drawbars, 1, 1/2, 1/3, 1/4) */
-    ch_gt_init();                                /* (the Choir's level steps here, not on the audio thread's first
-                                                  * Choir chunk: ~230 trig calls in one block) */
     rng = 0x9E3779B9u;                           /* (BERLIN) the dice from the top: a reset plays the same again */
     drums_reset();                               /* (DUNGEONQUEST) no drum ringing on */
     fx_reset();                                  /* (DUNGEONQUEST) nor an effect (the Toll's bell, Thunder, the Choir) */
@@ -6148,182 +6246,83 @@ static float ens_tap(float d)                    /* d samples back, between two 
     return (a + (b - a) * f) * (1.0f / 8192.0f);
 }
 
-/* (the voices batch, item 3) Choir, the Drone's formant choir. Each note is two saws a little apart (a section's
- * voices), their pitches drifting slowly apart and back (a few cents, each note at its own rate, set once a chunk),
- * panned into the bus as the other voices are. Then, on each side, the one filter every note shares: a one-pole tilt
- * (a voice's source falls about 12 dB an octave, a saw's 6), three formant resonators in cascade, Colour's low-pass
- * (as the other voices have it), and then the Strings' ensemble. The filters are linear and every note's are the
- * same, so filtering the sum is the same as filtering each note; the cost doesn't grow with the notes (two banks in a
- * crossfade cost what one does, but for the saws).
- * - Resonators (Klatt 1980): y = a x + b y1 + c y2, r = exp(-pi B / fs), b = 2 r cos(2 pi F / fs), c = -r^2,
- *   a = 1 - b - c (unity at DC: the fundamentals under F1 pass, the formants stand over them, nothing over F3).
- *   Coefficients once a chunk.
- * - The vowel: on a path from dark to bright, 'oo' 'oh' 'ah' 'eh' 'ee' (F1..F3: Felucca's table, after Hillenbrand et
- *   al. 1995, men's means; bandwidths a little wider than one speaker's, for a section), between two of them by
- *   straight lines. Two vowels
- *   per octave of the Drone's brightness: Colour (its middle 'ah', -25 'oo', +25 'ee') and the filter motion (the
- *   Move page, Intro, Bridge, Rise and Close) move it, eased over about 0.1 s.
- * - Resonance narrows the formants (bandwidth x1.41 .. x0.71, eased as the vowel is) as well as raising the low-pass's
- *   peak, as for the others.
- * - Its level held to Strings' whatever the vowel, Resonance and Colour (review round 1: narrow formants and a dark
- *   Colour left it up to 7 dB louder): once a chunk, the power the formants and the tilt add to a saw's (its power
- *   falling as 1/f^2, summed over 1/6-octave steps from 80 Hz to 6.4 kHz), both under Colour's low-pass (exact, the
- *   TPT's own magnitude), from the coefficients as set; the gain the square root of the ratio, ramped over the chunk.
- * After Felucca's VOICE (eng_formant.c, Leo Kuroshita, Hügelton Instruments, GPL-3.0), written again in floating
- * point; its vowel table (F1..F3) is Felucca's VOWEL_F as it stands, itself Hillenbrand's means */
+/* (the voices batch, item 3; DUNGEONQUEST, 2026-12-10) the Drone's two choirs, the Monks (CV_CHOIR) and the
+ * TapeChoir (CV_TAPE): each note GR!MM's singers (sg_set, above the Lead), the Monks three men (GREGORIAN's, little
+ * vibrato), the TapeChoir two men and a woman an octave over them (CATHEDRAL's), all through one wow and flutter, a
+ * tape's; a note's singers summed (in integers) and panned as the note is. The vowel on a path from
+ * dark to bright, 'oo' 'oh' 'ah' 'eh' 'ee': Colour (the TapeChoir's middle 'ah', the Monks 1.3 vowels darker) and the
+ * filter motion move it, two vowels an octave of the Drone's brightness, eased over about 0.1 s. Then, on each side,
+ * Colour's low-pass, as the other voices have it. (Was Felucca's VOICE: two saws a note through Klatt's resonators; the
+ * singers, real voices measured, sound like a choir where the saws sounded like a synthesizer's.) */
 #define CV_CHOIR 5
-#define CH_TILT 0.0950f                          /* (the tilt's one-pole: 1 - exp(-2 pi 700 / fs), its corner 700 Hz) */
-#define CH_GAIN 0.57f                            /* (its level: about Strings' at the same Colour and Resonance) */
-#define CH_NG 39                                 /* (the level's estimate: 80 Hz x 2^(i/6), i < 39) */
-static float ch_gt[CH_NG][6];                    /* (each step: cos w, sin w, cos 2w, sin 2w, tan(w / 2), its weight) */
-static float ch_tw[CH_NG];                       /* (the weight with the tilt's power) */
-static uint8_t ch_gt_ok;
-static float ch_g, ch_bw;                        /* the gain now (ramped to its next), Resonance's factor (eased) */
-static const float CH_F[5][3] = {                /* 'oo' who'd, 'oh' hoed, 'ah' hod, 'eh' head, 'ee' heed (Hz): Felucca's
-                                                  * VOWEL_F (after Hillenbrand et al. 1995), reordered dark to bright */
-    {378.0f, 997.0f, 2343.0f}, {497.0f, 910.0f, 2459.0f}, {768.0f, 1333.0f, 2522.0f}, {580.0f, 1799.0f, 2605.0f},
-    {342.0f, 2322.0f, 3000.0f}};
-static const float CH_B[5][3] = {                /* their bandwidths (Hz) */
-    {90.0f, 110.0f, 180.0f}, {100.0f, 110.0f, 180.0f}, {120.0f, 130.0f, 200.0f}, {100.0f, 140.0f, 200.0f},
-    {80.0f, 160.0f, 220.0f}};
-static float ch_p, ch_s[2][9];                   /* the vowel heard (0 'oo' .. 4 'ee'); each side's tilt, the three
-                                                  * resonators' y1 y2, the low-pass */
+#define SG_DG (0.0101f / 256.0f)                 /* (their level: a sample of a singer is -128 .. 127, x 256; matched to the
+                                                  * formant choir's by RMS, the Drone alone, Vespers and Tombs) */
+static float ch_p, ch_s[2][2];                   /* the vowel heard (0 'oo' .. 4 'ee'); each side's low-pass */
+static sg_t dsg[2][NDR];                         /* each bank's notes' singers */
+static sgr_t dsq[NDR][SG_N];                     /* (a chunk's reading of a bank's: static, the stack spared) */
 #ifdef EN_HOST
 volatile float en_ch_vowel;
 volatile uint32_t en_ch_work;
-static float ch_rc[3][3];                        /* (the resonators' coefficients as last set) */
-float en_ch_gain(float hz)                       /* (host tests) the three resonators' gain at hz, as last set */
-{
-    const float w = FM_TWO_PI * hz * (1.0f / EN_SR), cw = fm_cosf(w), sw = fm_sinf(w), c2 = fm_cosf(2.0f * w),
-                s2 = fm_sinf(2.0f * w);
-    float g = 1.0f;
-    int f;
-    for (f = 0; f < 3; f++) {
-        const float re = 1.0f - ch_rc[f][1] * cw - ch_rc[f][2] * c2, im = ch_rc[f][1] * sw + ch_rc[f][2] * s2;
-        g *= ch_rc[f][0] * fm_rsqrtf(re * re + im * im + 1e-30f);
-    }
-    return g;
-}
 int en_ch_ok(void)                               /* (host tests) Choir's float state: finite, no denormals */
 {
-    int i, k, ok = ks_fine(ch_p) & ks_fine(ch_g) & ks_fine(ch_bw);
+    int i, k, b, ok = ks_fine(ch_p);
     for (i = 0; i < 2; i++)
-        for (k = 0; k < 9; k++)
+        for (k = 0; k < 2; k++)
             ok &= ks_fine(ch_s[i][k]);
+    for (b = 0; b < 2; b++)
+        for (i = 0; i < NDR; i++)
+            for (k = 0; k < SG_N; k++)
+                ok &= ks_fine(dsg[b][i].dr[k]) & ks_fine(dsg[b][i].vp[k]);
     return ok;
 }
 #endif
-static void ch_gt_init(void)                     /* (once) the level estimate's steps */
-{
-    int i;
-    for (i = 0; i < CH_NG; i++) {
-        const float f = 80.0f * fm_exp2f((float)i * (1.0f / 6.0f)), w = FM_TWO_PI * f * (1.0f / EN_SR),
-                    q = 1.0f - CH_TILT;
-        ch_gt[i][0] = fm_cosf(w), ch_gt[i][1] = fm_sinf(w), ch_gt[i][2] = fm_cosf(2.0f * w);
-        ch_gt[i][3] = fm_sinf(2.0f * w), ch_gt[i][4] = fm_tanf(0.5f * w);
-        ch_gt[i][5] = 1.0f / f;                  /* (a saw's power a hertz, 1/f^2, times the step's width, ~f) */
-        ch_tw[i] = ch_gt[i][5] * CH_TILT * CH_TILT / (1.0f - 2.0f * q * ch_gt[i][0] + q * q);
-    }
-    ch_gt_ok = 1;
-}
-/* the gain that holds the Choir at a saw's level under the same low-pass (c: its coefficients), rc its resonators */
-static float ch_level(const float rc[3][3], const float *c)
-{
-    const float lg = c[1] / c[0], ilg = 1.0f / lg, k2 = c[3] * c[3];   /* (the low-pass's g = tan(pi fc / fs), k) */
-    float ps = 0.0f, pc = 0.0f;
-    int i, f;
-    for (i = 0; i < CH_NG; i++) {
-        const float *t = ch_gt[i], x = t[4] * ilg, x2 = x * x, dl = (1.0f - x2) * (1.0f - x2) + k2 * x2;
-        float num = 1.0f, den = 1.0f;
-        for (f = 0; f < 3; f++) {
-            const float re = 1.0f - rc[f][1] * t[0] - rc[f][2] * t[2], im = rc[f][1] * t[1] + rc[f][2] * t[3];
-            num *= rc[f][0] * rc[f][0];
-            den *= re * re + im * im;
-        }
-        ps += t[5] / dl;
-        pc += ch_tw[i] * num / (den * dl + 1e-30f);
-    }
-    return CH_GAIN * fm_sqrtf(ps / (pc + 1e-30f));
-}
-/* (DUNGEONQUEST T3) two choirs: the Monks (CV_CHOIR), men's voices on 'oo' .. 'oh' (the vowel 1.3 darker), and the
- * TapeChoir (CV_TAPE), the 90s keyboards' tape choir on 'ah': every voice's pitch through one wow (~0.55 Hz, 7 cents)
- * and flutter (~7 Hz), a tape's */
 static float tp_ph, tp_fl;
 static void choir(uint32_t n, float g, const float *c, int cv)   /* both banks into drl/drr (cleared), then the
-                                                  * shared filter */
+                                                  * low-pass */
 {
     const float want = fm_clampf((cv == CV_TAPE ? 2.0f : 0.7f) + 2.0f * (2.0f * rel(P_CCOL) + fo[FO_DRONE]), 0.0f,
                                  4.0f),
-                bws = 1.0f, ease = fm_minf((float)n * (1.0f / 4410.0f), 1.0f);
-    float rc[3][3], gt, dg, wow = 0.0f;
+                ease = fm_minf((float)n * (1.0f / 4410.0f), 1.0f);
+    const int ty = cv == CV_TAPE ? SG_CATH : SG_GREG, ns = SGK[ty].n;
+    float wow = 0.0f;
     uint32_t j;
-    int b, i, f;
-    if (!ch_gt_ok)
-        ch_gt_init();
-    if (!ch_live) {
+    int b, i, k;
+    if (!ch_live) {                              /* (from rest: the vowel where it should be, the singers afresh) */
         memset(ch_s, 0, sizeof ch_s);
         ch_p = want;
-        ch_bw = bws;
-    } else {
+        for (b = 0; b < 2; b++)
+            for (i = 0; i < NDR; i++)
+                sg_reset(&dsg[b][i], 0x9E3779B9u * (uint32_t)(1 + b * NDR + i));
+        ch_live = 1;
+    } else
         ch_p += (want - ch_p) * ease;
-        ch_bw += (bws - ch_bw) * ease;
-    }
-    {
-        const int v0 = ch_p >= 3.0f ? 3 : (int)ch_p;
-        const float fr = ch_p - (float)v0;
-        for (f = 0; f < 3; f++) {
-            const float hz = CH_F[v0][f] + fr * (CH_F[v0 + 1][f] - CH_F[v0][f]),
-                        bw = (CH_B[v0][f] + fr * (CH_B[v0 + 1][f] - CH_B[v0][f])) * ch_bw,
-                        r = fm_expf(-FM_PI * bw * (1.0f / EN_SR));
-            rc[f][1] = 2.0f * r * fm_cosf(FM_TWO_PI * hz * (1.0f / EN_SR));
-            rc[f][2] = -r * r;
-            rc[f][0] = 1.0f - rc[f][1] - rc[f][2];
-#ifdef EN_HOST
-            ch_rc[f][0] = rc[f][0], ch_rc[f][1] = rc[f][1], ch_rc[f][2] = rc[f][2];
-#endif
-        }
-    }
-    gt = ch_level(rc, c);
     if (cv == CV_TAPE) {                         /* (the tape: one wow, one flutter, for the chunk) */
         wow = 0.004f * sine(tp_ph) + 0.0012f * sine(tp_fl);
         tp_ph += (float)n * (0.55f / EN_SR), tp_fl += (float)n * (7.1f / EN_SR);
         tp_ph -= (float)(int)tp_ph, tp_fl -= (float)(int)tp_fl;
     }
-    if (!ch_live) {
-        ch_g = gt;
-        ch_live = 1;
-    }
-    dg = (gt - ch_g) / (float)n;
     for (b = 0; b < 2; b++) {
-        float lvl = dr_lvl[b], d1[NDR], d2[NDR], gl[NDR], gr[NDR];
+        float lvl = dr_lvl[b], gl[NDR], gr[NDR];
         const float to = dr_on[b] ? 1.0f : 0.0f;
         if (!dr_on[b] && lvl <= 0.0f)
             continue;
-        for (i = 0; i < NDR; i++) {              /* (once a chunk: the two saws' rates, drifting; the pans, the pedal's
-                                                  * level in them) */
-            drv_t *v = &drv[b][i];
-            const float w = 0.0025f * sine(v->vp), pg = i == EN_NPAD ? dr_pedal_t() : 1.0f;
-            d1[i] = v->dt * (1.0f + w + wow);
-            d2[i] = v->dt * (1.0045f - w + wow);
-            v->vp += (float)n * ((0.11f + 0.037f * (float)i) * (1.0f / EN_SR));
-            if (v->vp >= 1.0f)
-                v->vp -= 1.0f;
-            gl[i] = v->gl * pg;
-            gr[i] = v->gr * pg;
+        for (i = 0; i < NDR; i++) {              /* (once a chunk: the singers' steps, the pans, the pedal's level) */
+            const float pg = i == EN_NPAD ? dr_pedal_t() : 1.0f;
+            sg_set(&dsg[b][i], dsq[i], ty, drv[b][i].dt, ch_p, wow, n);
+            gl[i] = drv[b][i].gl * pg, gr[i] = drv[b][i].gr * pg;
         }
         for (j = 0; j < n; j++) {
             float a, l = 0.0f, r = 0.0f;
             lvl = to > lvl ? fm_minf(lvl + dr_up, 1.0f) : fm_maxf(lvl - dr_down, 0.0f);
             a = lvl * lvl * g;
             for (i = 0; i < NDR; i++) {
-                drv_t *v = &drv[b][i];
-                const float x = blep_saw(v->ph, d1[i]) + blep_saw(v->ph2, d2[i]);
-                v->ph += d1[i];
-                if (v->ph >= 1.0f)
-                    v->ph -= 1.0f;
-                v->ph2 += d2[i];
-                if (v->ph2 >= 1.0f)
-                    v->ph2 -= 1.0f;
+                uint32_t *ph = dsg[b][i].ph;
+                const sgr_t *q = dsq[i];
+                int32_t acc = sg_read(&q[0], &ph[0]) + sg_read(&q[1], &ph[1]);
+                float x;
+                for (k = 2; k < ns; k++)
+                    acc += sg_read(&q[k], &ph[k]);
+                x = (float)acc;
                 l += x * gl[i];
                 r += x * gr[i];
             }
@@ -6332,24 +6331,14 @@ static void choir(uint32_t n, float g, const float *c, int cv)   /* both banks i
         }
         dr_lvl[b] = lvl;
     }
-    for (b = 0; b < 2; b++) {                    /* each side: the tilt, F1 -> F2 -> F3, the low-pass */
-        float *s = ch_s[b], *d = b ? drr : drl, gj = ch_g;
+    for (b = 0; b < 2; b++) {                    /* each side: Colour's low-pass */
+        float *sd = ch_s[b], *d = b ? drr : drl;
         for (j = 0; j < n; j++) {
-            float y, x, bp;
-            gj += dg;
-            s[0] += CH_TILT * (d[j] - s[0]);
-            y = rc[0][0] * s[0] + rc[0][1] * s[1] + rc[0][2] * s[2];
-            s[2] = s[1], s[1] = y;
-            x = rc[1][0] * y + rc[1][1] * s[3] + rc[1][2] * s[4];
-            s[4] = s[3], s[3] = x;
-            y = rc[2][0] * x + rc[2][1] * s[5] + rc[2][2] * s[6];
-            s[6] = s[5], s[5] = y;
-            d[j] = gj * svf_lp(c, s + 7, y, &bp);
+            float bp;
+            d[j] = SG_DG * svf_lp(c, sd, d[j], &bp);
         }
-        for (i = 0; i < 9; i++)                  /* (at level 0 the states die away: never into denormals) */
-            s[i] = fm_flush(s[i]);
+        sd[0] = fm_flush(sd[0]), sd[1] = fm_flush(sd[1]);   /* (at level 0 the states die away: never into denormals) */
     }
-    ch_g = gt;
 #ifdef EN_HOST
     en_ch_vowel = ch_p;
     en_ch_work += n;
@@ -6358,7 +6347,7 @@ static void choir(uint32_t n, float g, const float *c, int cv)   /* both banks i
 
 /* (DUNGEONQUEST T3) each voice's level (matched by ear's measure, RMS on the Drone alone, to the voices it replaced in
  * the adventures) and its drift (each player's pitch, slowly: 0 the Organ's pipes) */
-static const float DR_VG[EN_NCV] = {1.0f, 1.22f, 2.24f, 1.6f, 1.0f, 1.0f},
+static const float DR_VG[EN_NCV] = {1.0f, 1.22f, 2.24f, 1.6f, 1.07f, 1.0f},
                    DR_DRIFT[EN_NCV] = {0.0f, 0.0022f, 0.0015f, 0.0008f, 0.0025f, 0.0025f};
 static float hm_ph, hm_ph2;
 static void render_drone(uint32_t n)
@@ -6523,68 +6512,26 @@ static void render_drone(uint32_t n)
     }
 }
 
-/* (2026-10-31) the Lead as a choir (the user: "since we already have choir in the drone, would the sound work also as a
- * lead?"): its two saws a little apart (as Mini's) through the Drone's vowel filter: the tilt, then the three resonators
- * (CH_F, CH_B: Felucca's table, after Hillenbrand), written for one voice and so one chain; Tone the vowel (its two
- * octaves either way: 'oo' at the bottom, 'ah' at 50, 'ee' at the top), eased as the Drone's is; its glide and vibrato
- * the Lead's own, and no Tone filter after (the formants are its colour, as the Flute's and Theremin's sines are) */
-#define LC_G 0.81f                               /* its level, matched to Odyssey (by RMS, the Lead alone) */
-static float lc_p, lc_g, lc_rc[3][3];
-/* (each vowel's level, evened to 'ah': measured on the Lead alone on one note, in dB re 'ah': oo -0.4, 1 +2.6, ah 0, 3 +4.1,
- * ee -1.8, as gains: the resonators' peaks are not equally tall, 'ee' was 6 dB over the quietest) */
-static const float LC_VG[5] = {0.955f, 1.349f, 1.0f, 1.603f, 0.813f};
-static uint8_t lc_live;                          /* (0: the vowel from where Tone puts it, not eased from the last) */
+/* (2026-10-31; DUNGEONQUEST, 2026-12-10) the Lead's Voice: NUNS' four women, GR!MM's singers (sg_set, above the
+ * Lead), on the Drone's vowel path, Tone the vowel (two vowels an octave either way: 'oo' at the bottom, 'ah' at 50, 'ee'
+ * at the top), eased as the Drone's is; its glide and vibrato the Lead's own, over the singers'. (Was one saw through
+ * the Drone's three resonators.) */
+#define SG_LG (0.0262f / 256.0f)                            /* its level, matched to the saw's it replaced (RMS, the Lead alone) */
+static float lc_p;
+static uint8_t lc_live;                          /* (0: the vowel from where Tone puts it, the singers afresh) */
 static void lc_set(uint32_t n, float tone)
 {
     const float want = fm_clampf(2.0f + fm_log2f(fm_maxf(tone, 1e-3f)), 0.0f, 4.0f),
                 ease = fm_minf((float)n * (1.0f / 4410.0f), 1.0f);
-    int f;
     if (!lc_live) {
         lc_p = want;
         lc_live = 1;
     } else
         lc_p += (want - lc_p) * ease;
-    {
-        const int v0 = lc_p >= 3.0f ? 3 : (int)lc_p;
-        const float fr = lc_p - (float)v0;
-        lc_g = LC_VG[v0] + fr * (LC_VG[v0 + 1] - LC_VG[v0]);
-        for (f = 0; f < 3; f++) {
-            const float hz = CH_F[v0][f] + fr * (CH_F[v0 + 1][f] - CH_F[v0][f]),
-                        bw = CH_B[v0][f] + fr * (CH_B[v0 + 1][f] - CH_B[v0][f]),
-                        r = fm_expf(-FM_PI * bw * (1.0f / EN_SR));
-            lc_rc[f][1] = 2.0f * r * fm_cosf(FM_TWO_PI * hz * (1.0f / EN_SR));
-            lc_rc[f][2] = -r * r;
-            lc_rc[f][0] = 1.0f - lc_rc[f][1] - lc_rc[f][2];
-        }
-    }
 }
 #ifdef EN_HOST
-float en_lc_probe(void) { return lc_p; }   /* (host tests) the Choir lead's vowel now (0 'oo' .. 4 'ee') */
-float en_lc_gain(float hz)                  /* (host tests) its three resonators' gain at hz, as last set */
-{
-    const float w = FM_TWO_PI * hz * (1.0f / EN_SR), cw = fm_cosf(w), sw = fm_sinf(w), c2 = fm_cosf(2.0f * w),
-                s2 = fm_sinf(2.0f * w);
-    float g = 1.0f;
-    int f;
-    for (f = 0; f < 3; f++) {
-        const float re = 1.0f - lc_rc[f][1] * cw - lc_rc[f][2] * c2, im = lc_rc[f][1] * sw + lc_rc[f][2] * s2;
-        g *= lc_rc[f][0] * fm_rsqrtf(re * re + im * im + 1e-30f);
-    }
-    return g;
-}
+float en_lc_probe(void) { return lc_p; }   /* (host tests) the Voice's vowel now (0 'oo' .. 4 'ee') */
 #endif
-static inline float lc_tick(float *lc_s, float x)
-{
-    float y;
-    lc_s[0] += CH_TILT * (x - lc_s[0]);
-    y = lc_rc[0][0] * lc_s[0] + lc_rc[0][1] * lc_s[1] + lc_rc[0][2] * lc_s[2];
-    lc_s[2] = lc_s[1], lc_s[1] = y;
-    x = lc_rc[1][0] * y + lc_rc[1][1] * lc_s[3] + lc_rc[1][2] * lc_s[4];
-    lc_s[4] = lc_s[3], lc_s[3] = x;
-    y = lc_rc[2][0] * x + lc_rc[2][1] * lc_s[5] + lc_rc[2][2] * lc_s[6];
-    lc_s[6] = lc_s[5], lc_s[5] = y;
-    return y;
-}
 /* (DUNGEONQUEST, instruments T3b, 2026-12-08) the Lead's seven held voices, each its vibrato's depth (x Vibrato) and rate:
  * - Flute: H2 -4, H3 -9, H4 -17 dB (the user's third reference, its flute), breath through a band ~1.8 kHz, more on
  *   the tongue's attack; Recorder: rounder (H2 -9 H3 -10), little breath, a clear chiff, little vibrato;
@@ -6598,7 +6545,7 @@ static inline float lc_tick(float *lc_s, float x)
  * replaced, by RMS on the Lead alone */
 static const float LV_VIB[EN_NBV] = {1.0f, 0.3f, 0.4f, 1.3f, 0.5f, 1.1f, 0.0f},
                    LV_RATE[EN_NBV] = {4.5f, 5.0f, 5.5f, 5.6f, 4.8f, 5.2f, 5.0f},
-                   LV_LP[EN_NBV] = {2500.0f, 2500.0f, 900.0f, 1100.0f, 2500.0f, 0.0f, 900.0f, 2800.0f, 3000.0f, 4000.0f,
+                   LV_LP[EN_NBV] = {2500.0f, 2500.0f, 900.0f, 1100.0f, 2500.0f, 1300.0f, 900.0f, 2800.0f, 3000.0f, 4000.0f,
                                     3500.0f, 5000.0f},   /* (Tone's low-pass at 50: the reeds and the bow darker, the
                                                   * user's ear) */
                    LV_G[EN_NBV] = {1.16f, 1.2f, 0.86f, 1.46f, 1.84f, 0.82f, 0.83f, 4.4f, 4.4f, 8.0f, 1.8f, 2.95f};
@@ -7203,6 +7150,8 @@ static void render_held(ld_t *v, int lv, uint32_t n, float g, float tone, float 
         if (!(j & 15u)) {                        /* the glide, the vibrato: every 16 */
             const float vd = vib * fm_clampf((v->vt - 0.4f) * 2.5f, 0.0f, 1.0f), f = mtof(v->cur + v->det + vd * sine(v->vph));
             dt = f * (1.0f / EN_SR);
+            if (lv == LV_VOICE)                  /* (the singers on this pitch, this vowel) */
+                sg_set(&v->sg, v->sq, SG_NUNS, dt, lc_p, 0.0f, 16u);
             v->vt += 16.0f / EN_SR;
             v->vph += 16.0f * LV_RATE[lv] / EN_SR;
             if (v->vph >= 1.0f)
@@ -7253,7 +7202,10 @@ static void render_held(ld_t *v, int lv, uint32_t n, float g, float tone, float 
             break;
         }
         default:                                 /* (the Voice) */
-            x = LC_G * lc_g * lc_tick(v->lc, blep_saw(v->ph, dt));
+            x = (float)(sg_read(&v->sq[0], &v->sg.ph[0]) + sg_read(&v->sq[1], &v->sg.ph[1]) +   /* (NUNS' four women) */
+                        sg_read(&v->sq[2], &v->sg.ph[2]) + sg_read(&v->sq[3], &v->sg.ph[3]));
+            x = svf_lp(v->c1, v->s1, x * SG_LG, &b3);   /* (Tone's low-pass, ~1.3 kHz at 50: the singers'
+                                                  * upper formants, a choir's in a church, kept under the mix) */
             break;
         }
 #ifdef EN_HOST
@@ -7270,8 +7222,6 @@ static void render_held(ld_t *v, int lv, uint32_t n, float g, float tone, float 
         rsend[j] += 0.45f * ld_rev * a;
         esend[j] += 0.6f * ld_echo * a;
     }
-    for (j = 0; j < 7; j++)                      /* (the voice's states: never into denormals) */
-        v->lc[j] = fm_flush(v->lc[j]);
     for (j = 0; j < 2; j++)
         v->f1[j] = fm_flush(v->f1[j]), v->f2[j] = fm_flush(v->f2[j]), v->f3[j] = fm_flush(v->f3[j]),
         v->s1[j] = fm_flush(v->s1[j]), v->nb[j] = fm_flush(v->nb[j]);
@@ -7287,13 +7237,12 @@ static void render_lead(uint32_t n)
               s1 = lv < LV_LUTE && (lead.on || lead.env >= 1e-5f), s2 = duo && l2 < LV_LUTE && (ld2.on || ld2.env >= 1e-5f);
     const float tone = ld_tone * fo_mul(FO_LEAD), g = lead_vol * 0.45f;   /* (Tone, moved by the filter motion) */
     render_lp(n, g, tone, lv);                   /* (the plucked, the struck: ringing on whatever the voice now) */
-    if ((s1 && lv == LV_VOICE) || (s2 && l2 == LV_VOICE))
+    if ((s1 && lv == LV_VOICE) || (s2 && l2 == LV_VOICE)) {
+        if (!lc_live)                            /* (the singers afresh, out of step) */
+            sg_reset(&lead.sg, 0x85EBCA6Bu), sg_reset(&ld2.sg, 0xC2B2AE35u);
         lc_set(n, tone);
-    else if (lc_live) {                          /* (the voice's resonators from silence, its vowel from Tone, at the next note) */
-        memset(lead.lc, 0, sizeof lead.lc);
-        memset(ld2.lc, 0, sizeof ld2.lc);
+    } else                                       /* (its vowel from Tone, at the next note) */
         lc_live = 0;
-    }
     if (s1)
         render_held(&lead, lv, n, g * LV_G[lv], tone, 0.84f, 1.08f);
     else if (lv >= LV_LUTE)                      /* (their gate: the meter's, the glide's from silence) */
