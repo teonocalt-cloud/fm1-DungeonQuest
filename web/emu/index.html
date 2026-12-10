@@ -10,19 +10,19 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Alegreya+SC:wght@500;700&family=Pirata+One&family=UnifrakturMaguntia&display=swap">
 <style>
 /* VOICE: a grimoire's page, quiet and dark, for a machine that plays dungeon synth by itself.
-   IDEA: the FM-1's own screen (ui.c's "Grimoire"): an illuminator's pigments on a warm ink black.
+   IDEA: the FM-1's own screen (ui.c's "Grimoire", palette A): reds and beiges on black.
    PICTURE: the FM-1 itself, in a frame like the launch screen's, the page around it a manuscript.
-   COLOUR and TYPE: ink black, bone, vermilion rubrics; each layer its pigment (ui.c's K_*). UnifrakturMaguntia
+   COLOUR and TYPE: black, light beige, blood-red rubrics; each layer its red or beige (ui.c's K_*). UnifrakturMaguntia
    for the name, Pirata One for headings, Alegreya SC for labels, Alegreya to read.
    LAYOUT: the name and a line, the FM-1 large, its bar and reader, then the help in columns. The FM-1 is drawn as it
    is. --dim reads at 4.5:1 or more on the ground and on the panels */
-:root { --ground: #0b0807; --panel: #1d1612; --panel-2: #261d17; --line: #4a382e; --ink: #eee2ca; --dim: #b09a82;
-        --verm: #e4422e; --verm-2: #f0684f; --gold: #e2c478;
-        --drone: #d49e42; --seq: #62ac8a; --lead: #ec5a44; --seq2: #8aa6e4; --atmos: #b3ab9c; --drums: #c97a4e; --hold: #c98abd;
-        --focus: #e2c478; color-scheme: dark; }
+:root { --ground: #000000; --panel: #1a1412; --panel-2: #241b17; --line: #4a342c; --ink: #ece0c8; --dim: #b09a82;
+        --verm: #dc2c22; --verm-2: #ec5a44; --gold: #f4e2b6;
+        --drone: #ceae7c; --seq: #e8cea0; --lead: #e43e2e; --seq2: #c0343c; --atmos: #9a8c7c; --drums: #b85e48; --hold: #be7068;
+        --focus: #f4e2b6; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--ground); }
-body { background: radial-gradient(ellipse at 50% 0%, #1a120e 0%, var(--ground) 60%) no-repeat, var(--ground); color: var(--ink);
+body { background: radial-gradient(ellipse at 50% 0%, #140b09 0%, var(--ground) 60%) no-repeat, var(--ground); color: var(--ink);
        margin: 0; padding-inline: 16px; padding-block: 24px 56px; font: 400 17px/1.55 "Alegreya", Georgia, serif; overflow-x: clip; }
 main { max-width: 1060px; margin: 0 auto; }
 b, strong { font-weight: 500; color: var(--ink); }
@@ -57,13 +57,13 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .ctl { cursor: pointer; }
 .ctl.knob { cursor: ns-resize; }
 .btnface { transition: fill .06s; }
-.lit .btnface { fill: #f28a5a; }
+.lit .btnface { fill: #e4553f; }
 .lit text.btn { fill: #2a140a; }
 .held .btnface, .held .keyface { stroke: var(--verm); stroke-width: 3; }
 .latched .btnface { stroke: var(--gold); stroke-width: 3; }
 .keyface { transition: fill .06s; }
-.lit .keyface.white { fill: #f6b48e; }
-.lit .keyface.black { fill: #4cc3b6; }
+.lit .keyface.white { fill: #ecd6a8; }
+.lit .keyface.black { fill: #dc2c22; }
 @media (prefers-reduced-motion: reduce) { .btnface, .keyface { transition: none; } }
 .start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 8, 7, .62); border-radius: 4.4% / 6.9%; }
 .start button { font: 400 1.6rem "Pirata One", Georgia, serif; letter-spacing: .02em; padding: .35em 1.5em; min-height: 44px;

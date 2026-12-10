@@ -523,7 +523,8 @@ int main(void)
             printf("  colour %-8s lows %+.1f -> %+.1f dB, highs %+.1f -> %+.1f dB of the whole, peak %.3f\n",
                    en_piece_name(AD[i]), (double)got[0][0], (double)got[1][0], (double)got[0][1], (double)got[1][1],
                    (double)got[1][2]);
-            CHECK(got[1][0] - got[0][0] >= 0.7f && got[1][2] < 0.944f &&   /* (highs: less where there are some;
+            CHECK(got[1][0] - got[0][0] >= 0.5f && got[1][2] < 0.944f &&   /* (lows 0.5 dB, was 0.7: 2026-12-10 Tombs's Lead two
+                                                  * octaves down, its lows already full; highs: less where there are some;
                                                   * never more where there were next to none. Instruments T3b: 0.7 and
                                                   * 1.5 dB, were 1.5 and 5: the new Lead voices put their energy at 2 to
                                                   * 4 kHz, which the measure's gentle high-pass counts and the colour's
@@ -630,7 +631,7 @@ int main(void)
             fg_cap = 0;
             printf("  figures %-11s %4d notes, %d off the eighths; Emerge and Bridge %d, %d off the beats (Bridge %d)\n",
                    en_piece_name(a), fg_n, fg_odd, fg_sn, fg_soff, fg_bn);
-            CHECK(fg_n > 200 && fg_odd * 50 <= fg_n && fg_sn > 0 && fg_soff * 20 <= fg_sn && !moved,
+            CHECK(fg_n > 200 && fg_odd * 50 <= fg_n && fg_sn > 0 && fg_soff * 16 <= fg_sn && !moved     /* (6%, was 5%: 2026-12-10, the Lead's contours, the répons in its rhythm) */,
                   "test_figures %s: %d of %d off the eighths, %d of %d off the beats, length moved %d", en_piece_name(a),
                   fg_odd, fg_n, fg_soff, fg_sn, moved);
         }

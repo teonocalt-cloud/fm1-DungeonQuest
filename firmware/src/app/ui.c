@@ -230,33 +230,34 @@ static const char *knob_help(int view, int i)   /* what it does, a line */
     return h ? h : "Not used by this atmosphere";
 }
 
-/* (DUNGEONQUEST, 2026-12-09, the user's: "the Grimoire") the screen's colours: an illuminator's pigments on a warm
- * ink black, after the dungeon synth tapes (Mountain Realm's red spine): bone-white text, a vermilion accent (the
- * rubric); the layers each its own pigment, the Drone ochre, the Sequence verdigris, the Lead vermilion, Sequence 2
- * azurite, the Atmosphere stone, the Drums rust; hold murex purple; each with a dark tint for the shapes at rest. (The
+/* (DUNGEONQUEST, 2026-12-09, the user's: "the Grimoire"; 2026-12-10: "a black ground, a light beige for the white, the
+ * colours in shades of red, beige and black", palette A "blood and parchment") the screen's colours: pure black, light
+ * beige text, a blood-red accent (the rubric); the layers alternate reds and beiges so that the six stay apart at a
+ * glance: the Drone sand, the Sequence light parchment, the Lead vermilion, Sequence 2 crimson, the Atmosphere taupe,
+ * the Drums brick; hold old rose, solo bright beige; each with a dark tint (a third) for the shapes at rest. (The
  * names stay DUB-1's: K_PAD the Drone, K_BELL the Sequence, K_BASS the Lead, K_PULSE Sequence 2, K_NOISE the
  * Atmosphere, K_RIM the Drums.) */
-#define K_BG RGB(11, 8, 7)
-#define K_PANEL RGB(36, 27, 22)
-#define K_LINE RGB(72, 54, 45)
-#define K_DIM RGB(146, 125, 104)
-#define K_TEXT RGB(238, 226, 202)
-#define K_ACC RGB(228, 66, 46)           /* the accent: the page, the knob being turned, a message's word */
-#define K_BELL RGB(98, 172, 138)
-#define K_BELL_T RGB(34, 58, 46)
-#define K_PAD RGB(212, 158, 66)
-#define K_PAD_T RGB(70, 52, 24)
-#define K_PULSE RGB(110, 142, 210)
-#define K_PULSE_T RGB(36, 46, 72)
-#define K_BASS RGB(226, 84, 58)
-#define K_BASS_T RGB(80, 32, 24)
-#define K_FROST RGB(186, 108, 172)       /* hold (murex) */
-#define K_FROST_T RGB(70, 40, 66)
-#define K_RIM RGB(184, 102, 60)          /* the Drums (rust) */
-#define K_RIM_T RGB(68, 38, 24)
-#define K_CLAP RGB(226, 196, 120)        /* solo (gold) */
-#define K_CLAP_T RGB(84, 72, 44)
-#define K_NOISE RGB(156, 148, 134)       /* the Atmosphere (stone) */
+#define K_BG RGB(0, 0, 0)
+#define K_PANEL RGB(26, 20, 18)
+#define K_LINE RGB(74, 52, 44)
+#define K_DIM RGB(156, 136, 114)
+#define K_TEXT RGB(236, 224, 200)
+#define K_ACC RGB(220, 44, 34)           /* the accent: the page, the knob being turned, a message's word */
+#define K_BELL RGB(232, 206, 160)
+#define K_BELL_T RGB(76, 67, 52)
+#define K_PAD RGB(206, 174, 124)
+#define K_PAD_T RGB(67, 57, 40)
+#define K_PULSE RGB(164, 36, 42)
+#define K_PULSE_T RGB(54, 11, 13)
+#define K_BASS RGB(228, 62, 46)
+#define K_BASS_T RGB(75, 20, 15)
+#define K_FROST RGB(190, 112, 104)       /* hold (old rose) */
+#define K_FROST_T RGB(62, 36, 34)
+#define K_RIM RGB(178, 92, 70)          /* the Drums (brick) */
+#define K_RIM_T RGB(58, 30, 23)
+#define K_CLAP RGB(244, 226, 182)        /* solo (bright beige) */
+#define K_CLAP_T RGB(80, 74, 60)
+#define K_NOISE RGB(132, 120, 106)       /* the Atmosphere (taupe) */
 
 static struct {
     uint8_t view;

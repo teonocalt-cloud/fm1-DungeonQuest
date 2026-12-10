@@ -1,3 +1,4 @@
+# (2026-12-10: Crypts's Lead an octave down in its recipe: its notes below an octave lower than these comments say)
 # MIDI in plays the Lead (the user, 2026-11-01): a note on any channel sounds on the Lead's channel 3 at the nearest note
 # of the scale (the lower of two as near), the Lead's octave 0 as the keys' (the MIDI bytes are hex). The first piece,
 # Crypts, is C Phrygian (C Db Eb F G Ab Bb): F4 (65, 0x41) is in the scale and sounds as played; F#4 (66, 0x42), between
@@ -7,17 +8,17 @@ wait 500
 expect pool 1451
 midi 90 41 64
 wait 300
-expect lastnote_ch3 65
+expect lastnote_ch3 53
 midi 80 41 00
 wait 200
 midi 90 42 64
 wait 300
-expect lastnote_ch3 65
+expect lastnote_ch3 53
 midi 80 42 00
 wait 200
 midi 94 45 5A
 wait 300
-expect lastnote_ch3 68
+expect lastnote_ch3 56
 midi 94 45 00
 wait 200
 expect pool 1451

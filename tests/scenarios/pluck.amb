@@ -48,6 +48,6 @@ expect dirty 0
 expect store_writes >0
 reboot
 wait 500
-expect format 22
+expect format 23
 expect par33 2
 expect par35 3

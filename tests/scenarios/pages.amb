@@ -45,7 +45,7 @@ expect view 2
 tap LFO
 wait 300
 expect view 3
-said Lead page, voice Horn: Phrases 90, Octave 0, Glide 15, Vibrato 25
+said Lead page, voice Horn: Phrases 90, Octave -1, Glide 15, Vibrato 25
 tap LFO
 wait 300
 expect view 10
