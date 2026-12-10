@@ -239,6 +239,8 @@ static void fresh(void)
     en_play(0);
     run(0.01f);
     en_init();
+    en_set(P_TAPE, 0);                           /* (DUNGEONQUEST: no cassette's hiss under the tests of a sound's own
+                                                  * silence, as the colour is off; a piece sets its own, piece()) */
     en_bars = 0;
     bad = 0;
     memset(kick_bar, 0, sizeof kick_bar);
@@ -2114,7 +2116,7 @@ int main(void)
         uint32_t w0, w1, w2;
         float p_shed;
         fresh();
-        en_piece(5, pp, &pl);                    /* (Necromancer: Wraiths, its moans the noise events) */
+        en_piece(4, pp, &pl);                    /* (Necromancer: Wraiths, its moans the noise events) */
         for (k = 0; k < P_NPARAMS; k++)
             en_set(k, pp[k]);
         en_pool(pl);
@@ -2512,7 +2514,7 @@ int main(void)
      * louder over not held than while held; (iii) Size 100, held, the music stopped and muted: it dies away, it
      * doesn't feed itself */
     {
-        static const int PC[4] = {6, 6, 5, 0}, BIG[4] = {0, 1, 0, 0};
+        static const int PC[4] = {5, 5, 4, 0}, BIG[4] = {0, 1, 0, 0};   /* (Ride gone: a slot earlier) */
         static const char *const NM[4] = {"Winter", "Winter at Size/Reverb 100", "Necromancer", "Crypts"};
         int t, k;
         for (t = 0; t < 4; t++) {
@@ -2542,7 +2544,7 @@ int main(void)
         {
             float db, pk, hot, first = 0.0f, last = 0.0f;
             fresh();
-            piece(6);
+            piece(5);
             en_set(P_SIZE, 100), en_set(P_REVERB, 100), en_set(P_ECHO, 0), en_set(P_FEEDBACK, 0);
             en_play(1);
             run(15.0f);
@@ -3072,7 +3074,7 @@ int main(void)
     {
         int k, moved = 0, fmin = 99, fmax = -99, wmin = 99, wmax = -99, e0 = 0, epk = 0, jump = 0, was[3] = {0, 0, 0}, i;
         fresh();
-        piece(5);
+        piece(4);
         en_set(P_MOTION, 0);
         en_play(1);
         for (k = 0; k < 1200; k++) {
@@ -3081,7 +3083,7 @@ int main(void)
         }
         CHECK(!moved, "test_mac_motion0: the master actions moved in %d of 1200 looks at Motion 0", moved);
         fresh();
-        piece(5);
+        piece(4);
         en_set(P_MOTION, 100);
         en_set(P_ARC, 1);
         en_play(1);
@@ -3107,7 +3109,7 @@ int main(void)
         CHECK(!jump, "test_mac_smooth: %d jumps", jump);
         /* Arc 0: Energy stays 0 (no arc, no build), the Filter moves */
         fresh();
-        piece(5);
+        piece(4);
         en_set(P_MOTION, 100);
         en_set(P_ARC, 0);
         en_play(1);
@@ -3122,7 +3124,7 @@ int main(void)
         {
             int sec, held = 1, bar0, hand_jump = 0, v = 40;
             fresh();
-            piece(5);
+            piece(4);
             en_set(P_MOTION, 100);
             en_play(1);
             run(8.0f);
@@ -3147,7 +3149,7 @@ int main(void)
         {
             int same = 1, w[3], lock_jump = 0;
             fresh();
-            piece(5);
+            piece(4);
             en_set(P_MOTION, 100);
             en_play(1);
             run(40.0f);
@@ -3951,8 +3953,8 @@ int main(void)
                                                                     * phrases in Flow, near the peak) */
         lm_t m;
         fresh();
-        piece(7);
-        en_piece(7, pp, &pl);
+        piece(6);
+        en_piece(6, pp, &pl);
         lg_pool = pl, lg_root = pp[P_ROOT];
         en_set(P_MOTION, 100);
         en_set(P_LDIN, 0);
@@ -4646,7 +4648,7 @@ int main(void)
         lg_n = 0, lg_open = -1;
         lg_wait(LR_CALL, 120.0f);
         run(0.2f);
-        piece(5);
+        piece(4);
         en_set(P_MOTION, 100);
         en_set(P_LDIN, 0);
         run(90.0f);
@@ -4669,7 +4671,7 @@ int main(void)
                 offs += kd[k] != LK_PLAIN;
             CHECK(offs >= 1, "test_lead_one_draw: no offspring of the keys' theme in Sunrain (%d ideas)", c);
         }
-        piece(7);
+        piece(6);
         en_set(P_LDIN, 0);
         run(30.0f);
         en_lead_forget();                        /* (the Lead's FORGET: new ideas, its theme's draws again) */
@@ -5648,7 +5650,7 @@ int main(void)
         en_play(1);
         run(10.0f);
         CHECK(en_section == EN_SEC_EMERGE, "test_piece_change_arc: Timewind not in Emerge (%d)", en_section);
-        piece(4);
+        piece(3);                                /* (Tavern: Ride gone 2026-12-10) */
         run(2.0f);
         CHECK(en_section == EN_SEC_FLOW, "test_piece_change_arc: Stratosfear in section %d, not Flow", en_section);
         run(10.0f);
@@ -5686,7 +5688,7 @@ int main(void)
     {
         int k, s2_off = 0, s1_moved = 0;
         fresh();
-        piece(5);
+        piece(4);
         en_set(P_MOTION, 100);
         en_play(1);
         for (k = 0; k < 1200; k++) {
@@ -5708,7 +5710,7 @@ int main(void)
         uint32_t n0;
         long sum[3] = {0, 0, 0}, cnt[3] = {0, 0, 0};
         fresh();
-        piece(5);
+        piece(4);
         en_set(P_MOTION, 0);
         en_play(1);
         for (k = 0; k < 1200; k++) {
@@ -5717,7 +5719,7 @@ int main(void)
         }
         CHECK(!ever, "test_s2oct_motion0: shifted in %d of 1200 looks at Motion 0", ever);
         fresh();
-        piece(5);
+        piece(4);
         en_set(P_MOTION, 100);
         en_play(1);
         was_sec = en_section;

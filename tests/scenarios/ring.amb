@@ -3,9 +3,9 @@
 # Hold. Tombs (DUNGEONQUEST, 4/4: was Sunrain, then Tavern, now in 6/8), its Drift set to 16 bars, 90: its chords change on bars 17, 33 (this run's,
 # deterministic); 32 dots, two a bar
 wait 300
-spin PRESET 8
+spin PRESET 7
 wait 500
-expect piece 8
+expect piece 7
 spin K4 2
 wait 300
 expect par6 3

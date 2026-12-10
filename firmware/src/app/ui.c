@@ -31,7 +31,7 @@ static const char *const VIEW_NAME[NVIEWS] = {"DungeonQuest", "Drone", "Sequence
                                               "Mix", "Drone sound", "Seq sound", "Lead sound", "Seq2 sound",
                                               "Drone move", "Repeats", "Lead move", "Chords", "Pattern", "Perform", "Key",
                                               "Atmosphere", "Echo", "Atmos sound", "Arc", "Seq move", "Seq2 move",
-                                              "Atmos move", "Drums"};
+                                              "Atmos move", "Drums & Tape"};
 #define B_NONE 0xFFu
 static const uint8_t VIEW_BTN[NVIEWS] = {B_HOME, B_ENV, B_ARP, B_LFO, B_SEQ, B_FX, B_GLO, B_NONE, B_NONE, B_NONE, B_NONE,
                                          B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_NONE, B_SAVE, B_NONE, B_NONE,
@@ -114,7 +114,8 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {P_MW1, P_MT1, P_MR1, P_MI1},                /* the Sequence's Move (ARP, a fourth time; its Width is Sweep) */
     {P_MW3, P_MT3, P_MR3, P_MI3},                /* Sequence 2's Move (SEQ, a fourth time) */
     {P_MW4, P_MT4, P_MR4, P_MI4},                /* the Atmosphere's Move (SAVE, a third time) */
-    {P_DRUMS, K_NONE, K_NONE, K_NONE},           /* (DUNGEONQUEST) the Drums (SAVE, a fourth time): their level; their
+    {P_DRUMS, P_TAPE, K_NONE, K_NONE},           /* (DUNGEONQUEST) the Drums (SAVE, a fourth time): their level, and the
+                                                  * cassette's patina (2026-12-10); their
                                                   * sound's knobs with the instruments */
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
@@ -144,14 +145,14 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Width", "Time", "Rate", "Intro"},
     {"Width", "Time", "Rate", "Intro"},
     {"Width", "Time", "Rate", "Intro"},
-    {"Level", "", "", ""},
+    {"Level", "Tape", "", ""},
 };
 /* what each knob does, a line: on the rule above the knobs while it's being turned (in capitals; each fits the
  * rule's 228 px, and every view has its row: the host's expect helpfit) */
 _Static_assert(NVIEWS == 27, "a view added: its KNOB_HELP row too");
 static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, V_DUB .. V_ARC) */
     {"Down shuts, up opens; Off mid", "How often a step changes", "How much, and the sections' pace", "Bars before the chord moves on"},
-    {"The root an octave under", "The filter's resonance", "The slow phaser's depth", "How slowly the chord swells in"},
+    {"The root an octave under", "How far into the hall it sits", "The organ's swell box breathing", "How slowly the chord swells in"},
     {"How many of the steps sound", "Two octaves down to two up", "Steps before it returns", "Eighths, or sixteenths"},
     {"How often it plays a phrase", "Two octaves down to one up", "How long it slides, note to note", "How deep the late vibrato"},
     {"How likely each note plays", "Its octave (Motion moves it a while)", "Steps: a step short, it drifts", "Its level"},
@@ -176,7 +177,7 @@ static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, 
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
     {"How far its filter wanders", "How long one move takes", "How often a new move starts", "Bars its filter takes to open"},
-    {"The drums' level", "", "", ""},
+    {"The drums' level", "Clean, or a worn 90s cassette", "", ""},
 };
 /* (DUNGEONQUEST, iteration 5, 2026-12-07) the Atmosphere's knobs named for its character (the user: "légende bien
  * l'interface des boutons ... soyons cohérent"): Density, Drift and Air (its page), Colour and Ring (its sound page),

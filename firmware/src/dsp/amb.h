@@ -112,6 +112,9 @@ enum {
     P_LMEM,                                        /* (format 8) Memory: how much the Lead keeps its ideas, 0..100 (the
                                                     * chance a block's motif is kept; 0 a fresh one every pair) */
     P_DRUMS,                                       /* (DUNGEONQUEST, drums, format 14) the sixth layer's level, 0..100 */
+    P_TAPE,                                        /* (DUNGEONQUEST, 2026-12-10, format 21) the 90s cassette's patina,
+                                                    * 0 clean .. 100 a copy of a copy: wow and flutter, tape's
+                                                    * saturation and lost highs, hiss (the sector's last room) */
     /* (DUNGEONQUEST, format 14) the recipes' own from here on, on no knob: never saved (the project's sector was full),
      * each piece's taken from its recipe as it loads (P_NSAVED) */
     P_FORM,                                        /* (DUNGEONQUEST, iteration 4b, format 12) the Lead's form: 0 free
@@ -413,7 +416,7 @@ void en_chord_iv(int kind, int type, int *iv); /* a slot's voicing: four interva
 const char *en_chord_label(int root, int kind, int type, char *buf);   /* "Fm7", "Bbsus4", "Eb6" ("-": empty) */
 
 /* the pieces: recipes for every parameter (Tune and MIDI out included, but they are the player's) */
-#define EN_NPIECES 10
+#define EN_NPIECES 9                       /* (DUNGEONQUEST, 2026-12-10: nine adventures, Ride gone) */
 /* (2026-10-30: Sakura Rain, the ninth piece, the user's: one more save slot of the two the project's sector holds;
  * 2026-10-31: Umeda, the tenth, the last slot the sector holds) */
 const char *en_piece_name(int i);

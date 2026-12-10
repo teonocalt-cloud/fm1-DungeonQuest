@@ -81,11 +81,11 @@ tap SAVE
 wait 300
 expect view 25
 said Atmos move page, character Drops: Width
-# (DUNGEONQUEST) SAVE a fourth time: the Drums, their level
+# (DUNGEONQUEST) SAVE a fourth time: the Drums, their level, and Tape (the cassette's patina)
 tap SAVE
 wait 300
 expect view 26
-said Drums page: Level 70
+said Drums & Tape page: Level 70, Tape 35
 tap FX
 wait 300
 expect view 5

@@ -1,9 +1,9 @@
 # the effects grid: REC held shows it, the white keys play the effects while held; a tap on REC stays dub hold
-# (on Ride: a short Emerge, both sequences from the first bars)
+# (on Tavern, Ride gone 2026-12-10: a short Emerge, both sequences from the first bars)
 wait 300
-turn PRESET 4
+turn PRESET 3
 wait 300
-expect piece 4
+expect piece 3
 listen
 wait 3000
 press REC

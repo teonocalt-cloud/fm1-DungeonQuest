@@ -70,7 +70,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Noise width", 0, 100, 50}, {"Noise plate", 0, 100, 50}, {"Noise echo", 0, 100, 50}, {"Atmos width", 0, 100, 20},
     {"Noise LFO", 0, 100, 0}, {"Arc", 0, 100, 0},
     {"Atmos rate", 0, 100, 30}, {"Atmos intro", 0, 64, 0}, {"Bridge", 0, 100, 40}, {"Memory", 0, 100, 50},
-    {"Drums", 0, 100, 70},
+    {"Drums", 0, 100, 70},    {"Tape", 0, 100, 0},
     {"Form", 0, 1, 0},          {"Meter", 0, 2, 0},       {"Perc", 0, 2, 0},        {"Pattern", 0, EN_NPP - 1, 0},
     {"Duo", 0, EN_NDUO - 1, 0}, {"Voice 2", 0, EN_NBV - 1, 0},
     {"Figure", 0, SEQ_NFIG - 1, SEQ_ARCH}, {"Figure 2", 0, SEQ_NFIG - 1, SEQ_FIFTHS},
@@ -129,7 +129,7 @@ static const int16_t PC_CRYPTS[] = {          /* (iteration 1, 2026-12-06) "cryp
                                                 * a deep pedal; the chords every 8 bars, walking Home; a horn (FM Brass),
                                                 * few notes; a harp (Pluck) far back in eighths; a large, long room; Drops */
     P_TEMPO, 60, P_ROOT, 0, P_MODE, MODE_PHRYGIAN, P_TRANS, 1,
-    P_CHORD, 80, P_CVOICE, 0, P_PEDAL, 90, P_PHASER, 15, P_CCOL, -10, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 80, P_CVOICE, 0, P_PEDAL, 90, P_PHASER, 15, P_CCOL, -10, P_DRIFT, 2, P_TAPE, 35, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 93, P_SVOICE, 0, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 65, P_DECAY, 60, P_TAPA, 30, P_MI1, 4,
     P_SEQ2, 0, P_S2VOICE, 2,
     P_LEAD, 53, P_LVOICE, 4, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 4,
@@ -142,7 +142,7 @@ static const int16_t PC_CRYPTS[] = {          /* (iteration 1, 2026-12-06) "cryp
 static const int16_t PC_VESPERS[] = {         /* "vepres": D Dorian; a choir held (the Drone's Monks), a voice
                                                 * singing over it (the Lead's Choir); no harp; a cathedral; a little wind */
     P_TEMPO, 64, P_ROOT, 2, P_MODE, MODE_DORIAN, P_TRANS, 1,
-    P_CHORD, 100, P_CVOICE, 5, P_PEDAL, 80, P_PHASER, 10, P_DRIFT, 3, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 100, P_CVOICE, 5, P_PEDAL, 80, P_PHASER, 10, P_DRIFT, 3, P_TAPE, 25, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 58, P_SVOICE, 4, P_SEQ2, 0,
     P_LEAD, 46, P_LVOICE, 5, P_LDENS, 90, P_GLIDE, 30, P_VIB, 30, P_LDIN, 2,
     P_REVERB, 70, P_SIZE, 95, P_EWIDTH, 90, P_CLOUD, 50, P_ECHO, 35, P_FEEDBACK, 40,
@@ -155,7 +155,7 @@ static const int16_t PC_VESPERS[] = {         /* "vepres": D Dorian; a choir hel
 static const int16_t PC_BIVOUAC[] = {         /* "bivouac": E Dorian; slow strings, a flute, a harp's lullaby in eighths;
                                                 * the campfire (Fire, iteration 5; the wind before it) */
     P_TEMPO, 72, P_ROOT, 4, P_MODE, MODE_DORIAN, P_TRANS, 1,
-    P_CHORD, 100, P_CVOICE, 1, P_PEDAL, 75, P_PHASER, 25, P_CCOL, -10, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 100, P_CVOICE, 1, P_PEDAL, 75, P_PHASER, 25, P_CCOL, -10, P_DRIFT, 2, P_TAPE, 20, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 73, P_SVOICE, 0, P_SEQGRID, 0, P_SEQLEN, 12, P_DENSITY, 65, P_DECAY, 55, P_TAPA, 40, P_MI1, 4,
     P_SEQ2, 0,
     P_LEAD, 48, P_LVOICE, 7, P_LOCT, -1, P_LDENS, 90, P_GLIDE, 20, P_VIB, 35, P_LDIN, 2,
@@ -169,7 +169,7 @@ static const int16_t PC_TAVERN[] = {          /* "taverne": D Mixolydian, lively
                                                 * bagpipe drone (T3: the Harmonium), a recorder (Flute), a lute (Pluck) and a dulcimer
                                                 * (FM Clav) ; a small warm room; the hearth (Fire, iteration 5) */
     P_TEMPO, 66, P_ROOT, 2, P_MODE, MODE_MIXOLYDIAN, P_TRANS, 1,
-    P_CHORD, 80, P_CVOICE, 3, P_PEDAL, 85, P_PHASER, 0, P_DRIFT, 1, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 80, P_CVOICE, 3, P_PEDAL, 85, P_PHASER, 0, P_DRIFT, 1, P_TAPE, 10, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 78, P_SVOICE, 3, P_SEQGRID, 0, P_SEQLEN, 12, P_DENSITY, 70, P_DECAY, 40, P_TAPA, 20,
     P_SEQ2, 61, P_S2VOICE, 1, P_SEQ2LEN, 6, P_SEQ2OCT, 0,
     P_LEAD, 49, P_LVOICE, 6, P_LDENS, 95, P_GLIDE, 5, P_VIB, 20, P_LTONE, 45, P_LDIN, 2,
@@ -180,26 +180,11 @@ static const int16_t PC_TAVERN[] = {          /* "taverne": D Mixolydian, lively
     P_DUO, EN_DUO_DIALOGUE, P_LV2, 3,
     P_SFIG, SEQ_DRONE, P_S2FIG, SEQ_FIFTHS, P_SWEEP, 15, P_MR1, 15, P_ETIME, 3, P_TAPAT, 3, P_TAPBT, 3,
     -1};
-static const int16_t PC_RIDE[] = {            /* "chevauchee": D Aeolian (its harmonic minor in iteration 3), driving;
-                                                * horns (T3: the Drone's Horns), a horn (FM Brass), a pizzicato (Pluck in sixteenths) over a bass
-                                                * (FM Bass); wind */
-    P_TEMPO, 60, P_ROOT, 2, P_MODE, MODE_HARM_MIN, P_TRANS, 1,
-    P_CHORD, 71, P_CVOICE, 2, P_PEDAL, 85, P_DRIFT, 1, P_PMODE, EN_WALK_MODAL,
-    P_SEQ, 76, P_SVOICE, 2, P_SEQGRID, 0, P_SEQLEN, 12, P_DENSITY, 60, P_DECAY, 35, P_TAPA, 30,
-    P_SEQ2, 60, P_S2VOICE, 1, P_SEQ2LEN, 6, P_SEQ2OCT, -1,
-    P_LEAD, 45, P_LVOICE, 3, P_LDENS, 95, P_GLIDE, 10, P_VIB, 25, P_LDIN, 2,
-    P_REVERB, 35, P_SIZE, 55, P_EWIDTH, 90, P_ECHO, 40,
-    P_NCHAR, 1, P_CRACKLE, 7,
-    P_MW0, 25, P_MR0, 30, P_MW3, 20, P_MR3, 30, P_BRIDGE, 35,
-    P_ARC, 25, P_MOTION, 60, P_LMEM, 70, P_FORM, 1, P_METER, 2, P_PERC, 2, P_PPAT, EN_PP_MARCH,
-    P_DUO, EN_DUO_OCTAVE, P_LV2, 4,
-    P_SFIG, SEQ_DRONE, P_S2FIG, SEQ_FIFTHS, P_SWEEP, 15, P_MR1, 15, P_ETIME, 3, P_TAPAT, 3, P_TAPBT, 3,
-    -1};
 static const int16_t PC_NECROMANCER[] = {     /* "necromancien": F Phrygian (its Phrygian dominant in iteration 3); a dark
                                                 * tape choir (T3: the TapeChoir), a music box (FM Bell), a theremin low
                                                 * and wavering; a deep space */
     P_TEMPO, 62, P_ROOT, 5, P_MODE, MODE_PHRY_DOM, P_TRANS, 1,
-    P_CHORD, 100, P_CVOICE, 4, P_PEDAL, 85, P_PHASER, 40, P_CCOL, -20, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 100, P_CVOICE, 4, P_PEDAL, 85, P_PHASER, 40, P_CCOL, -20, P_DRIFT, 2, P_TAPE, 40, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 56, P_SVOICE, 4, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 65, P_DECAY, 60, P_TAPA, 40, P_MI1, 4,
     P_SEQ2, 0, P_S2VOICE, 2,
     P_LEAD, 56, P_LVOICE, 10, P_LOCT, -1, P_LDENS, 85, P_GLIDE, 50, P_VIB, 50, P_LDIN, 4,
@@ -212,7 +197,7 @@ static const int16_t PC_NECROMANCER[] = {     /* "necromancien": F Phrygian (its
 static const int16_t PC_WINTER[] = {          /* "hiver": A Aeolian; strings (T3; was a glassy pad), a celesta (FM Vibes) far off, a flute;
                                                 * a strong wind */
     P_TEMPO, 66, P_ROOT, 9, P_MODE, MODE_AEOLIAN, P_TRANS, 1,
-    P_CHORD, 100, P_CVOICE, 1, P_PEDAL, 70, P_PHASER, 30, P_DRIFT, 3, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 100, P_CVOICE, 1, P_PEDAL, 70, P_PHASER, 30, P_DRIFT, 3, P_TAPE, 25, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 84, P_SVOICE, 0, P_SEQGRID, 0, P_SEQLEN, 16, P_DENSITY, 65, P_DECAY, 65, P_TAPA, 35, P_MI1, 4,
     P_SEQ2, 0,
     P_LEAD, 48, P_LVOICE, 11, P_LOCT, -1, P_LDENS, 85, P_GLIDE, 25, P_VIB, 30, P_LDIN, 4,
@@ -225,7 +210,7 @@ static const int16_t PC_WINTER[] = {          /* "hiver": A Aeolian; strings (T3
 static const int16_t PC_THRONE[] = {          /* "trone": D Aeolian; a great organ with the deepest pedal, a reed (FM Reed),
                                                 * a slow sub-bass under it (Sequence 2); a vast hall; wind */
     P_TEMPO, 64, P_ROOT, 2, P_MODE, MODE_AEOLIAN, P_TRANS, 1,
-    P_CHORD, 95, P_CVOICE, 0, P_PEDAL, 95, P_PHASER, 20, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 95, P_CVOICE, 0, P_PEDAL, 95, P_PHASER, 20, P_DRIFT, 2, P_TAPE, 20, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 71, P_SVOICE, 2, P_SEQGRID, 0, P_DENSITY, 60,
     P_SEQ2, 56, P_S2VOICE, 4, P_SEQ2LEN, 6, P_SEQ2OCT, -2,
     P_LEAD, 52, P_LVOICE, 4, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 2,
@@ -240,7 +225,7 @@ static const int16_t PC_THRONE[] = {          /* "trone": D Aeolian; a great org
 static const int16_t PC_TOMBS[] = {           /* "tombeaux": B Phrygian (its Phrygian dominant in iteration 3), quicker; a
                                                 * dark pad (T3: the TapeChoir), an oboe (FM Reed), a harp (Pluck) over a low bass (Sub) */
     P_TEMPO, 90, P_ROOT, 11, P_MODE, MODE_PHRY_DOM, P_TRANS, 1,
-    P_CHORD, 100, P_CVOICE, 4, P_PEDAL, 85, P_PHASER, 35, P_CCOL, -25, P_DRIFT, 1, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 100, P_CVOICE, 4, P_PEDAL, 85, P_PHASER, 35, P_CCOL, -25, P_DRIFT, 1, P_TAPE, 45, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 71, P_SVOICE, 1, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 55, P_DECAY, 45, P_TAPA, 30,
     P_SEQ2, 54, P_S2VOICE, 2, P_SEQ2LEN, 8, P_SEQ2OCT, -2,
     P_LEAD, 52, P_LVOICE, 2, P_LDENS, 95, P_GLIDE, 10, P_VIB, 30, P_LDIN, 2,
@@ -254,7 +239,7 @@ static const int16_t PC_DUNGEON[] = {         /* the tenth, DUNGEONQUEST's own (
                                                 * Aeolian; a dark horn drone, a glass sequence and a pluck drifting apart
                                                 * (16 and 15 steps), a low Mini; drops */
     P_TEMPO, 70, P_ROOT, 4, P_MODE, MODE_AEOLIAN, P_TRANS, 1,
-    P_CHORD, 85, P_CVOICE, 2, P_PEDAL, 85, P_CCOL, -15, P_DRIFT, 2, P_PMODE, EN_WALK_MODAL,
+    P_CHORD, 85, P_CVOICE, 2, P_PEDAL, 85, P_CCOL, -15, P_DRIFT, 2, P_TAPE, 30, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 68, P_SVOICE, 0, P_SEQGRID, 0, P_SEQLEN, 16, P_DENSITY, 60, P_TAPA, 30, P_MI1, 4,
     P_SEQ2, 67, P_S2VOICE, 0, P_SEQ2LEN, 16, P_SEQ2OCT, -1,
     P_LEAD, 39, P_LVOICE, 8, P_LDENS, 85, P_GLIDE, 30, P_LDIN, 4,
@@ -266,7 +251,8 @@ static const int16_t PC_DUNGEON[] = {         /* the tenth, DUNGEONQUEST's own (
     -1};
 static const pc_t PIECES[EN_NPIECES] = {
     {"Crypts", PC_CRYPTS}, {"Vespers", PC_VESPERS}, {"Bivouac", PC_BIVOUAC}, {"Tavern", PC_TAVERN},
-    {"Ride", PC_RIDE}, {"Necromancer", PC_NECROMANCER}, {"Winter", PC_WINTER}, {"Throne", PC_THRONE},
+    {"Necromancer", PC_NECROMANCER}, {"Winter", PC_WINTER}, {"Throne", PC_THRONE},   /* (Ride gone, 2026-12-10, the
+                                                  * user's: the heaviest on the processor, and apart from the others) */
     {"Tombs", PC_TOMBS}, {"Dungeon", PC_DUNGEON},
 };
 
@@ -857,6 +843,7 @@ static drv_t drv[2][NDR];
 static uint8_t dr_bank, dr_on[2];
 static uint8_t ch_live;                          /* (Choir, below) 0: from rest (its states cleared, its vowel where it
                                                   * should be) */
+static void kt_reset(void);                       /* (the cassette's patina: below, with the colour) */
 static float dr_lvl[2], dr_up = 0.0001f, dr_down = 0.00005f, ph_depth, ph_lfo, phz[2][1];   /* (Swell: its depth, its
                                                   * breath, its high side's low-pass) */
 static uint32_t dr_rng = 0x6A09E667u;
@@ -4547,6 +4534,7 @@ void en_init(void)
     pl_bw = pl_damp_l = pl_damp_r = pl_acc = pl_ol = pl_or = pl_back = 0.0f;
     memset(phz, 0, sizeof phz);                  /* (and the Drone's Swell from the top) */
     ph_lfo = 0.0f;
+    kt_reset();                                  /* (the cassette from the top) */
     ar_cr_env = 0.0f;                            /* (no Crash ringing on) */
     for (i = 0; i < CL_LEN; i++)
         cl_buf[i] = 0;
@@ -6061,7 +6049,89 @@ static inline void colour(float *l, float *r)
     *r *= cmp_g * CMP_MAKEUP;
 }
 
+/* (DUNGEONQUEST, 2026-12-10, the user's: the 90s cassette, one knob, Tape) the patina, last before the soft clip:
+ * - wow and flutter: the music read through a short line (64 samples, 1.5 ms, always: no jump when Tape comes up),
+ *   its delay swaying at ~0.55 Hz (with a slower 0.13 Hz under it, the tape's own unevenness) and 6.5 Hz:
+ *   at 100 +-0.25 % of pitch and +-0.03 %, a worn copy's;
+ * - saturation: the level driven into a soft knee (x - k x|x|), the gain given back for small signals: the
+ *   attacks rounded;
+ * - lost highs: a one-pole low-pass, 16 kHz at 1 down to 5 kHz at 100 (none at 0);
+ * - hiss: its own noise (the music's draws left alone), its lows taken out, under ~8 kHz, -50 dBFS at 100, only
+ *   while playing (eased: a deck stopped is silent).
+ * Its amount eased over a block (a turned knob, no step) and squared for the hiss (soft at the start). */
 static inline float frac1(float x) { return x - (float)(int)x; }
+#define KT_N 128u
+static float kt_buf[2][KT_N], kt_lp[2], kt_hp[2], kt_hl[2], kt_hg, kt_ph, kt_ph2, kt_ph3, kt_amt;
+static uint32_t kt_w, kt_rng = 0x2545F491u;
+static float kt_k, kt_m, kt_g, kt_gi, kt_lk, kt_hs, kt_d, kt_dd, kt_hgt;   /* (the block's: knee, drive, its makeup over it,
+                                                  * low-pass, hiss; the delay at its start and its step) */
+static inline float kt_noise(void)
+{
+    kt_rng ^= kt_rng << 13;
+    kt_rng ^= kt_rng >> 17;
+    kt_rng ^= kt_rng << 5;
+    return (float)(int32_t)kt_rng * (1.0f / 2147483648.0f);
+}
+static void kt_reset(void)
+{
+    memset(kt_buf, 0, sizeof kt_buf);
+    kt_lp[0] = kt_lp[1] = kt_hp[0] = kt_hp[1] = kt_hl[0] = kt_hl[1] = kt_hg = kt_ph = kt_ph2 = kt_ph3 = kt_amt = 0.0f;
+    kt_w = 0, kt_rng = 0x2545F491u;
+}
+static void kt_block(uint32_t n)                 /* the block's settings */
+{
+    const float a = kt_amt += 0.5f * ((float)par[P_TAPE] * 0.01f - kt_amt);
+    kt_k = 0.3f * a;
+    kt_g = 1.0f + 1.5f * a;
+    kt_lk = a > 0.002f ? 1.0f - fm_expf(-FM_TWO_PI * 16000.0f * fm_exp2f(-1.68f * a) / EN_SR) : 1.0f;
+    kt_hs = 0.008f * a * fm_sqrtf(a);
+    kt_gi = (1.0f + 0.5f * kt_k) / kt_g;
+    kt_m = kt_k > 0.0f ? 0.5f / kt_k : 1e9f;
+    kt_hgt = en_playing ? 1.0f : 0.0f;
+    {   /* the swings at the block's two ends, the delay a straight line between (a block is 5.8 ms: the flutter's
+         * 6.5 Hz a twenty-sixth of its turn, near enough) */
+        const float t = (float)n / EN_SR,
+                    d0 = 30.0f * a * (0.75f * sine(kt_ph) + 0.25f * sine(kt_ph2)) + 0.9f * a * sine(kt_ph3);
+        kt_ph = frac1(kt_ph + 0.55f * t), kt_ph2 = frac1(kt_ph2 + 0.13f * t), kt_ph3 = frac1(kt_ph3 + 6.5f * t);
+        kt_d = 64.0f + d0;
+        kt_dd = (30.0f * a * (0.75f * sine(kt_ph) + 0.25f * sine(kt_ph2)) + 0.9f * a * sine(kt_ph3) - d0) / (float)n;
+    }
+}
+static inline void cassette(float *l, float *r)
+{
+    float d, f, x[2] = {*l, *r};
+    uint32_t i0;
+    int c;
+    d = kt_d;
+    kt_d += kt_dd;
+    i0 = (uint32_t)d, f = d - (float)i0;
+    kt_hg += 0.0002f * (kt_hgt - kt_hg);
+    kt_w = (kt_w + 1u) & (KT_N - 1u);
+    for (c = 0; c < 2; c++) {
+        float y, h;
+        kt_buf[c][kt_w] = x[c];
+        y = kt_buf[c][(kt_w - i0) & (KT_N - 1u)];
+        y += f * (kt_buf[c][(kt_w - i0 - 1u) & (KT_N - 1u)] - y);
+        if (kt_k > 0.0f) {
+            y *= kt_g;
+            y = fm_clampf(y, -kt_m, kt_m);
+            y = (y - kt_k * y * fm_fabsf(y)) * kt_gi;   /* (a square knee, no division: flat at its top, 1 / (2 k),
+                                                  * held there) */
+        }
+        kt_lp[c] += kt_lk * (y - kt_lp[c]);
+        y = kt_lp[c];
+        if (kt_hs > 0.0f) {                      /* (the hiss: white, its lows out (~200 Hz), under ~8 kHz) */
+            h = kt_noise();
+            kt_hp[c] += 0.028f * (h - kt_hp[c]);
+            h -= kt_hp[c];
+            kt_hl[c] += 0.68f * (h - kt_hl[c]);
+            y += kt_hs * kt_hg * kt_hl[c];
+        }
+        x[c] = y;
+    }
+    *l = x[0], *r = x[1];
+}
+
 /* (BERLIN) the Drone's sound: its two banks, each voice low-passed (Colour), into a bus; Strings through the
  * ensemble (three taps of a short line, swaying 120 degrees apart, and a faster shimmer); the bus through the phaser
  * (six all-passes a side, swept slowly between ~200 Hz and ~2 kHz, the right a quarter turn on; Phaser: its depth and
@@ -7586,7 +7656,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
 {
     uint32_t j;
     float epk;
-    const float dst = fo_ease(mv_dist), rg = rev_send * rev_in_gain * (1.0f + 0.6f * dst);   /* (Distant:
+    const float dst = (kt_block(n), fo_ease(mv_dist)), rg = rev_send * rev_in_gain * (1.0f + 0.6f * dst);   /* (Distant:
                                                   * further into the hall) */
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
@@ -7696,6 +7766,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
             l *= 1.0f - 0.3f * dst;
             r *= 1.0f - 0.3f * dst;
         }
+        cassette(&l, &r);                        /* (DUNGEONQUEST) the cassette's patina */
         l = soft(l);                            /* (1.3.0: a rational curve, not tanh: the same below the clip,
                                                   * a fraction of the time) */
         r = soft(r);

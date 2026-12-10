@@ -10,7 +10,9 @@
 #define EN_VERSION "DEV"
 #endif
 #define PROJ_MAGIC 0x314C5242u           /* "BRL1": DUB-1's ("DUB1") and AMB-1's ("ENO1") projects give the recipes */
-#define PROJ_FORMAT 20u                  /* (20, DUNGEONQUEST 2026-12-09: the layers rebalanced, the Sequences carrying
+#define PROJ_FORMAT 22u                  /* (22, DUNGEONQUEST 2026-12-10: Ride gone, nine adventures: the pieces after
+                                          * it a slot earlier) (21, DUNGEONQUEST 2026-12-10: Tape, the cassette's patina, saved, its
+                                          * recipes' values) (20, DUNGEONQUEST 2026-12-09: the layers rebalanced, the Sequences carrying
                                           * the rhythm, a little under the Lead; Vespers and Throne a Sequence) (19, DUNGEONQUEST T4, the figures: each adventure's Sequences' family,
                                           * lengths on the bar, all on the eighths, the filter calmer, the echo on
                                           * the beats: saves reset;

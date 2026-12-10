@@ -194,8 +194,8 @@ int main(void)
      * Drops quieter and sparser after the user's first listening (the harp, its Pluck, left as it was), and each one
      * sounding, without clipping, after 20 s */
     {
-        static const char *const ADV[EN_NPIECES] = {"Crypts", "Vespers", "Bivouac", "Tavern", "Ride", "Necromancer",
-                                                    "Winter", "Throne", "Tombs", "Dungeon"};
+        static const char *const ADV[EN_NPIECES] = {"Crypts", "Vespers", "Bivouac", "Tavern", "Necromancer",
+                                                    "Winter", "Throne", "Tombs", "Dungeon"};   /* (Ride gone, 2026-12-10) */
         int16_t p[P_NPARAMS];
         uint16_t pl;
         int a, k;
@@ -408,14 +408,15 @@ int main(void)
         CHECK(!strcmp(EN_NCHAR_NAME[EN_NNCHAR - 1], "Fire") && r > -45.0f && r < -25.0f && peak < 0.9f && peak == peak,
               "test_fire: rms %.1f dB, peak %.3f", (double)r, (double)peak);
     }
-    /* (drums P2, 2026-12-07) the drums' part, 4 minutes each: none in Vespers and Winter; the moderate ones (Tavern,
-     * Ride) their pattern, a rare one (Tombs) far fewer; never in Emerge; the timpani on the tonic or the fifth;
+    /* (drums P2, 2026-12-07) the drums' part, 4 minutes each: none in Vespers and Winter; the moderate one (Tavern;
+     * Ride too before it went) its pattern, a rare one (Tombs) far fewer; never in Emerge; the timpani on the tonic or
+     * the fifth;
      * the rest playing the same notes with the drums or without them (their own dice), and a mute silencing them */
     {
-        static const int AD[5] = {1, 3, 4, 6, 8};
-        int h[5], i, k;
+        static const int AD[4] = {1, 3, 5, 7};
+        int h[4], i, k;
         uint32_t ref = 0;
-        for (i = 0; i < 5; i++) {
+        for (i = 0; i < 4; i++) {
             int16_t pp[P_NPARAMS];
             uint16_t pl;
             en_piece(AD[i], pp, &pl);
@@ -432,10 +433,10 @@ int main(void)
             CHECK(!pc_emerge && !pc_tbad, "test_drums_where: %s, %d strikes in Emerge, %d timpani off the tonic and "
                   "fifth", en_piece_name(AD[i]), pc_emerge, pc_tbad);
         }
-        printf("  drums in 4 min: Vespers %d, Tavern %d, Ride %d, Winter %d, Tombs %d\n", h[0], h[1], h[2], h[3], h[4]);
-        CHECK(!h[0] && !h[3] && h[1] >= 100 && h[2] >= 100 && h[4] < h[1] / 4 && h[4] < h[2] / 4,
-              "test_drums_how_much: Vespers %d Winter %d (none), Tavern %d Ride %d (their pattern), Tombs %d (rare)",
-              h[0], h[3], h[1], h[2], h[4]);
+        printf("  drums in 4 min: Vespers %d, Tavern %d, Winter %d, Tombs %d\n", h[0], h[1], h[2], h[3]);
+        CHECK(!h[0] && !h[2] && h[1] >= 100 && h[3] < h[1] / 4,
+              "test_drums_how_much: Vespers %d Winter %d (none), Tavern %d (its pattern), Tombs %d (rare)", h[0], h[2],
+              h[1], h[3]);
         fresh();
         for (k = 0; k < 3; k++) {               /* Tavern: with its drums, without, muted; each in a process of its own,
                                                   * from the same state (en_init doesn't clear everything: two runs one
@@ -475,7 +476,7 @@ int main(void)
     /* (DUNGEONQUEST, colour T1) the output's colour, on and off, each in its own process from the same state: the
      * lows (under ~200 Hz) a larger share of the whole, the highs (over ~4 kHz) a smaller one, the peak below the clip */
     {
-        static const int AD[3] = {0, 2, 8};      /* (Crypts, Bivouac, Tombs: dark, bright, brightest) */
+        static const int AD[3] = {0, 2, 7};      /* (Crypts, Bivouac, Tombs: dark, bright, brightest) */
         int i, k;
         for (i = 0; i < 3; i++) {
             float got[2][3];
@@ -539,8 +540,8 @@ int main(void)
      * -8.6), never
      * hollow: summed to mono (the FM-1's own speaker), no more than 2 dB lost */
     {
-        static const int AD[3] = {0, 3, 4};      /* (Crypts, Tavern, Ride: the Organ, the Horn, the Strings under the
-                                                  * loudest Lead) */
+        static const int AD[3] = {0, 3, 8};      /* (Crypts, Tavern, Dungeon: the Organ, the Harmonium, the Horns;
+                                                  * Ride, the Strings under the loudest Lead, gone 2026-12-10) */
         int i, b, j;
         for (i = 0; i < 3; i++) {
             float hm = 0.0f, hs = 0.0f, em = 0.0f, es = 0.0f, am = 0.0f, as = 0.0f, sm, mono;
@@ -634,6 +635,50 @@ int main(void)
                   fg_odd, fg_n, fg_soff, fg_sn, moved);
         }
         cap_bar = 16, cap_beat = 4;
+    }
+    /* (DUNGEONQUEST, 2026-12-10) Tape, the cassette's patina: on Crypts at 100 the level within 1.5 dB of 0 and the
+     * peaks lower (the saturation); every recipe's own between 10 and 45, its range 0..100; the hiss alone (every
+     * layer at 0) about -50 dBFS at 100 while playing, and silent stopped */
+    {
+        float lv[2], pk[2];
+        int k, okr = 1;
+        for (k = 0; k < EN_NPIECES; k++) {
+            int16_t pp[P_NPARAMS];
+            uint16_t pl;
+            en_piece(k, pp, &pl);
+            okr &= pp[P_TAPE] >= 10 && pp[P_TAPE] <= 45;
+        }
+        CHECK(okr && en_param_info(P_TAPE)->lo == 0 && en_param_info(P_TAPE)->hi == 100, "test_tape: recipes 10..45");
+        for (k = 0; k < 2; k++) {
+            fresh();
+            piece(0);
+            en_set(P_TAPE, k ? 100 : 0);
+            en_play(1);
+            run(20.0f);
+            peak = 0.0f, sum2 = 0.0f;
+            run(10.0f);
+            pk[k] = peak, lv[k] = 10.0f * log10f(sum2 / (10.0f * 44100.0f * 2.0f) + 1e-12f);
+        }
+        printf("  tape Crypts: 0 %.1f dB peak %.3f, 100 %.1f dB peak %.3f\n", (double)lv[0], (double)pk[0], (double)lv[1],
+               (double)pk[1]);
+        CHECK(fabsf(lv[1] - lv[0]) < 1.5f && pk[1] < pk[0], "test_tape: Tape 100 %+.1f dB, peak %.3f over %.3f",
+              (double)(lv[1] - lv[0]), (double)pk[1], (double)pk[0]);
+        fresh();
+        piece(0);
+        en_set(P_CHORD, 0), en_set(P_SEQ, 0), en_set(P_SEQ2, 0), en_set(P_LEAD, 0), en_set(P_DRUMS, 0);
+        en_set(P_CRACKLE, 0), en_set(P_TAPE, 100);
+        en_play(1);
+        run(3.0f);
+        peak = 0.0f, sum2 = 0.0f;
+        run(5.0f);
+        lv[0] = 10.0f * log10f(sum2 / (5.0f * 44100.0f * 2.0f) + 1e-12f);
+        en_play(0);
+        run(3.0f);
+        peak = 0.0f;
+        run(2.0f);
+        printf("  tape hiss: %.1f dBFS playing, peak %.6f stopped\n", (double)lv[0], (double)peak);
+        CHECK(lv[0] > -54.0f && lv[0] < -46.0f && peak < 1e-4f, "test_tape: hiss %.1f dBFS, stopped peak %.6f",
+              (double)lv[0], (double)peak);
     }
     printf(fails ? "dq: %d FAILED\n" : "dq: ok\n", fails);
     return fails != 0;
