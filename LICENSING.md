@@ -1,10 +1,11 @@
-# NACHTFAHRT licensing
+# DUNGEONQUEST licensing
 
-NACHTFAHRT is free software under the GNU General Public License, version 3 only
-(`GPL-3.0-only`, full text in `LICENSE`). It is a fork of [DUB-1](https://github.com/sbegueria/fm1-dub), itself a
-fork of [AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal (GPL-3.0-only), which is built on
-Felucca's platform layer (through X0X and FoMni), and keeps their licence. If you distribute NACHTFAHRT, or firmware
-derived from it, you must give your recipients its complete corresponding source under the same licence.
+DUNGEONQUEST is free software under the GNU General Public License, version 3 only
+(`GPL-3.0-only`, full text in `LICENSE`). It is a fork of [NACHTFAHRT](https://github.com/FartyPants/fm1-nachtfahrt),
+itself a fork of [DUB-1](https://github.com/sbegueria/fm1-dub), a fork of [AMB-1](https://github.com/charlesvestal/fm1-amb)
+by Charles Vestal (GPL-3.0-only), which is built on Felucca's platform layer (through X0X and FoMni), and keeps their
+licence. If you distribute DUNGEONQUEST, or firmware derived from it, you must give your recipients its complete
+corresponding source under the same licence. The choirs' wavetables are CC BY 4.0 (below).
 
 ## Where the code comes from
 
@@ -23,7 +24,7 @@ derived from it, you must give your recipients its complete corresponding source
 | Stereo Rain, the Atmosphere of a recording of rain: the SEA5 decoder in `firmware/src/dsp/amb.c` (`rl_group`), the loop `firmware/src/dsp/rainloop.c`, made by `tools/make_rainloop.c` | SEA, [Daninet/sea-codec](https://github.com/Daninet/sea-codec) (Copyright (c) 2025 Dani Biro), as in M-VAVE's [fm1_open](https://github.com/m-vave/fm1_open) (its decoder and quantiser table, modifications Copyright (c) 2026 M-VAVE), written again in this engine's integer arithmetic; the loop is the author's own recording | MIT (the SEA code and table, in this GPL-3.0-only work); the recording: the author's |
 | Water, the Atmosphere of the water at Umeda (`firmware/src/dsp/amb.c`: `WL_BQ`, `wl_tick`; the fit: `tools/water_fit.py`) | filters fitted to the spectrum of the author's own recording; no sample is stored | GPL-3.0-only |
 | The idea of a browser emulator for FM-1 firmware (`web/emu/`) | [Groove OS](https://www.groove-os.com/) by Peter Gombos, whose site runs its firmware in the browser; no code from it | credit only |
-| Everything else in `firmware/src/{app,dsp}`, `tests/` | AMB-1, as changed for DUB-1 and then NACHTFAHRT | GPL-3.0-only |
+| Everything else in `firmware/src/{app,dsp}`, `tests/` | AMB-1, as changed for DUB-1, NACHTFAHRT and then DUNGEONQUEST | GPL-3.0-only |
 
 ## The choir wavetables (VocalSet)
 

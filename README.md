@@ -1,141 +1,139 @@
-# NACHTFAHRT for the M-VAVE FM-1
+# DUNGEONQUEST for the M-VAVE FM-1
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Q5Q5MOB4M)
+*[Version française](README.fr.md)*
 
-![NACHTFAHRT](docs/img/site/banner.jpg)
+![DUNGEONQUEST's screens: the launch screen, Crypts and Tombs playing, the Drone's page, the effects grid, PERFORM, Drums & Tape](docs/img/dq/screens.png)
 
-**[Install](https://fartypants.github.io/fm1-nachtfahrt/install/)** (Chrome or Edge, also Chrome on Android or Chromebook; the FM-1
-on USB) · **[Try it in the browser](https://fartypants.github.io/fm1-nachtfahrt/emu/)** ·
-**[Manual](https://fartypants.github.io/fm1-nachtfahrt/manual/)** ·
-**[Website](https://fartypants.github.io/fm1-nachtfahrt/)**
+## What is it?
 
-## What the fahrt?
-NACHTFAHRT turns the M-VAVE FM-1 into a generative Berlin School machine, after the 1970s music of
-Tangerine Dream, Klaus Schulze and Ashra: long, hypnotic pieces, repeating synthesizer sequences,
-slowly evolving hypnotic textures, a strong sense of space. It plays itself from the moment it's switched on, but you
-can play with it: the white keys give you the melody, always in the piece's key.
-It was called BERLIN while it was being built; but NACHTFAHRT (however you want to pronounce it) is just the right name.
+DUNGEONQUEST turns the M-VAVE FM-1 into a generative **dungeon synth** machine, after the 1990s tapes of the genre:
+church organs and choirs in the dark, plucked harps and lutes, slow modal melodies, bells, wind and dripping water,
+a worn cassette's hiss over it all. It has **nine adventures** (Crypts, Vespers, Bivouac, Tavern, Necromancer, Winter,
+Throne, Tombs, Dungeon), each in its own mode, metre and instruments, and each plays for ever, never quite the same.
 
-## VIDEO (click to play)
+Let it run for hours, or join in: the white keys play the melody, always in the adventure's mode; play a few notes
+and pause, and the Lead answers you. The black keys bring thunder, a war drum, a toll, the full organ, or the music
+heard from another hall.
 
-[![NACHTFAHRT on the FM-1 — watch on YouTube](docs/img/site/video.jpg)](https://youtu.be/OLXYHRydniw)
+DUNGEONQUEST is a fork of [NACHTFAHRT](https://github.com/FartyPants/fm1-nachtfahrt), FartyPants' generative Berlin
+School firmware for the FM-1. It keeps NACHTFAHRT's engine (the arc, the sequences, the Lead's calls and answers, the
+filter motion, the effects) and its platform, and replaces its music: modes, melodies, instruments, atmospheres,
+drums, colours and screen are DUNGEONQUEST's own.
 
-## Why?
-Cranky Man loves this "Berlin School" thing, with all its repetition and echoing, evolving plucks and drones and whatnots, because it puts him to sleep, and if there is one thing that a Cranky Man needs, it is sleep. Lots of it. Usually around 15 hours per week. And now it can put you to sleep, too!
+**Status:** work in progress, no release yet. It runs on the FM-1 (installed from a build, see below) and in a
+browser emulator built from the same code.
 
-<img width="1102" height="709" alt="image" src="https://github.com/user-attachments/assets/f64bdf21-ec1d-4225-835f-0af762f5a676" />
+## The adventures
 
-The whole idea behind this music generator is that IF you are NOT put to sleep by the lead sound (which invents its own melody), then when you start playing, it will listen, and then respond to your musical "call" with its own version of the musical phrase.
+| # | Adventure | Mode, metre, tempo | Drone · Sequence · Sequence 2 · Lead | Atmosphere | Drums |
+|---|---|---|---|---|---|
+| 1 | **Crypts** | C Phrygian, 4/4, 60 | Organ · Harp · Low Bell · Horn | Drops | rare, ritual |
+| 2 | **Vespers** | D Dorian, 4/4, 64 | Monks · Bells · – · Voice in organum | Bells | none |
+| 3 | **Bivouac** | E Dorian, 3/4, 72 | Strings · Harp · – · Lute | Fire | rare, procession |
+| 4 | **Tavern** | D Mixolydian, 6/8, 66 | Harmonium · Dulcimer · Pizz · Pipes and Fiddle in dialogue | Fire | a frame drum, dancing |
+| 5 | **Necromancer** | F Phrygian dominant, 4/4, 62 | TapeChoir · Bells · Low Bell · low Bells | Wraiths | rare, ritual |
+| 6 | **Winter** | A Minor, 4/4, 66 | Strings · Harp · – · Celesta | Wind | none |
+| 7 | **Throne** | D Minor, 3/4, 64 | Organ · Virginal · Organ Ped · Horns in organum | Wind | rare, procession |
+| 8 | **Tombs** | B Phrygian dominant, 4/4, 90 | TapeChoir · Lute · Low Bell · Shawm | Cave | rare, ritual |
+| 9 | **Dungeon** | E Minor, 4/4, 70 | Horns · Harp · Low Harp · Harp and Flute in unison | Drops | rare, ritual |
 
-## What it does?
-- a **Sequence** of up to 16 steps on a plucked analog-style voice (2600, Moog, Synthi, Pulse, Glass), a
-  plucked string (Pluck) or one of ten FM voices (fm1_open's recipes: FM Keys, FMMarimba, FM Vibes and more),
-  its filter wandering slowly, its notes **repeated** at the echo's times (a dotted eighth by default, the
-  classic Berlin School echo), so sparse notes fill in the spaces;
-- **Sequence 2**, often a step shorter, so the two drift apart and meet again, and with Motion an octave up or
-  down now and then, for a section;
-- a **Drone**: a chord on two banks of voices (Organ, Strings, Horn, Saws, Glass, or a Choir whose vowel moves
-  with the Drone's filter) with a pedal under it, a
-  phaser and a slow walk from chord to chord;
-- a **Lead**: one gliding voice (Odyssey, Mini, Flute, Theremin, Synthi, three FM voices, or a Choir) playing dreamy calls and answers deep in
-  the reverb and the echo; it remembers its motifs and returns to the piece's theme (how much it keeps: **Memory**).
-  You can also play it on the white keys, in the scale: three notes or more and a pause become its theme, and its
-  next ideas grow out of yours, straying further until they are its own again;
-- an **Atmosphere**: Wind, Surf, Space, Air, Tape, Drops, Hail, Stereo Rain (a recording of rain) or Water (a recording of the water at Umeda) (or none);
-- an **arc**: a piece opens from the drone (each layer's filter rising from closed), flows, lets the Lead take
-  over and crosses a bridge in the middle, where the layers' filters part and come together. It never ends by
-  itself: it repeats for ever;
-- **filter motion**: every layer's filter moves on its own clock, always relative to where you've set its
-  Cutoff, so the layers diverge and converge, and you can turn the knob at any moment. The screen shows it.
+Every instrument can be changed on the FM-1 (ALGORITHM on a layer's page), and each adventure remembers how you left
+it once saved.
 
-Listen, and play: let it run for hours, or join in. Play the melody on the white keys over the sequences and the
-drone, sweep the filters on the black keys, pick a piece, change its key and tempo, thin or fill the sequences,
-push the echo, mute and solo the layers.
+## What it plays
 
-NACHTFAHRT is a fork of [DUB-1](https://github.com/sbegueria/fm1-dub), itself a fork of
-[AMB-1](https://github.com/charlesvestal/fm1-amb), Charles Vestal's generative ambient firmware for the FM-1. It
-keeps their platform, panel, echo, plate and much of the engine.
-
-**Status: version 1.0** (see [the releases](https://github.com/FartyPants/fm1-nachtfahrt/releases)). It
-runs on the FM-1, installed from the [web installer](https://fartypants.github.io/fm1-nachtfahrt/install/), and in the
-[browser emulator](https://fartypants.github.io/fm1-nachtfahrt/emu/), from the same code.
-
-## The pieces
-
-| # | Piece | After | Key, tempo | |
-|---|---|---|---|---|
-| 1 | Timewind | Schulze, *Bayreuth Return* | D minor, 96 | Two sequences of 16 and 15, an organ through the phaser, a long opening (the Sequence's filter takes 32 bars to open), a wider reverb |
-| 2 | Wahnfried | Schulze, *Wahnfried 1883* | B♭ Dorian, 80 | Strings drifting, the roots walking with no home, a faint heartbeat of sequences under them, a theremin lead; the Drone's filter is the main movement |
-| 3 | Phaedra | Tangerine Dream, *Phaedra* | D minor, 149 | A Moog bass line of 16 over a second line of 15, a choir, flutes, much filter movement; the Sequence opens over 16 bars, Sequence 2 is straight in |
-| 4 | Rubycon | Tangerine Dream, *Rubycon* | F minor, 144 | Dark organ, two sequences of 8 (the 2600, two octaves down) and 7 rising out of the drone, the Synthi lead: the Sequence opens over 16 bars, Sequence 2 after it, over 32 |
-| 5 | Stratosfear | Tangerine Dream, *Stratosfear* | E minor, 138 | Brighter and driving, two sequences interlocking, straight in, the Lead forward |
-| 6 | Sunrain | Ashra, *New Age of Earth* | D major, 130 | The most hopeful: sequences of 8 and 7, both echo repeats at full, bright strings, surf; straight in |
-| 7 | Mirage | Schulze, *Mirage* | F♯ minor, 95 | Icy glass sequences of 12 and 11 opening slowly (16 and 24 bars), a deep phaser, a long reverb, sparse |
-| 8 | Cyborg | Schulze, *Cyborg* | C Phrygian, 70 | Early and raw: deep organ drones beating, a quiet sequence (level 20), no Sequence 2; the theremin Lead up front (level 70); the Drone's filter moves widely |
-| 9 | Sakura Rain | After the spring in Osaka. Added in v. 0.9.8 | B♭ Dorian, 80 | Long evolving ambient piece. Leave it play to discover the hidden melody. Calm arpeggios from the 2600 and Sub, strings that wander through the Dorian scale and Japanese favorite Royal Road progression. A low pitched theremin glides above it all, singing like a human voice. Made by Cranky Man as a reminder of the numerous springs he spent in Osaka. The rain and wind cause delicate pink petals to fall rapidly from trees, turning streets into a pink carpet. The blossoms peak and fall within a week or two. This brevity reminds Cranky Man to appreciate the present moment, finding a bittersweet beauty in the knowledge that nothing lasts forever |
-| 10 | Umeda | Nod to the environmental sound of the plaza of Umeda. Added in v. 1.0 | F♯ major pentatonic, 50, Yo C# scale lead piano. | Kankyō Ongaku, after the soundscape of the plaza of Umeda: a grand piano plays a slow motive and wanders from it within the scale, over a quiet organ; the arpeggios are piano too, and swell and thin slowly. Made by Cranky Man as a nod to architect Mr. Tadao Ando and inspired by the sound one can constantly hear when walking under Grant Front, at “Umekita Square,” adjacent to the North Exit of JR Osaka Station. Cranky Man walked that road hundreds of times on his way to the City Bakery for his morning coffee, at super-early hours around 11 a.m.-ish (kind of his morning record). If you want the real Cranky Man Umeda experience, press Save and select with Algorithm knob "Water" which is an exact recreation of the white noise the cascading water at the plaza makes, heard when you are sitting down in the Umekita cellar. Derived from his own audio recordings.|
-
-NACHTFAHRT is not connected with any of these artists, architects, or anybody like that. Don't get your hopes up. 
+- a **Drone**: a chord on Organ (a church's full chorus), Strings, Horns, Harmonium, or one of two choirs of real
+  singers, the Monks (men) and the TapeChoir (men and a woman an octave up, on a worn tape), with a pedal under it;
+  the chords walk in the mode, bare fifths at first, richer (sus4, add9, sevenths) as the adventure goes on;
+- a **Sequence** and a **Sequence 2**: plucked and struck figures that carry the rhythm (Harp, Lute, Virginal,
+  Dulcimer, Bells, Celesta; Low Harp, Pizz, Low Bell, Sub, Organ Ped): arpeggios in an arch, danced drones, grounds,
+  fifths, pedals, one figure a bar, a note turned now and then;
+- a **Lead**: a modal melody in calls and answers, with medieval rhythms, cadences on the final, a raised leading
+  note, a Landini cadence or a trill now and then; held voices (Flute, Recorder, Shawm, Fiddle, Horn, Voice, Pipes)
+  or plucked and struck ones (Lute, Harp, Virginal, Bells, Celesta), alone or with a second voice (organum, octave,
+  unison or dialogue). Play it on the white keys: three notes or more and a pause become its theme;
+- an **Atmosphere**: Wind, Bells, Wraiths, Air, Cave, Drops, Hail, Stereo Rain, Water or Fire;
+- **drums**: timpani, toms, frame drums, a bass drum, a field drum, a gong: ritual strokes, processions, a dance;
+- **Tape**: a worn 90s cassette over the mix, wow, saturation and hiss, from clean to a copy of a copy;
+- an **arc** that never ends: Emerge (the layers come in), Flow, Solo (the Lead and the drums to the fore) and
+  Bridge (the layers part and come back), and every layer's brightness wandering on its own clock.
 
 ## In short
 
 | | |
 |---|---|
-| White keys | Play the Lead, in the piece's scale (the key it sounds is lit) |
-| Black keys | Eleven effects, each while held (lit; dark while held): Take-off, Supernova, Twitter, Repeat, Shimmer, Freeze, Octave, Return, then Rise, Close, Transpose (in PERFORM: the solos) |
-| PLAY · REC · EDIT | Play / rest · a tap: hold (the echo repeats what it holds), held: the effects grid (16 effects on the white keys) · a tap: the Chords page, held: the next chord |
-| SEL | PERFORM: the knobs Filter, Wet, Energy, Sweep; white 1–5 mute the Drone, Sequence, Lead, Sequence 2, Atmosphere; black 1–5 solo them; white 6 held: the levels; white 7–11 held: Sweep, Open, Shut, Drop (both sequences out), Echo; the top key (G): the Lead forgets its ideas and its theme. Held: Lock |
-| HOME | The Nachtfahrt page (Filter, Evolve, Motion, Drift); again, the Key page (Tempo, Root, Mode, Transpose) |
-| ENV | The Drone (Pedal, Reso, Phaser, Attack); again, its sound (Colour, Release, Reverb, Echo); again, its Move page (Width, Time, Rate, Intro) |
-| ARP | The Sequence (Density, Octave, Length, Grid); again, its sound (Cutoff, Decay, Reverb, Echo); again, its Repeats (Repeat A, A time, Repeat B, B time); again, its Move page |
-| LFO | The Lead (Phrases, Octave, Glide, Vibrato); again, its sound (Tone, Attack, Reverb, Echo); again, its Move page |
-| SEQ | Sequence 2 (Chance, Octave, Length, Level); again, its sound; again, the Pattern page (write the steps on the keys); again, its Move page |
-| SAVE | The Atmosphere (Density, Width, Drift, Air); again, its sound (Colour, Ring, Reverb, Echo); again, its Move page |
-| FX | Space (Echo, Echo time, Feedback, Reverb); again, the Echo page (Blur, Tone, Width, Size) |
-| GLO | Setup (Tune, MIDI out, Lights, Save); again, the Arc (Lead in, Bridge, Arc, Memory). Held: save; held on: the piece back to its recipe |
-| ALGORITHM | On a layer's page, its voice (the Atmosphere: its character) |
-| PRESETS | The piece |
-| SELECT | On a layer's pages, its level; on the Nachtfahrt page, Energy (elsewhere nothing) |
-| OCT− / OCT+ | On the Sequence's, the Lead's and Sequence 2's pages, its octave (lit while it's above or below where the piece was loaded) |
+| White keys | Play the Lead, in the adventure's mode (the key it sounds is lit) |
+| Black keys | Eleven effects, each while held: Thunder, Roll, War drum, Call (the atmosphere's sound), Repeat, Shimmer, Freeze, Octave, Tutti (the full organ), Distant (from another hall), Organum (the sequences doubled a fifth above) |
+| PLAY · REC · EDIT | Play / rest · a tap: hold, held: the effects grid (16 effects on the white keys) · a tap: the Chords page, held: the next chord |
+| SEL | PERFORM: the knobs Filter, Wet, Energy, Sweep; white 1–5 mute the Drone, Sequence, Lead, Sequence 2, Atmosphere, black 1–5 solo them; white 12 and black 9 the drums; white 6 held: the levels; the top key: the Lead forgets its ideas. Held: Lock |
+| HOME | The DungeonQuest page (Filter, Evolve, Motion, Drift); again, the Key page (Tempo, Root, Mode, Transpose) |
+| ENV | The Drone (Pedal, Room, Swell, Attack); again, its sound; again, its Move page |
+| ARP | The Sequence (Density, Octave, Length, Grid); again, its sound; again, its Repeats; again, its Move page |
+| LFO | The Lead (Phrases, Octave, Glide, Vibrato); again, its sound; again, its Move page |
+| SEQ | Sequence 2 (Chance, Octave, Length, Level); again, its sound; again, the Pattern page; again, its Move page |
+| SAVE | The Atmosphere; again, its sound; again, its Move page; again, Drums & Tape |
+| FX | Space (Echo, Echo time, Feedback, Reverb); again, Blur, Tone, Width, Size |
+| GLO | Setup (Tune, MIDI out, Lights, Save); again, the Arc (Lead in, Bridge, Arc, Memory). Held: saves all nine adventures; held on: the adventure back to its recipe |
+| ALGORITHM · PRESETS · SELECT | A layer's instrument · the adventure · a layer's level |
 
-The [manual](docs/MANUAL.md) has the rest.
+The [manual](docs/MANUAL.md) has the rest: every page, knob and key, the arc, the adventures, MIDI, saving and
+troubleshooting.
+
+## Installing
+
+DUNGEONQUEST is installed like any FM-1 firmware: build `build/amb.fwsc` (below), then write it to the FM-1 with
+M-VAVE's flasher (M-Flasher) or over USB with `python3 tools/fm1_install.py build/amb.fwsc`. To go back to the
+factory firmware, flash M-VAVE's own; [BUILDING.md](BUILDING.md) also covers recovering an FM-1 that won't start.
+A new version may reset what you saved, when its adventures change.
 
 ## Building and testing
 
-The toolchain is the same as DUB-1's (see [BUILDING.md](BUILDING.md) and [EMULATOR.md](EMULATOR.md)):
+The toolchain is NACHTFAHRT's (see [BUILDING.md](BUILDING.md) and [EMULATOR.md](EMULATOR.md)); build the host
+programs with clang (`CC=clang`):
 
 ```
-tests/run_tests.sh      # the engine, the platform pieces, the app in a simulator, the web builds
-web/emu/build.sh        # the browser emulator: build/emu (serve it, open index.html)
-./build.sh              # build/amb.fwsc, for the FM-1
-python3 tools/fm1_install.py build/amb.fwsc     # install it over USB
+CC=clang tests/run_tests.sh   # the engine, the app in a simulator, the scenarios
+web/emu/build.sh              # the browser emulator: build/emu (serve it, open index.html)
+./build.sh                    # build/amb.fwsc, for the FM-1
 ```
 
-`build/host/amb_host SCRIPT OUTDIR` runs the whole app on a computer from a script
-(`tests/scenarios/*.amb`), with audio and screenshots coming out; `build/host/en_render OUT.wav SECS piece=N`
-renders the engine alone.
+`build/host/amb_host SCRIPT OUTDIR` runs the whole app on a computer from a script (`tests/scenarios/*.amb`), with
+audio and screenshots coming out.
 
 ## Credits
 
-NACHTFAHRT is a fork of [DUB-1](https://github.com/sbegueria/fm1-dub), a fork of
-[AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal (GPL-3.0-only): the echo chain, the plate,
-the pieces system, the chord walk, the UI and the platform come from there. The reverb is Jon Dattorro's plate
-("Effect Design, Part 1", JAES 1997), as in [FoMni-1](https://github.com/charlesvestal/fm1-fomni); Shimmer's
-octave shifter follows OCT UP and its SHIMMER in [Felucca](https://github.com/hugelton/Felucca)'s performance layer
-(Leo Kuroshita, Hügelton Instruments; also in [Skiff](https://github.com/illuminus5/skiff)); the Drone's Choir
-follows VOICE in Felucca (`eng_formant.c`, GPL-3.0; Klatt's cascade; its vowel table, after Hillenbrand et al.); the granular
-cloud (Freeze) follows the design of CLOUD in [JIANT](https://github.com/juanjiant-bit/JIANT) (GPL-3.0); Pluck's
-string follows `pluck.c` in M-VAVE's [fm1_open](https://github.com/m-vave/fm1_open) (after DaisySP's String,
-Electrosmith and Emilie Gillet; MIT); the FM voices play the demo recipes of `app/presets.c` in fm1_open (M-VAVE;
-GPL-3.0), their envelopes after MSFA (Google's DX7 model; Apache-2.0); Wind's pink and Surf's brown noise and Drops' drops follow NOISE in
-[Skiff](https://github.com/illuminus5/skiff) (`eng_noise.c`, Leo Kuroshita, Hügelton Instruments; GPL-3.0; Paul Kellet's
-pink filter); the Tape
-atmosphere is DUB-1's crackle, after Bahadirhan Kocer's "Using Resonators in Live". The way the sequence is
-played (a root accented, sparse notes, a dotted-eighth repeat as loud as the note, two delays) owes much to
-Synth Seeker's videos on Berlin School sequencing. (The Bob Ross of Berlin School) The platform (hardware layer, USB, update loader, storage,
-installer) is [Felucca](https://github.com/hugelton/Felucca)'s by Leo Kuroshita (Hügelton Instruments), by way
-of [X0X](https://github.com/charlesvestal/fm1-x0x), FoMni-1, AMB-1 and DUB-1. The idea of running FM-1 firmware
-in the browser comes from [Groove OS](https://www.groove-os.com/). GPL-3.0-only; see [LICENSING.md](LICENSING.md).
-The concept, compositions and snoring you hear in your head is Cranky Man himself.
+DUNGEONQUEST is by Polo, made with Claude (Anthropic) as a coding partner. It stands on the work of many others:
 
-M-VAVE and FM-1 are trademarks of their owners. NACHTFAHRT is not affiliated with M-VAVE or Hügelton Instruments.
+- **[NACHTFAHRT](https://github.com/FartyPants/fm1-nachtfahrt)** by FartyPants (Cranky Man): the engine DUNGEONQUEST
+  grew from (the arc, the sequences, the Lead's calls and answers and its memory, the filter motion, the effects
+  grid, PERFORM, the screen reader, the browser emulator); its own recordings of rain and of the water at Umeda are
+  the Stereo Rain and Water atmospheres. NACHTFAHRT is a fork of [DUB-1](https://github.com/sbegueria/fm1-dub), a
+  fork of [AMB-1](https://github.com/charlesvestal/fm1-amb) by Charles Vestal: the echo chain, the pieces system,
+  the chord walk, the UI.
+- **[Felucca](https://github.com/hugelton/Felucca)** by Leo Kuroshita (Hügelton Instruments): the platform (hardware
+  layer, USB, update loader, storage, installer), by way of [X0X](https://github.com/charlesvestal/fm1-x0x) and
+  [FoMni-1](https://github.com/charlesvestal/fm1-fomni); Shimmer's octave shifter after Felucca's OCT UP; the
+  atmospheres' noise after NOISE in [Skiff](https://github.com/illuminus5/skiff) (Paul Kellet's pink filter); flash
+  and update fixes from [felucca-bsp](https://github.com/hugelton/felucca-bsp) and
+  [fm1-gm](https://github.com/jartificer/fm1-gm).
+- **[GR!MM](https://github.com/teonocalt-cloud/grimm)**: the choirs, singers measured from real voices (Gregorian,
+  Nuns and Cathedral), for the Monks, the TapeChoir and the Lead's Voice.
+- **[VocalSet: A Singing Voice Dataset](https://doi.org/10.5281/zenodo.1442513)** by Julia Wilkins, Prem
+  Seetharaman, Alison Wahl and Bryan Pardo (Northwestern University, 2018), CC BY 4.0: the recordings the choirs'
+  wavetables are made from (changed: single cycles measured from them; see [LICENSING.md](LICENSING.md)).
+- **[AISLING](https://github.com/stephencummins/fm1-aisling)** by Stephen Cummins: the audio rendered a block ahead;
+  its medieval instruments on the FM-1 were a source of ideas.
+- The plate reverb is Jon Dattorro's ("Effect Design, Part 1", JAES 1997), as in FoMni-1; the plucked strings
+  follow `pluck.c` in M-VAVE's [fm1_open](https://github.com/m-vave/fm1_open) (after DaisySP's String, Electrosmith
+  and Emilie Gillet; MIT); Freeze's granular cloud follows CLOUD in [JIANT](https://github.com/juanjiant-bit/JIANT);
+  Stereo Rain is decoded with [SEA](https://github.com/Daninet/sea-codec) (Dani Biro).
+- Fonts (SIL OFL 1.1): Alegreya SC (The Alegreya Project Authors), Pirata One (Rodrigo Fuenzalida, Nicolas Massi),
+  UnifrakturMaguntia (j. 'mach' wust).
+- The screen reader speaks the protocol of the [FM-1 Screen Reader](https://charlesvestal.github.io/fm1-reader/);
+  the idea of running FM-1 firmware in the browser comes from [Groove OS](https://www.groove-os.com/).
+
+GPL-3.0-only, see [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md) for where every part comes from. The choirs'
+wavetables are CC BY 4.0.
+
+M-VAVE and FM-1 are trademarks of their owners. DUNGEONQUEST is not affiliated with M-VAVE, Hügelton Instruments, or
+the authors of the works above.

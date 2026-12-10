@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Run tests/run_tests.sh and pass only if the failing tests are exactly the ones named (the known, recorded
-# failures while BERLIN is half built: docs/BASELINE.md, the plan's "expected-red" notes):
+# failures while BERLIN is half built: the plan's "expected-red" notes):
 #   tools/suite_gate.sh recipe-prints app
 cd "$(dirname "$0")/.."
 mkdir -p build
