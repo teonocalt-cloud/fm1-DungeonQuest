@@ -7,26 +7,41 @@
 <meta name="description" content="DUNGEONQUEST, a generative dungeon synth firmware for the M-VAVE FM-1, in your browser: the same code the FM-1 runs.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Alegreya+SC:wght@500;700&family=Pirata+One&family=UnifrakturMaguntia&display=swap">
 <style>
-/* the screen's colours: a dark room, a cold teal (ui.c's K_*); the FM-1 itself stays as it is.
-   --muted and --river-2 read at 4.5:1 or more on the ground and on the cards */
-:root { --ground: #10141a; --ink: #dee4e8; --muted: #9aa8b6; --rule: #2e3846; --accent: #5cc4cc; --river: #2b6e72; --river-2: #5cc4cc;
-        --green-1: #1e4648; --card: #1e252f; --focus: #5cc4cc; color-scheme: dark; }
-body { background: var(--ground); color: var(--ink); margin: 0; padding-inline: 16px; padding-block: 28px 48px;
-       font: 400 16px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-main { max-width: 1040px; margin: 0 auto; }
-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1.2rem; margin: 0 0 1rem; }
-h1 { font-size: 2rem; font-weight: 300; line-height: 1.1; letter-spacing: .06em; margin: 0; }
-header p { margin: 0; color: var(--muted); }
-header nav { margin-left: auto; display: flex; gap: 1rem; }
-header nav a[aria-current] { text-decoration: none; color: var(--river-2); }
-a { color: var(--ink); text-decoration-color: var(--river-2); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* VOICE: a grimoire's page, quiet and dark, for a machine that plays dungeon synth by itself.
+   IDEA: the FM-1's own screen (ui.c's "Grimoire"): an illuminator's pigments on a warm ink black.
+   PICTURE: the FM-1 itself, in a frame like the launch screen's, the page around it a manuscript.
+   COLOUR and TYPE: ink black, bone, vermilion rubrics; each layer its pigment (ui.c's K_*). UnifrakturMaguntia
+   for the name, Pirata One for headings, Alegreya SC for labels, Alegreya to read.
+   LAYOUT: the name and a line, the FM-1 large, its bar and reader, then the help in columns. The FM-1 is drawn as it
+   is. --dim reads at 4.5:1 or more on the ground and on the panels */
+:root { --ground: #0b0807; --panel: #1d1612; --panel-2: #261d17; --line: #4a382e; --ink: #eee2ca; --dim: #b09a82;
+        --verm: #e4422e; --verm-2: #f0684f; --gold: #e2c478;
+        --drone: #d49e42; --seq: #62ac8a; --lead: #ec5a44; --seq2: #8aa6e4; --atmos: #b3ab9c; --drums: #c97a4e; --hold: #c98abd;
+        --focus: #e2c478; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--ground); }
+body { background: radial-gradient(ellipse at 50% 0%, #1a120e 0%, var(--ground) 60%) no-repeat, var(--ground); color: var(--ink);
+       margin: 0; padding-inline: 16px; padding-block: 24px 56px; font: 400 17px/1.55 "Alegreya", Georgia, serif; overflow-x: clip; }
+main { max-width: 1060px; margin: 0 auto; }
+b, strong { font-weight: 500; color: var(--ink); }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1.5rem; align-items: end; margin: 0 0 .6rem; }
+h1 { font: 400 clamp(2.6rem, 7vw, 3.6rem)/1 "UnifrakturMaguntia", "Pirata One", serif; color: var(--verm); margin: 0; letter-spacing: .01em;
+     text-shadow: 0 2px 0 #000; }
+header p { margin: 0; color: var(--dim); font-style: italic; grid-column: 1 / -1; max-width: 64ch; }
+header nav { grid-row: 1; grid-column: 2; display: flex; gap: 1.2rem; font: 500 1rem "Alegreya SC", Georgia, serif; padding-bottom: .4rem; }
+.filet { position: relative; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent); margin: 1rem 0 1.4rem; }
+.filet::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; background: var(--verm); transform: translate(-50%, -50%) rotate(45deg); }
+a { color: var(--ink); text-decoration-color: var(--verm); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+a:hover { color: var(--verm-2); }
 a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* on a phone held upright the FM-1 goes edge to edge, and no narrower than 388 px: its buttons then sit 24 px
-   apart (WCAG target size); on a narrower phone its frame scrolls sideways (the page does not) */
-@media (max-width: 440px) { .frame { margin-inline: -16px; overflow-x: auto; } .device { min-width: 388px; } }
+/* the FM-1 in a frame: a double rule, as on the launch screen. On a phone held upright the FM-1 goes edge to edge, and no
+   narrower than 388 px: its buttons then sit 24 px apart (WCAG target size); on a narrower phone it scrolls sideways */
+.frame { padding: 14px; border: 1px solid var(--line); outline: 1px solid #2c211b; outline-offset: -6px; background: #120d0b;
+         box-shadow: 0 18px 40px -20px #000; }
+@media (max-width: 440px) { .frame { margin-inline: -16px; padding: 6px; overflow-x: auto; border-inline: 0; } .device { min-width: 388px; } }
 .device { position: relative; width: 100%; aspect-ratio: 1000 / 640; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .device:focus { outline: none; }
 .device:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4.4% / 6.9%; }
@@ -36,7 +51,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .hit { position: absolute; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px; pointer-events: auto; }
 .hit.knob { cursor: ns-resize; border-radius: 50%; }
 .hit:focus { outline: none; }
-.hit:focus-visible { outline: 3px solid #f28a5a; outline-offset: 2px; }
+.hit:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .device svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .device canvas { position: absolute; left: 31.8%; top: 9.6875%; width: 20%; height: 31.25%; image-rendering: pixelated; background: #000; border-radius: 2px; }
 .ctl { cursor: pointer; }
@@ -44,55 +59,83 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .btnface { transition: fill .06s; }
 .lit .btnface { fill: #f28a5a; }
 .lit text.btn { fill: #2a140a; }
-.held .btnface, .held .keyface { stroke: #f28a5a; stroke-width: 3; }
-.latched .btnface { stroke: #6fc3ff; stroke-width: 3; }
+.held .btnface, .held .keyface { stroke: var(--verm); stroke-width: 3; }
+.latched .btnface { stroke: var(--gold); stroke-width: 3; }
 .keyface { transition: fill .06s; }
 .lit .keyface.white { fill: #f6b48e; }
 .lit .keyface.black { fill: #4cc3b6; }
 @media (prefers-reduced-motion: reduce) { .btnface, .keyface { transition: none; } }
-.start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 11, 13, .55); border-radius: 4.4% / 6.9%; }
-.start button { font: 400 1.2rem "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; padding: .6em 1.6em;
-                border: 1px solid var(--ink); background: var(--river); color: var(--ink); cursor: pointer; }
-.start button:focus-visible { outline: 3px solid #fdf9e4; outline-offset: 3px; }
+.start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 8, 7, .62); border-radius: 4.4% / 6.9%; }
+.start button { font: 400 1.6rem "Pirata One", Georgia, serif; letter-spacing: .02em; padding: .35em 1.5em; min-height: 44px;
+                border: 1px solid var(--gold); outline: 1px solid var(--verm); outline-offset: 3px; background: #7c1d12; color: var(--ink);
+                cursor: pointer; box-shadow: 0 6px 18px -6px #000; }
+.start button:hover { background: #9a2416; }
+.start button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .start[hidden] { display: none; }
-.turn { display: none; margin: 0 0 .8rem; color: var(--muted); font-size: .92rem; }
+.turn { display: none; margin: 0 0 .8rem; color: var(--dim); font-size: .95rem; }
 @media (orientation: portrait) and (max-width: 700px) { .turn { display: block; } }
 .start button:disabled { opacity: .6; cursor: progress; }
-.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; margin: .9rem 0 0; color: var(--muted); font-size: .92rem; }
-.bar button, .reader button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--ink); padding: .3em .8em; cursor: pointer; }
-.bar button[aria-pressed="true"] { background: var(--river); }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; margin: 1rem 0 0; color: var(--dim); font-size: .95rem; }
+.bar button, .reader button { font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line);
+                              padding: .3em .9em; min-height: 40px; cursor: pointer; }
+.bar button:hover:not(:disabled), .reader button:hover:not(:disabled) { border-color: var(--verm); }
+.bar button:disabled, .reader button:disabled { opacity: .55; cursor: default; }
+.bar button[aria-pressed="true"] { background: #5a1a12; border-color: var(--verm); }
 .bar .cpu { font-variant-numeric: tabular-nums; }
 .bar label, .reader label { display: inline-flex; gap: .4rem; align-items: center; color: var(--ink); }
-.reader { margin: 1.2rem 0 0; padding: .8rem 1rem; background: var(--card); border: 1px solid var(--ink); }
-.reader h2 { font: 600 1.1rem "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0 0 .3rem; }
+.reader { margin: 1.2rem 0 0; padding: 1rem 1.2rem; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--verm); }
+.reader h2 { font: 400 1.5rem/1.1 "Pirata One", Georgia, serif; color: var(--verm-2); margin: 0 0 .4rem; }
 .reader .said { margin: 0 0 .6rem; font-size: 1.1rem; min-height: 1.55em; overflow-wrap: anywhere; }
-.reader .said .lbl { color: var(--muted); font-size: .92rem; }
+.reader .said .lbl { color: var(--dim); font: 500 .95rem "Alegreya SC", Georgia, serif; }
 .reader fieldset { border: 0; padding: 0; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
-.reader legend { padding: 0; margin: 0 0 .2rem; font-weight: 600; }
+.reader legend { padding: 0; margin: 0 0 .2rem; font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--dim); }
 .reader .row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
-.reader p.note { margin: .5rem 0 0; color: var(--muted); font-size: .92rem; }
-input[type="radio"], input[type="checkbox"] { accent-color: var(--river-2); width: 1.05em; height: 1.05em; }
-.help h2 { font: 600 1.1rem "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0 0 .3rem; }
-.help { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem 2rem; margin: 1.6rem 0 0; }
-.help p, .help ul { margin: 0; color: var(--muted); max-width: 60ch; }
-.help ul { padding-left: 1.1rem; }
-.help .knobs { grid-column: 1 / -1; }
-.knobs .pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem 2rem; margin-top: .4rem; }
-.knobs h3 { font: 600 1rem "Helvetica Neue", Helvetica, Arial, sans-serif; margin: 0 0 .2rem; color: var(--ink); }
-.knobs h3 span { color: var(--muted); font-weight: 400; }
-.knobs dl { margin: 0; color: var(--muted); }
-.knobs dt { color: var(--ink); font-weight: 600; }
-.knobs dd { margin: 0 0 .45rem; }
-kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); border: 1px solid var(--ink); padding: 0 .3em; color: var(--ink); }
+.reader p.note { margin: .6rem 0 0; color: var(--dim); font-size: .95rem; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--verm); width: 1.05em; height: 1.05em; }
+kbd { font: 500 .85em "Alegreya SC", Georgia, serif; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; padding: 0 .35em; color: var(--ink); }
+/* the help, a manuscript's columns */
+.help { margin: 2rem 0 0; }
+.help h2 { font: 400 clamp(1.7rem, 3.4vw, 2.2rem)/1.05 "Pirata One", Georgia, serif; color: var(--verm); margin: 0 0 .5rem; text-wrap: balance; }
+.help p, .help li, .help dd { color: var(--dim); }
+.help p { margin: 0 0 .7rem; max-width: 70ch; }
+.help ul { margin: 0; padding-left: 1.1rem; }
+.help li { margin: 0 0 .45rem; }
+.help li::marker { content: "◆  "; color: var(--verm); font-size: .7em; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.4rem 2.4rem; }
+.help .advs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); gap: .8rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+.advs li { margin: 0; padding: .7rem .9rem .75rem; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--verm)); }
+.advs li::marker { content: none; }
+.advs h3 { font: 400 1.45rem/1.1 "Pirata One", Georgia, serif; color: var(--ink); margin: 0; }
+.advs .m { display: block; font: 500 .95rem "Alegreya SC", Georgia, serif; color: var(--gold); margin: .1rem 0 .35rem; }
+.advs p { margin: 0; font-size: .95rem; line-height: 1.45; }
+.pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem 2.4rem; margin: .6rem 0 0; }
+.pages section { border-top: 1px solid var(--line); padding-top: .6rem; }
+.pages h3 { font: 400 1.4rem/1.1 "Pirata One", Georgia, serif; color: var(--c, var(--ink)); margin: 0 0 .3rem; display: flex; align-items: baseline; gap: .5rem; }
+.pages h3::before { content: ""; width: 8px; height: 8px; background: var(--c, var(--verm)); transform: rotate(45deg) translateY(-2px); flex: none; }
+.pages h3 span { font: 500 .9rem "Alegreya SC", Georgia, serif; color: var(--dim); margin-left: auto; }
+.pages dl { margin: 0; }
+.pages dt { font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--ink); }
+.pages dd { margin: 0 0 .5rem; font-size: .97rem; }
+.keys { width: 100%; border-collapse: collapse; margin: .3rem 0 0; font-size: .97rem; }
+.keys th { font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--ink); text-align: left; padding: .35rem .8rem .35rem 0; vertical-align: top; width: 30%; }
+.keys td { color: var(--dim); padding: .35rem 0; border-bottom: 1px solid #2a201a; }
+.keys th { border-bottom: 1px solid #2a201a; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: .4rem 0 .8rem; }
+.grid4 div { background: var(--panel-2); border: 1px solid var(--line); padding: .35rem .45rem; font-size: .88rem; color: var(--dim); line-height: 1.3; overflow-wrap: anywhere; hyphens: auto; }
+.grid4 b { display: block; font: 500 1rem "Alegreya SC", Georgia, serif; }
+.grid4 .row { grid-column: 1 / -1; background: none; border: 0; padding: .3rem 0 0; font: 500 .9rem "Alegreya SC", Georgia, serif; color: var(--gold); }
+footer { margin: 2.4rem 0 0; color: var(--dim); font-size: .95rem; }
 </style>
 </head>
 <body>
 <main>
 <header>
-  <h1>DUNGEONQUEST</h1>
-  <p>A generative dungeon synth for the FM-1: nine adventures that play themselves, and that you can play with. In the browser, the same code the FM-1 runs.</p>
+  <h1>DungeonQuest</h1>
+  <p>An endless quest for the M-VAVE FM-1: a generative dungeon synth, nine adventures that play themselves and that you can play with.
+    In the browser, the same code the FM-1 runs.</p>
   <nav aria-label="DUNGEONQUEST"><a href="https://github.com/teonocalt-cloud/fm1-DungeonQuest">Source</a><a href="https://github.com/FartyPants/fm1-nachtfahrt">After NACHTFAHRT</a></nav>
 </header>
+<div class="filet" role="presentation"></div>
 
 <h2 class="sr" id="h-device">The FM-1</h2>
 <p class="turn">Turn your phone sideways for bigger controls.</p>
@@ -110,7 +153,7 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
   <span id="status" role="status">Off. Sound starts when you switch it on.</span>
   <span class="cpu" id="cpu"></span>
   <button id="mute" type="button" aria-pressed="false" disabled>Mute</button>
-  <button id="reset" type="button" title="Forget your scale and sound, and start again from the factory settings">Factory reset</button>
+  <button id="reset" type="button" title="Forget what you saved, and start again from the nine recipes">Factory reset</button>
   <label><input type="checkbox" id="shortcuts" checked> Keyboard shortcuts</label>
 </div>
 
@@ -135,147 +178,172 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
 <div id="live-a" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <div id="live-p" class="sr" aria-live="polite" aria-atomic="true"></div>
 
-<section class="help" aria-label="How to play it">
-  <div>
-    <h2>The adventures</h2>
-    <p>Press <b>Switch on</b>, then <b>PLAY</b>. <b>PRESETS</b> chooses the adventure; each one plays for ever, in its own
-      mode and metre, and remembers how you left it. Five layers play together: the <b>Drone</b> (a chord and a pedal),
-      the <b>Sequence</b> and <b>Sequence 2</b> (the plucked figures that carry the rhythm), the <b>Lead</b> (a melody
-      in calls and answers) and the <b>Atmosphere</b>, with <b>drums</b> in most of them and a worn cassette's
-      <b>Tape</b> over it all.</p>
-    <ul>
-      <li><b>Crypts</b>: C Phrygian, 4/4, 60. Organ, Harp, Low Bell, Horn; dripping water; rare ritual drums.</li>
-      <li><b>Vespers</b>: D Dorian, 4/4, 64. Monks, Bells, a Voice in organum (two singers a fifth apart); bells far off; no drums.</li>
-      <li><b>Bivouac</b>: E Dorian, 3/4, 72. Strings, Harp, a Lute; a camp fire; rare procession drums.</li>
-      <li><b>Tavern</b>: D Mixolydian, 6/8, 66. Harmonium, Dulcimer, Pizz, Pipes and Fiddle in dialogue; the hearth's fire; a frame drum dancing.</li>
-      <li><b>Necromancer</b>: F Phrygian dominant, 4/4, 62. TapeChoir, Bells, Low Bell, low Bells as the Lead; wraiths moaning; rare ritual drums.</li>
-      <li><b>Winter</b>: A Minor, 4/4, 66. Strings, Harp, Celesta; wind; no drums.</li>
-      <li><b>Throne</b>: D Minor, 3/4, 64. Organ, Virginal, Organ pedal, two Horns in organum; wind; rare procession drums.</li>
-      <li><b>Tombs</b>: B Phrygian dominant, 4/4, 90. TapeChoir, Lute, Low Bell, Shawm; a cave; rare ritual drums.</li>
-      <li><b>Dungeon</b>: E Minor, 4/4, 70. Horns, Harp, Low Harp, a Harp and a Flute in unison; dripping water; rare ritual drums.</li>
-    </ul>
-    <p>Each adventure is an arc that never ends: <b>Emerge</b> (the layers come in), <b>Flow</b>, <b>Solo</b> (the Lead
-      and the drums to the fore) and <b>Bridge</b> (the layers part and come back), shown top left. The chords walk in
-      the mode, bare at first, richer as it goes.</p>
+<section class="help" aria-labelledby="h-adv">
+  <h2 id="h-adv">The nine adventures</h2>
+  <p>Press <b>Switch on</b>, then <b>PLAY</b> (the FM-1 waits for it). <b>PRESETS</b> chooses the adventure; each plays for ever, in its own
+    mode and metre, and remembers how you left it once saved. Five layers play together: the <b>Drone</b> (a chord and its pedal), the
+    <b>Sequence</b> and <b>Sequence 2</b> (plucked and struck figures that carry the rhythm), the <b>Lead</b> (a melody in calls and
+    answers) and the <b>Atmosphere</b>, with the <b>drums</b> in most and a worn cassette's <b>Tape</b> over it all. Each goes round an
+    arc that never ends: <b>Emerge</b>, <b>Flow</b>, <b>Solo</b> (the Lead and the drums to the fore), <b>Bridge</b> (the layers part and
+    come back), shown top left on the screen.</p>
+  <ul class="advs">
+      <li style="--c: var(--drone)"><h3>Crypts</h3><span class="m">C Phrygian · 4/4 · 60</span><p>Organ, a harp, a horn calling; water dripping in the dark. Rare ritual drums. Tape 35.</p></li>
+      <li style="--c: var(--seq)"><h3>Vespers</h3><span class="m">D Dorian · 4/4 · 64</span><p>Monks, bells, two women's voices a fifth apart (organum); a bell far off. No drums.</p></li>
+      <li style="--c: var(--drums)"><h3>Bivouac</h3><span class="m">E Dorian · 3/4 · 72</span><p>Strings, a harp, a lute by the fire. Rare procession drums.</p></li>
+      <li style="--c: var(--gold)"><h3>Tavern</h3><span class="m">D Mixolydian · 6/8 · 66</span><p>Harmonium, dulcimer, pizzicato; pipes and fiddle answering each other, in estampie; the hearth. A frame drum dancing.</p></li>
+      <li style="--c: var(--hold)"><h3>Necromancer</h3><span class="m">F Phrygian dominant · 4/4 · 62</span><p>A choir on tape, bells, low bells for the melody; wraiths moaning. Rare ritual drums.</p></li>
+      <li style="--c: var(--seq2)"><h3>Winter</h3><span class="m">A Minor · 4/4 · 66</span><p>Strings, a harp, a celesta in the wind. No drums.</p></li>
+      <li style="--c: var(--lead)"><h3>Throne</h3><span class="m">D Minor · 3/4 · 64</span><p>Organ, virginal, the organ's pedal in fifths, two horns in organum. Rare procession drums.</p></li>
+      <li style="--c: var(--atmos)"><h3>Tombs</h3><span class="m">B Phrygian dominant · 4/4 · 90</span><p>The slowest procession: a choir on tape, a lute, a low bell, a shawm; a cave. Rare ritual drums. Tape 45.</p></li>
+      <li style="--c: var(--verm)"><h3>Dungeon</h3><span class="m">E Minor · 4/4 · 70</span><p>Horns, two harps, a harp and a flute in unison; water dripping. Rare ritual drums.</p></li>
+  </ul>
+  <div class="filet" role="presentation"></div>
+
+  <h2>Pages and knobs</h2>
+  <p>Each layer has its button and its pages, laid out alike: its main page (how much, its octave, two of its own); the button again, its
+    <b>sound page</b> (brightness, envelope, Reverb, Echo); again, its <b>Move page</b> (Width, Time, Rate, Intro: how far, how slowly and
+    how often its brightness wanders around where you set it, and how many bars it takes to open). On a layer's page, <b>ALGORITHM</b>
+    changes its instrument and <b>SELECT</b> its level; <b>OCT−</b> / <b>OCT+</b> its octave. The page's name is top right on the screen,
+    and the rule above the knobs says what the one turning does.</p>
+  <div class="pages">
+    <section style="--c: var(--verm)">
+      <h3>DungeonQuest <span>HOME</span></h3>
+      <dl>
+        <dt>Filter</dt><dd>On everything: down it shuts, up it opens, Off in the middle. For playing: not saved.</dd>
+        <dt>Evolve · Motion</dt><dd>How often a figure turns a note, and how much; Motion also how quickly the arc moves on (0: Flow for ever).</dd>
+        <dt>Drift</dt><dd>Bars before the chord moves on, 2 to 64, or Hold.</dd>
+        <dt>Key <span class="sr">page</span></dt><dd>HOME again: Tempo (60–160; in 6/8 the dotted quarter), Root, Mode (Major, Dorian, Phrygian, Lydian, Mixolydian, Minor, the two pentatonics, Harmonic minor, Phrygian dominant), Transpose (Parallel, Diatonic, Bed: how the figures follow the chord).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--drone)">
+      <h3>Drone <span>ENV</span></h3>
+      <dl>
+        <dt>Pedal · Room</dt><dd>The root an octave under the chord; how far into the hall it sits.</dd>
+        <dt>Swell · Attack</dt><dd>The organ's swell box breathing, about every eleven seconds; how slowly the chord swells in.</dd>
+        <dt>Its sound</dt><dd>Colour (darker or brighter; on the choirs, their vowel), Release, Reverb, Echo.</dd>
+        <dt>Instruments</dt><dd>Organ (a church's full chorus), Strings, Horns, Harmonium, TapeChoir (men and a woman an octave up, on a worn tape), Monks. The choirs are real singers (VocalSet, by way of GR!MM).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--seq)">
+      <h3>Sequence <span>ARP</span></h3>
+      <dl>
+        <dt>Density · Octave</dt><dd>How many of the figure's notes sound (it drifts by itself, with Motion); two octaves down to two up.</dd>
+        <dt>Length · Grid</dt><dd>3 to 16 steps; eighths or sixteenths.</dd>
+        <dt>Its sound · Repeats</dt><dd>Cutoff, Decay, Reverb, Echo; ARP a third time: Repeat A (each note again, 100 as loud), its time, Repeat B (into the rests), its time.</dd>
+        <dt>Instruments</dt><dd>Harp, Lute, Virginal, Dulcimer, Bells, Celesta. It plays figures, one a bar: an arch, a danced drone, a ground, fifths, a pedal.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--lead)">
+      <h3>Lead <span>LFO</span></h3>
+      <dl>
+        <dt>Phrases · Octave</dt><dd>How often it plays; two octaves down to one up.</dd>
+        <dt>Glide · Vibrato</dt><dd>How long it slides, note to note; how deep the late vibrato.</dd>
+        <dt>Its sound</dt><dd>Tone (on the Voice, its vowel), Attack, Reverb, Echo.</dd>
+        <dt>Instruments</dt><dd>Held: Flute, Recorder, Shawm, Fiddle, Horn, Voice (women singing), Pipes. Plucked and struck: Lute, Harp, Virginal, Bells, Celesta. Some adventures give it a second voice: in organum, in unison, or in dialogue.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--seq2)">
+      <h3>Sequence 2 <span>SEQ</span></h3>
+      <dl>
+        <dt>Chance · Octave</dt><dd>How likely each note plays; its octave (Motion moves it for a while).</dd>
+        <dt>Length · Level</dt><dd>Its steps; its level.</dd>
+        <dt>Pattern</dt><dd>SEQ a third time: write the steps on the white keys, the black keys accent them; lanes Steps, Steps 2, Octaves, Octaves 2, Skips; Play Auto or Pattern.</dd>
+        <dt>Instruments</dt><dd>Low Harp, Pizz, Low Bell, Sub, Organ Ped.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--atmos)">
+      <h3>Atmosphere <span>SAVE</span></h3>
+      <dl>
+        <dt>Its knobs</dt><dd>Named after what they do for it (on Fire: Crackle, Flicker, Hiss, Tone, Pops); a knob shown “-” does nothing for that one.</dd>
+        <dt>Characters</dt><dd>None, Wind, Bells, Wraiths, Air, Cave, Drops, Hail, Stereo Rain, Water, Fire.</dd>
+        <dt>Drums &amp; Tape</dt><dd>SAVE a fourth time: the drums' level; Tape, from clean to a worn 90s cassette (wow, saturation, hiss).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--gold)">
+      <h3>Space <span>FX</span></h3>
+      <dl>
+        <dt>Echo · Echo time</dt><dd>How much goes into the tape echo (it ping-pongs); its time, an eighth to a bar.</dd>
+        <dt>Feedback · Reverb</dt><dd>How long the repeats go on; how much goes into the plate. FX again: Blur, Tone, Width, Size.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--hold)">
+      <h3>Setup &amp; Arc <span>GLO</span></h3>
+      <dl>
+        <dt>Tune · MIDI out · Lights · Save</dt><dd>Fine tuning; notes and clock out; the lights (On, Keys, Off); a turn saves all nine adventures. The audio load shows top right.</dd>
+        <dt>Arc <span class="sr">page</span></dt><dd>GLO again: Lead in (bars before the Lead may start; Off: only your notes), Bridge (how far the Bridge moves the filters), Arc (the Sequence's long rise), Memory (how much the Lead keeps its ideas).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--drums)">
+      <h3>Chords <span>EDIT</span></h3>
+      <dl>
+        <dt>Slot · Chord · Type · Play</dt><dd>Eight chords you write yourself: the slot (a key its root), its kind (Empty: a gap), its type, and Play: Endless (the walk writes them) or Loop (your eight in turn). ALGORITHM: the walk, Home, Wander, Free or Modal (the adventures' own).</dd>
+      </dl>
+    </section>
   </div>
-  <div class="knobs">
-    <h2>Pages and knobs</h2>
-    <p>Each layer has its button and its pages, laid out alike: the main page (how much, its octave, two of its own);
-      the button again, its <b>sound page</b> (brightness, envelope, Reverb, Echo); again, its <b>Move page</b> (Width,
-      Time, Rate, Intro: how its brightness wanders around where you set it). On a layer's page, <b>ALGORITHM</b>
-      changes its instrument and <b>SELECT</b> its level (a ring in the middle shows it). The page's name is top right.
-      Each adventure remembers its own settings when saved.</p>
-    <div class="pages">
-      <div>
-        <h3>DungeonQuest <span>HOME</span></h3>
-        <dl>
-          <dt>Filter</dt><dd>On everything: down, it shuts; up, it opens; Off in the middle. For playing: not saved.</dd><dt>Evolve, Motion</dt><dd>How often the figures change a note, and how much; Motion also how quickly the arc moves from section to section (0: Flow for ever). Hold SEL to lock the sequences.</dd><dt>Drift</dt><dd>How long a chord lasts, 2 to 64 bars, or Hold. EDIT moves on at the next bar.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Key <span>HOME again</span></h3>
-        <dl>
-          <dt>Tempo, Root</dt><dd>60 to 160 (in 6/8, the dotted quarter); the key's root.</dd><dt>Mode, Transpose</dt><dd>Major, Dorian, Phrygian, Lydian, Mixolydian, Minor, the two pentatonics, Harmonic minor, Phrygian dominant; how the sequences follow the chord: Parallel, Diatonic (in the mode) or Bed (not moved).</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Drone <span>ENV</span></h3>
-        <dl>
-          <dt>Pedal, Room</dt><dd>The root an octave under the chord; how far into the hall the drone sits.</dd><dt>Swell, Attack</dt><dd>The organ's swell box, opening and closing slowly; how slowly the chord swells in. ENV again: Colour, Release, Reverb, Echo; a third time: its Move page. ALGORITHM: Organ (a church's full chorus), Strings, Horns, Harmonium, TapeChoir (men and a woman an octave up, on a worn tape) and Monks (men's voices). The choirs are real singers (VocalSet, by way of GR!MM): Colour chooses their vowel, 'oo' to 'ee'.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Sequence <span>ARP</span></h3>
-        <dl>
-          <dt>Density, Octave</dt><dd>How many of the figure's notes sound; two octaves down to two up.</dd><dt>Length, Grid</dt><dd>3 to 16 steps; eighths or sixteenths. ARP again: Cutoff, Decay, Reverb, Echo; a third time: the Repeats (each note again, on the beat or between, and a second repeat into the rests); a fourth: its Move page. ALGORITHM: Harp, Lute, Virginal, Dulcimer, Bells, Celesta.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Lead <span>LFO</span></h3>
-        <dl>
-          <dt>Phrases, Octave</dt><dd>How often it plays; two octaves down to one up. The white keys play it too, in the mode; play three notes or more and pause, and it takes them as its theme and answers them a beat or two later (your rhythm, its own notes); your notes come back later, and its next ideas grow out of them.</dd><dt>Glide, Vibrato</dt><dd>How long it slides from note to note; the vibrato, coming in late. LFO again: Tone (for the Voice, its vowel), Attack, Reverb, Echo; a third time: its Move page. ALGORITHM: held voices Flute, Recorder, Shawm, Fiddle, Horn, Voice (women singing), Pipes; plucked and struck ones Lute, Harp, Virginal, Bells, Celesta.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Sequence 2 <span>SEQ</span></h3>
-        <dl>
-          <dt>Chance, Octave</dt><dd>Its notes thinned at random; its octave.</dd><dt>Length, Level</dt><dd>Its steps; its level. SEQ again: its sound; a third time: the Pattern page (the steps written on the white keys); a fourth: its Move page. ALGORITHM: Low Harp, Pizz, Low Bell, Sub, Organ Ped (a pedal organ).</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Atmosphere <span>SAVE</span></h3>
-        <dl>
-          <dt>Its four knobs</dt><dd>Named after what it is: how busy, how wide, how often its sound comes, its tone (a "-" knob does nothing for that one). SAVE again: Colour, Ring, Reverb, Echo; a third time: its Move page; a fourth: <b>Drums &amp; Tape</b> (the drums' level; Tape: clean, or a worn 90s cassette, with its wow, saturation and hiss). ALGORITHM: None, Wind, Bells, Wraiths, Air, Cave, Drops, Hail, Stereo Rain, Water, Fire.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Space <span>FX</span></h3>
-        <dl>
-          <dt>Echo, Echo time</dt><dd>The tape echo's send (it ping-pongs left and right); its time, an eighth to a bar.</dd><dt>Feedback, Reverb</dt><dd>How long the echo's tail lasts; the hall's send. FX again: Blur, Tone, Width and Size.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Setup <span>GLO</span></h3>
-        <dl>
-          <dt>Tune, MIDI out</dt><dd>Fine tuning in cents; MIDI out over USB.</dd><dt>Lights, Save</dt><dd>The key lights; saved or not (a turn saves all nine adventures). The audio load shows top right.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Arc <span>GLO again</span></h3>
-        <dl>
-          <dt>Lead in</dt><dd>How many bars before the Lead may play.</dd><dt>Bridge</dt><dd>How far each layer's brightness moves in the Bridge (0: none).</dd><dt>Arc</dt><dd>How long the Sequence's slow rise to a peak and back takes (0: none).</dd><dt>Memory</dt><dd>How much the Lead keeps its ideas: at 100 it holds on to a motif, at 0 it changes it nearly every phrase.</dd>
-        </dl>
-      </div>
-      <div>
-        <h3>Chords <span>EDIT</span></h3>
-        <dl>
-          <dt>Slot, Chord, Type, Play</dt><dd>Eight chords you write yourself: the slot, its kind (Empty: a gap), its type, and Play: the walk writing them as it goes, or your eight in a loop. ALGORITHM: how the chords walk (Home, Wander, Free, Modal: the adventures' own, in the mode).</dd>
-        </dl>
+  <div class="filet" role="presentation"></div>
+
+  <div class="cols">
+    <div>
+      <h2>Keys</h2>
+      <ul>
+        <li><b>White keys</b> play the Lead in the adventure's mode, from the root up. Play three notes or more and pause: the Lead takes them as its theme and answers.</li>
+        <li><b>Black keys</b>, while held, left to right: <b>Thunder</b>, <b>Roll</b>, <b>War drum</b>, <b>Call</b> (the atmosphere's own sound, now), <b>Repeat</b>, <b>Shimmer</b>, <b>Freeze</b>, <b>Octave</b>, <b>Tutti</b> (the full organ), <b>Distant</b> (from another hall), <b>Organum</b> (the figures doubled a fifth above). The skull's eyes glow while an effect is held.</li>
+        <li><b>REC</b> tapped: hold (the echo repeats what it holds). Held: the <b>effects grid</b>, sixteen effects on the white keys:</li>
+      </ul>
+      <div class="grid4" aria-label="The effects grid">
+        <div class="row">Echo</div><div><b>Repeat</b>the Sequence into the echo</div><div><b>Time</b>the echo's time doubled</div><div><b>Hall</b>a great stone hall</div><div><b>Shimmer</b>the plate climbing in octaves</div>
+        <div class="row">Tone</div><div><b>Low</b>a low-pass on everything</div><div><b>High</b>a high-pass on everything</div><div><b>Choir</b>men's voices swelling</div><div><b>Toll</b>a deep bell tolling</div>
+        <div class="row">Space</div><div><b>Reverb</b>the dry into the plate</div><div><b>Storm</b>thunder, far off</div><div><b>Freeze</b>the cloud holds</div><div><b>Wash</b>all into echo and plate</div>
+        <div class="row">Moves</div><div><b>Octave</b>the Sequence up</div><div><b>Call</b>the atmosphere's sound</div><div><b>Drum</b>the war drum</div><div><b>Roll</b>the timpani rising</div>
       </div>
     </div>
+    <div>
+      <h2>Buttons</h2>
+      <table class="keys">
+        <tr><th scope="row">PLAY</th><td>Play / rest.</td></tr>
+        <tr><th scope="row">EDIT</th><td>A tap: the Chords page. Held: the next chord, on the next bar; held on: new chords.</td></tr>
+        <tr><th scope="row">SEL</th><td><b>PERFORM</b>: the knobs Filter, Wet, Energy, Sweep. White 1–5 mute the Drone, Sequence, Lead, Sequence 2, Atmosphere, black 1–5 solo them; white 12 mutes the drums, black 9 solos them; white 6 held: the levels; white 7–11 held: Sweep, Open, Shut, Drop, Echo; the top key: <b>Forget</b>. Held: <b>Lock</b>.</td></tr>
+        <tr><th scope="row">GLO</th><td>Held: saves all nine adventures; held on: the adventure back to its recipe.</td></tr>
+        <tr><th scope="row">HOME</th><td>Held on: a shake of every layer.</td></tr>
+        <tr><th scope="row">ENV · ARP · LFO · SEQ</th><td>Held half a second: a <b>nudge</b>, the sound a small step somewhere new; held on: a shake, a new instrument.</td></tr>
+        <tr><th scope="row">SELECT</th><td>On a layer's pages its level; on the DungeonQuest page, Energy.</td></tr>
+        <tr><th scope="row">PRESETS</th><td>The adventure.</td></tr>
+      </table>
+    </div>
   </div>
-  <div>
-    <h2>Buttons</h2>
-    <ul>
-      <li><b>White keys</b> play the Lead in the adventure's mode, from the root up; the key it sounds is lit. Play three notes or more and pause: the Lead answers them.</li>
-      <li><b>Black keys</b>, while held, left to right: <b>Thunder</b>, <b>Roll</b> (the timpani rising), <b>War drum</b>, <b>Call</b> (the atmosphere's sound, now: a moan, a bell, a drop, the fire flaring), then <b>Repeat</b>, <b>Shimmer</b>, <b>Freeze</b>, <b>Octave</b>, <b>Tutti</b> (the organ's full stops: the pedal and the drone up, the sequences denser), <b>Distant</b> (the music from another hall) and <b>Organum</b> (both sequences doubled a fifth above). The skull on the main screen lights its eyes while an effect is held.</li>
-      <li><b>PLAY</b> plays / rests (the FM-1 waits for it after switching on). <b>REC</b> tapped: hold, the echo and the cloud repeat what they hold; held: the <b>effects grid</b>, sixteen effects on the white keys: echo (Repeat, Time, Hall, Shimmer), tone (Low, High, Choir, Toll), space (Reverb, Storm, Freeze, Wash), moves (Octave, Call, War drum, Roll).</li>
-      <li><b>EDIT</b> a tap: the Chords page; held: the next chord, on the next bar; held on: new chords. Every long press says what it did on a card in the middle.</li>
-      <li><b>SELECT</b> on a layer's pages its level, on the DungeonQuest page Energy; <b>OCT−</b> / <b>OCT+</b> on the Sequence's, the Lead's and Sequence 2's pages its octave (lit while away from the adventure's own). <b>PRESETS</b> the adventure.</li>
-      <li><b>SEL</b> PERFORM: the knobs are Filter, Wet (every layer's echo), Energy (sparser or busier) and Sweep (how far the Sequence's brightness wanders); with Motion they move by themselves, and an adventure change returns them to 0; hold white 6 and they are the levels (Drone, Seq, Lead, Seq 2). White keys 1–5 mute the Drone, the Sequence, the Lead, Sequence 2 and the Atmosphere, black keys 1–5 solo them; white 12 mutes the drums, black 9 solos them; white 7–11, held: Sweep, Open, Shut, Drop (both sequences out), Echo; the top key: <b>Forget</b> (the Lead forgets its ideas and its theme). A page's button leaves PERFORM. Hold SEL: <b>Lock</b>, the sequences keeping their notes.</li>
-      <li><b>GLO</b> held saves all nine adventures (held on: the adventure back to its recipe). <b>HOME</b> held on: a shake of everything.</li>
-      <li>Hold a layer's button (ENV, ARP, LFO, SEQ) for half a second: a <b>nudge</b>, its sound a small step somewhere new (with a mouse: <kbd>Shift</kbd>-click to hold it, click again to let go).</li>
-    </ul>
-  </div>
-  <div>
-    <h2>Mouse and touch</h2>
-    <ul>
-      <li>Drag a knob up or down, or use the scroll wheel over it.</li>
-      <li>Click or touch buttons and keys. Several fingers at once work on a touch screen.</li>
-      <li>Combinations with a mouse: <kbd>Shift</kbd>-click (or right-click) a button to hold it down, click again to let go.</li>
-    </ul>
-  </div>
-  <div>
-    <h2>Keyboard</h2>
-    <ul>
-      <li><kbd>Tab</kbd> goes through the knobs, the buttons and the keys. A knob turns with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>←</kbd> <kbd>→</kbd>), faster with <kbd>Page Up</kbd> <kbd>Page Down</kbd>.</li>
-      <li>A button or key: <kbd>Space</kbd> or <kbd>Enter</kbd> presses it, as long as you hold it. <kbd>Shift</kbd>+<kbd>Space</kbd> keeps a button held (REC, for the effects grid) until you press it again.</li>
-      <li>The keys are one stop: <kbd>←</kbd> <kbd>→</kbd> move between them.</li>
-    </ul>
-    <p>Shortcuts, while the FM-1 has the focus (switch them off above if they get in the way of your screen reader's own):</p>
-    <ul>
-      <li>White keys 1–8: <kbd>Q</kbd>–<kbd>I</kbd>, 9–16: <kbd>A</kbd>–<kbd>K</kbd>. Black keys 1–11: <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd>.</li>
-      <li><kbd>Space</kbd> PLAY, <kbd>Enter</kbd> REC (hold), <kbd>V</kbd> ENV (the Drone page), <kbd>Esc</kbd> HOME, <kbd>Z</kbd> / <kbd>X</kbd> OCT− / OCT+ (when no button or key has the focus).</li>
-      <li><kbd>↑</kbd> <kbd>↓</kbd> turn SELECT (when no knob has the focus).</li>
-    </ul>
-  </div>
-  <div>
-    <h2>Saving</h2>
-    <p>Saving (GLO held) keeps your scale and sound in this browser, as the FM-1 keeps them in its memory. Factory reset forgets them.
-      It is the firmware, not a recording: what you hear is DUNGEONQUEST running, at the FM-1's 44.1 kHz.
-      The idea of running FM-1 firmware in the browser comes from <a href="https://www.groove-os.com/">Groove OS</a>'s emulator.</p>
+  <div class="filet" role="presentation"></div>
+
+  <div class="cols">
+    <div>
+      <h2>Mouse and touch</h2>
+      <ul>
+        <li>Drag a knob up or down, or use the scroll wheel over it.</li>
+        <li>Click or touch buttons and keys. Several fingers at once work on a touch screen.</li>
+        <li><kbd>Shift</kbd>-click (or right-click) a button to hold it down, click again to let go: for REC's grid, or a nudge.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Keyboard</h2>
+      <ul>
+        <li><kbd>Tab</kbd> goes through the knobs, the buttons and the keys. A knob turns with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>←</kbd> <kbd>→</kbd>), faster with <kbd>Page Up</kbd> <kbd>Page Down</kbd>.</li>
+        <li>A button or key: <kbd>Space</kbd> or <kbd>Enter</kbd> presses it, as long as you hold it. <kbd>Shift</kbd>+<kbd>Space</kbd> keeps a button held until you press it again. The keys are one stop: <kbd>←</kbd> <kbd>→</kbd> move between them.</li>
+        <li>Shortcuts, while the FM-1 has the focus (switch them off above if they get in the way of your screen reader): white keys 1–8 <kbd>Q</kbd>–<kbd>I</kbd>, 9–16 <kbd>A</kbd>–<kbd>K</kbd>; black keys 1–11 <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd>; <kbd>Space</kbd> PLAY, <kbd>Enter</kbd> REC (hold), <kbd>V</kbd> ENV, <kbd>Esc</kbd> HOME, <kbd>Z</kbd> / <kbd>X</kbd> OCT− / OCT+, <kbd>↑</kbd> <kbd>↓</kbd> SELECT (when no knob or key has the focus).</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Saving</h2>
+      <p>Saving (GLO held, or by itself a few seconds after a change while resting) keeps your nine adventures in this browser, as the
+        FM-1 keeps them in its memory. Factory reset forgets them. It is the firmware, not a recording: what you hear is DUNGEONQUEST running,
+        at the FM-1's 44.1 kHz.</p>
+    </div>
   </div>
 </section>
+<footer>
+  <div class="filet" role="presentation"></div>
+  <p>DUNGEONQUEST is free software (GPL-3.0), a fork of <a href="https://github.com/FartyPants/fm1-nachtfahrt">NACHTFAHRT</a>; the choirs'
+    tables are made from VocalSet (CC BY 4.0). The idea of running FM-1 firmware in the browser comes from
+    <a href="https://www.groove-os.com/">Groove OS</a>. Credits in full: the <a href="https://github.com/teonocalt-cloud/fm1-DungeonQuest">source</a>.</p>
+</footer>
 </main>
 
 <script>
@@ -378,7 +446,7 @@ function hit(c, cls, attrs, parent = controls) {
 }
 // what each control does (the Buttons list below says the same); a page button's light is its page, PLAY's
 // playing, REC's dub hold: those are toggle buttons (aria-pressed), the others plain ones
-const TIP = { FX: "The Space page; again, the Echo page (Blur, Tone, Width, Size).", SEL: "PERFORM: the knobs are Filter, Wet, Energy and Sweep (hold white 6: the levels); the white keys 1 to 5 mute the layers (a muted Lead or Drone is silent), the black keys 1 to 5 solo them, and white 7 to 11, held: Sweep, Open, Shut, Drop, Echo; the top key: Forget (the Lead forgets its ideas and its theme). Held: Lock, the sequences keeping their steps.", ENV: "The Drone page; again, its sound; again, its Move page. Held: a nudge.", LFO: "The Lead page; again, its sound; again, its Move page. Held: a nudge.", EDIT: "A tap: the Chords page, eight slots (KNOB 1 the slot, the keys its root, KNOB 2 its kind, KNOB 3 its type, KNOB 4 Play: Endless, the walk writing slot 8 as they move up, or Loop, the eight in turn). Held: the next chord.",
+const TIP = { FX: "The Space page; again, the Echo page (Blur, Tone, Width, Size).", SEL: "PERFORM: the knobs are Filter, Wet, Energy and Sweep (hold white 6: the levels); the white keys 1 to 5 mute the layers (a muted Lead or Drone is silent), the black keys 1 to 5 solo them, white 12 and black 9 the drums, and white 7 to 11, held: Sweep, Open, Shut, Drop, Echo; the top key: Forget (the Lead forgets its ideas and its theme). Held: Lock, the sequences keeping their steps.", ENV: "The Drone page; again, its sound; again, its Move page. Held: a nudge.", LFO: "The Lead page; again, its sound; again, its Move page. Held: a nudge.", EDIT: "A tap: the Chords page, eight slots (KNOB 1 the slot, the keys its root, KNOB 2 its kind, KNOB 3 its type, KNOB 4 Play: Endless, the walk writing slot 8 as they move up, or Loop, the eight in turn). Held: the next chord.",
   GLO: "The Setup page; again, the Arc page (Lead in, Bridge, Arc, Memory). Held: saves all nine adventures; held on: the adventure back to its recipe.", HOME: "The DungeonQuest page (Filter, Evolve, Motion, Drift); again, the Key page (tempo, root, mode, transpose). Held on (1.5 s): a shake of everything.", SAVE: "The Atmosphere page; ALGORITHM its character. Again: its sound (Colour, Ring, Reverb, Echo); again, its Move page; again, Drums and Tape.",
   ARP: "The Sequence page; again, its sound; again, its Repeats; again, its Move page. Held: a nudge.", SEQ: "The Sequence 2 page. Again: its sound; again: the Pattern page (the steps on the white keys); again: its Move page. Held: a nudge.", PLAY: "Play or rest.", REC: "Tap: hold (the echo and the cloud repeat what they hold). Hold: the effects grid, played on the white keys.",
   "OCT-": "On the Sequence's, the Lead's and Sequence 2's pages, its octave down (lit: below the adventure's own).", "OCT+": "On the Sequence's, the Lead's and Sequence 2's pages, its octave up (lit: above the adventure's own).", SELECT: "On a layer's pages, its level; on the DungeonQuest page, Energy; elsewhere nothing.",
