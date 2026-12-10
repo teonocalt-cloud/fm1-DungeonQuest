@@ -2854,40 +2854,68 @@ int main(void)
         CHECK(en_ch_ok() && !bad, "test_choir_state: after 30 s stopped not finite, or denormal (bad %d)", bad);
     }
 
-    /* (BERLIN) the black keys' Transpose: a written pattern played with Transpose held is the same pattern written three
-     * scale steps up */
+    /* (DUNGEONQUEST, 2026-12-09) the black keys' Organum: a written pattern played with Organum held: each note and the
+     * fifth above it in the scale (D Dorian: every fifth pure, B's an F#, no tritone), the fifth softer; let go: single
+     * notes again. Tutti: the Drone louder, the Sequence denser; Distant: the music quieter and darker */
     {
-        static const int8_t A[8] = {0, 2, 4, 1, 3, 5, 7, 6};
-        int8_t B[8];
-        int i, k, nt[2], notes[2][8], ok = 1;
-        for (i = 0; i < 8; i++)
-            B[i] = (int8_t)(A[i] + 3);
-        for (k = 0; k < 2; k++) {
-            fresh();
-            en_set(P_TEMPO, 120);
-            en_set(P_SEQ2, 0);
-            en_set(P_TAPA, 0);
-            en_set(P_TAPB, 0);
-            en_set(P_DENSITY, 100);
-            seq_write(8, 0xFFu, k ? A : B);
-            if (k)
-                en_move(EN_MV_TRANSPOSE);
-            en_play(1);
-            run(4.5f);
-            nt[k] = (int)sq_n;
-            for (i = 0; i < 8 && (int)sq_n >= 16; i++)
-                notes[k][i] = sq_note[sq_n - 8 + i];
-        }
-        for (i = 0; i < 8; i++)
-            ok &= notes[0][i] == notes[1][i];
-        if (!ok)
-            for (i = 0; i < 8; i++)
-                printf("  transpose: step %d: written up %d, held %d\n", i, notes[0][i], notes[1][i]);
-        CHECK(ok && nt[0] >= 16 && nt[1] >= 16, "test_move_transpose: held, not the pattern three steps up");
+        static const int8_t A[8] = {0, 2, 4, 1, 3, 5, 6, 4};
+        int i, j, pairs = 0, fifths = 0, soft = 0, n0;
+        fresh();
+        en_set(P_TEMPO, 120);
+        en_set(P_ROOT, 2);
+        en_pool(EN_MODE_POOL[MODE_DORIAN]);
+        en_set(P_SEQ2, 0);
+        en_set(P_TAPA, 0);
+        en_set(P_TAPB, 0);
+        en_set(P_DENSITY, 100);
+        seq_write(8, 0xFFu, A);
+        en_move(EN_MV_ORGANUM);
+        en_play(1);
+        run(1.0f);
+        n0 = (int)sq_n;
+        run(4.0f);
+        for (i = n0; i + 1 < (int)sq_n; i++)
+            if (sq_at[i + 1] == sq_at[i]) {      /* (a note and its fifth, struck together) */
+                const int d = sq_note[i + 1] - sq_note[i];
+                pairs++;
+                fifths += d == 7;
+                soft += sq_vel[i + 1] < sq_vel[i];
+                i++;
+            }
+        CHECK(pairs >= 12 && fifths == pairs && soft == pairs, "test_move_organum: %d pairs, %d fifths, %d softer", pairs,
+              fifths, soft);
         en_move(0);
+        run(1.0f);
+        n0 = (int)sq_n;
+        run(3.0f);
+        for (i = n0, j = 0; i + 1 < (int)sq_n; i++)
+            j += sq_at[i + 1] == sq_at[i];
+        CHECK(j == 0, "test_move_organum_off: %d pairs after it was let go", j);
+    }
+    {
+        float pk[3], lv[3];
+        int k;
+        for (k = 0; k < 3; k++) {
+            fresh();
+            piece(0);
+            en_play(1);
+            run(20.0f);
+            if (k)
+                en_move(k == 1 ? EN_MV_TUTTI : EN_MV_DISTANT);
+            run(3.0f);
+            peak = 0.0f, sum2 = 0.0f;
+            run(10.0f);
+            pk[k] = peak, lv[k] = (float)(10.0 * log10((double)sum2 / (10.0 * 44100.0 * 2.0) + 1e-12));
+            en_move(0);
+        }
+        printf("  Tutti %+.1f dB, Distant %+.1f dB (Crypts, 10 s, re not held); peaks %.3f %.3f %.3f\n",
+               (double)(lv[1] - lv[0]), (double)(lv[2] - lv[0]), (double)pk[0], (double)pk[1], (double)pk[2]);
+        CHECK(lv[1] - lv[0] > 0.7f && lv[1] - lv[0] < 6.0f && pk[1] < 0.944f, "test_move_tutti: %+.1f dB, peak %.3f",
+              (double)(lv[1] - lv[0]), (double)pk[1]);
+        CHECK(lv[2] - lv[0] < -2.0f && lv[2] - lv[0] > -12.0f, "test_move_distant: %+.1f dB", (double)(lv[2] - lv[0]));
     }
 
-    /* (BERLIN) everything at once: every layer's Width and Rate 100, Bridge 100, Motion 100, Rise and Close and all
+    /* (BERLIN) everything at once: every layer's Width and Rate 100, Bridge 100, Motion 100, the three moves and all
      * sixteen effects held, 160 BPM, a minute: nothing broken, the offsets bounded; let go: back under -0.5 dBFS */
     {
         static const int W[5] = {P_MW0, P_MW1, P_MW2, P_MW3, P_MW4}, R[5] = {P_MR0, P_MR1, P_MR2, P_MR3, P_MR4};
@@ -2901,7 +2929,7 @@ int main(void)
             en_set(W[k], 100), en_set(R[k], 100);
         en_play(1);
         en_fx(0xFFFFu);
-        en_move(EN_MV_RISE | EN_MV_CLOSE | EN_MV_TRANSPOSE);
+        en_move(EN_MV_TUTTI | EN_MV_DISTANT | EN_MV_ORGANUM);
         bad = 0;
         run(60.0f);
         for (k = 0; k < 5; k++)

@@ -41,7 +41,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Length", 3, 16, 8},    {"Atmosphere", 0, 100, 25},  {"Repeat B time", 0, 5, 2},     {"Size", 0, 100, 55},
     {"Cloud", 0, 100, 30},
     {"Seq voice", 0, EN_NSV - 1, 0}, {"Lead voice", 0, EN_NBV - 1, 0}, {"Seq2 voice", 0, EN_NS2V - 1, 0},
-    {"Attack", 0, 100, 40},   {"Colour", -50, 50, 0},   {"Resonance", -50, 50, 0}, {"Release", 0, 100, 50},
+    {"Attack", 0, 100, 40},   {"Colour", -50, 50, 0},   {"Room", 0, 100, 0}, {"Release", 0, 100, 50},
     {"Pedal", 0, 100, 70},    {"Seq reverb", 0, 100, 50}, {"Seq echo", 0, 100, 50}, {"Lead reverb", 0, 100, 90},
     {"Lead oct", -2, 1, 0},   {"Vibrato", 0, 100, 40},  {"Lead echo", 0, 100, 90}, {"Glide", 0, 100, 25},
     {"Atmos time", 0, 100, 50}, {"Drone reverb", 0, 100, 50}, {"Drone echo", 0, 100, 50}, {"Seq2 echo", 0, 100, 50},
@@ -64,7 +64,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Accent", 0, 100, 50}, {"Seq play", 0, 1, 0},
     {"Noise tone", -50, 50, 0}, {"Noise density", -50, 50, 0}, {"Air", -50, 50, 0}, {"Noise drift", -50, 50, 0},
     {"Noise", 0, EN_NNCHAR - 1, 0},
-    {"Phaser", 0, 100, 40},   {"Cutoff 2", 0, 100, 40},  {"Phrases", 0, 100, 50},   {"Seq2 reverb", 0, 100, 50},
+    {"Swell", 0, 100, 40},   {"Cutoff 2", 0, 100, 40},  {"Phrases", 0, 100, 50},   {"Seq2 reverb", 0, 100, 50},
     {"Lead tone", 0, 100, 50}, {"Length 2", 3, 16, 7}, {"Blur", 0, 100, 50}, {"Echo tone", 0, 100, 50},
     {"Width", 0, 100, 50},    {"Ring", 0, 100, 50},
     {"Noise width", 0, 100, 50}, {"Noise plate", 0, 100, 50}, {"Noise echo", 0, 100, 50}, {"Atmos width", 0, 100, 20},
@@ -675,12 +675,13 @@ volatile int8_t en_mac[EN_NMAC];
 static int8_t pofs[P_NPARAMS];
 static int dd_off;                               /* (the density's slow drift, below: added to Density as heard) */
 static float dub_up;                            /* Dub turned up, 0..1: the echo darker, feeding back past its knob */                  /* what they add to the piece's parameters */
+static float mv_tutti, mv_dist;                 /* the black keys' Tutti and Distant, eased (0..1) */
 static int pe(int p)                            /* a parameter as heard: the piece's, moved by the master actions */
 {
     int v = par[p] + (par[p] || (p != P_SEQ && p != P_SEQ2) ? pofs[p] : 0);   /* (a sequence the piece keeps silent,
                                                   * level 0, stays silent: Energy doesn't wake it) */
     if (p == P_DENSITY)
-        v += dd_off;
+        v += dd_off + (int)(25.0f * mv_tutti);   /* (Tutti: more of the figures) */
     return v < PARAMS[p].lo ? PARAMS[p].lo : v > PARAMS[p].hi ? PARAMS[p].hi : v;
 }
 static uint32_t pool = 0xAADu;                  /* Ionian until told */
@@ -856,9 +857,15 @@ static drv_t drv[2][NDR];
 static uint8_t dr_bank, dr_on[2];
 static uint8_t ch_live;                          /* (Choir, below) 0: from rest (its states cleared, its vowel where it
                                                   * should be) */
-static float dr_lvl[2], dr_up = 0.0001f, dr_down = 0.00005f, ph_depth, ph_lfo, phz[2][6], ph_last[2];
+static float dr_lvl[2], dr_up = 0.0001f, dr_down = 0.00005f, ph_depth, ph_lfo, phz[2][1];   /* (Swell: its depth, its
+                                                  * breath, its high side's low-pass) */
 static uint32_t dr_rng = 0x6A09E667u;
 static float dr_pedal = 0.7f, dr_rev = 1.0f, dr_echo = 1.0f;   /* (the pedal's level; the sends, x1 at 50) */          /* (its own: the voices' phases leave the music's draws alone) */
+static float fo_ease(float x);
+static float dr_pedal_t(void)                    /* (DUNGEONQUEST) the pedal as heard: Tutti draws it out, the 16' full */
+{
+    return fm_minf(dr_pedal + 0.6f * fo_ease(mv_tutti), 1.2f);
+}
 
 static uint8_t dr_midi[2];                        /* the banks whose notes went out on MIDI: their note-offs owed */
 static int dr_heard(void) { return !(mutes & EN_M_CHORD) && par[P_CHORD] > 0; }   /* (its MIDI only while heard) */
@@ -1283,8 +1290,7 @@ static float fo_v[NFO], fo_a[NFO], fo_b[NFO], fo_p[NFO] = {1.0f, 1.0f, 1.0f, 1.0
 static float fo_bs[NFO], fo_be;                  /* the Bridge's move by layer (-1..1 of Bridge), how far in (0..1) */
 static float fo_ib;                              /* bars since the piece started (the intros) */
 static int16_t fo_in[NFO];                       /* the intros as they were at the start (turned down: sooner) */
-static uint32_t mvm;                             /* (BERLIN) the black keys' moves held: EN_MV_* */
-static float mv_rise, mv_close;                  /* Rise and Close, eased (0..1) */
+static uint32_t mvm;                             /* the black keys' moves held: EN_MV_* */
 static uint32_t fo_rng[NFO], fo_pulses, fo_pp;   /* (the clock: pulses so far, the last counted, how far through the */
 static float fo_f = 1.0f;                        /* pulse after it) */
 static float fo_u(int l) { return (float)(seq_rand(&fo_rng[l]) >> 8) * (1.0f / 16777216.0f); }
@@ -1386,10 +1392,10 @@ static void fo_step(uint32_t n)                  /* once a chunk: the clock on, 
     be = ar_sec == EN_SEC_BRIDGE && ar_left > 4 ? 1.0f : 0.0f;   /* the Bridge: in over four bars, out over its last */
     fo_be = be > fo_be ? fm_minf(fo_be + 0.25f * d, 1.0f) : fm_maxf(fo_be - 0.25f * d, 0.0f);
     be = fo_ease(fo_be) * 3.0f * (float)pe(P_BRIDGE) * 0.01f;
-    {   /* the black keys' Rise and Close: in over about a second, out over about three */
+    {   /* the black keys' Tutti and Distant: in over about a second, out over about three */
         const float up = (float)n / EN_SR, dn = (float)n / (3.0f * EN_SR);
-        mv_rise = mvm & EN_MV_RISE ? fm_minf(mv_rise + up, 1.0f) : fm_maxf(mv_rise - dn, 0.0f);
-        mv_close = mvm & EN_MV_CLOSE ? fm_minf(mv_close + up, 1.0f) : fm_maxf(mv_close - dn, 0.0f);
+        mv_tutti = mvm & EN_MV_TUTTI ? fm_minf(mv_tutti + up, 1.0f) : fm_maxf(mv_tutti - dn, 0.0f);
+        mv_dist = mvm & EN_MV_DISTANT ? fm_minf(mv_dist + up, 1.0f) : fm_maxf(mv_dist - dn, 0.0f);
     }
     for (l = 0; l < NFO; l++) {
         const int lead = l == FO_LEAD, r = pe(FO_R[l]), in = pe(FO_I[l]) < fo_in[l] ? pe(FO_I[l]) : fo_in[l];
@@ -1409,7 +1415,8 @@ static void fo_step(uint32_t n)                  /* once a chunk: the clock on, 
         }
         fo_v[l] = fo_a[l] + (fo_b[l] - fo_a[l]) * fo_ease(fo_p[l]);
         o = (lead ? FO_LEAD_CAP : 2.0f) * (float)pe(FO_W[l]) * 0.01f * fo_v[l] + (lead ? be * (1.0f / 3.0f) : be) * fo_bs[l] +
-            2.0f * fo_ease(mv_rise) - 4.0f * fo_ease(mv_close);   /* (the black keys' Rise and Close) */
+            0.8f * fo_ease(mv_tutti) - 2.5f * fo_ease(mv_dist);   /* (the black keys' Tutti: a little brighter;
+                                                  * Distant: darker, as through a wall) */
         if (lead)
             o = fm_clampf(o, -FO_LEAD_CAP, FO_LEAD_CAP);
         if (l == FO_SEQ)
@@ -1655,7 +1662,25 @@ static int sq_audible(int l)
 #ifdef EN_HOST
 static int ks_fine(float x) { return x == x && fm_fabsf(x) < 1e30f && (x == 0.0f || fm_fabsf(x) >= 1.17549435e-38f); }
 #endif
-static void pluck_voice(int l, int n, int vel, int rep) { sp_strike(l, n, vel, rep); }   /* (the rings: render_seq) */
+/* (DUNGEONQUEST) a note's fifth above in the scale (the fifth scale step up, the third in a pentatonic; never a
+ * tritone: a pure fifth then) */
+static int scale_fifth(int n)
+{
+    const int k = (nsteps * 7 + 6) / 12, root = par[P_ROOT] % 12, rel = (n - root + 120) % 12;   /* (the scale's steps
+                                                  * from the root) */
+    int i, j = 0, f;
+    for (i = 0; i < nsteps; i++)
+        if (steps[i] <= rel)
+            j = i;
+    f = n - rel + steps[(j + k) % nsteps] + 12 * ((j + k) / nsteps);
+    return f - n == 6 || f <= n ? n + 7 : f;
+}
+static void pluck_voice(int l, int n, int vel, int rep)   /* (the rings: render_seq) */
+{
+    sp_strike(l, n, vel, rep);
+    if ((mvm & EN_MV_ORGANUM) && !rep && vel > 0)   /* (the black keys' Organum: the fifth above with it) */
+        sp_strike(l, scale_fifth(n), vel * 3 / 4, 0);
+}
 
 static void seq_publish(void)                    /* the lanes as Auto plays them, for the Pattern page */
 {
@@ -1753,16 +1778,10 @@ static void seq_take(void)                      /* a piece's kept patterns, back
 
 static int seq_note(const seq_t *q, int l, int s)   /* step s's note, transposed by the chord as the piece says */
 {
-    seq_t t;
     const int root = par[P_ROOT] % 12, tr = par[P_TRANS],
               off = tr == 2 ? 0 : ((int)en_chord_root % 12 - root + 12) % 12,
               base = 48 + root + 12 * (l ? par[P_SEQ2OCT] + en_s2oct_shift : par[P_SEQOCT]);
     int n;
-    if (mvm & EN_MV_TRANSPOSE) {                 /* (BERLIN) the black keys' Transpose: three scale steps up */
-        t = *q;
-        t.deg[s] = (int8_t)(t.deg[s] + 3);
-        q = &t;
-    }
     n = seq_pitch(q, s, steps, nsteps, base, tr == 0, off);
     return n < 24 ? 24 : n > 108 ? 108 : n;
 }
@@ -4322,7 +4341,7 @@ static void apply(int p, int v)
         atm_char = (uint8_t)((unsigned)v < EN_NNCHAR ? v : 0);
         nctl.character = 1;
         break;
-    case P_PHASER: ph_depth = (float)v * 0.01f; break;
+    case P_PHASER: ph_depth = (float)v * 0.01f; break;   /* (DUNGEONQUEST: Phaser now Swell) */
     case P_PEDAL: dr_pedal = (float)v * 0.01f; break;
     case P_DRREV: dr_rev = (float)v * 0.02f; break;  /* (the sends: x1 at 50, x2 at 100) */
     case P_DRECHO: dr_echo = (float)v * 0.02f; break;
@@ -4526,8 +4545,8 @@ void en_init(void)
                                                   * nothing that came before (the short lines clear themselves) */
     memset(eap, 0, sizeof eap);
     pl_bw = pl_damp_l = pl_damp_r = pl_acc = pl_ol = pl_or = pl_back = 0.0f;
-    memset(phz, 0, sizeof phz);                  /* (and the Drone's phaser from the top) */
-    ph_last[0] = ph_last[1] = ph_lfo = 0.0f;
+    memset(phz, 0, sizeof phz);                  /* (and the Drone's Swell from the top) */
+    ph_lfo = 0.0f;
     ar_cr_env = 0.0f;                            /* (no Crash ringing on) */
     for (i = 0; i < CL_LEN; i++)
         cl_buf[i] = 0;
@@ -5859,24 +5878,6 @@ static void fx_ctl(uint32_t n)                   /* once a chunk: the effects' e
     }
 }
 
-static void phase6(float *bus, uint32_t n, float *z, float *lastp, float ca, float fb, float wet)
-{                                                /* six all-passes (ca), fed back (fb), mixed in (wet): the Drone's
-                                                  * phaser's (the grid's Phaser gone) */
-    float last = *lastp;
-    uint32_t j;
-    int st;
-    for (j = 0; j < n; j++) {
-        float y = bus[j] + fb * last;
-        for (st = 0; st < 6; st++) {
-            const float o = ca * y + z[st];
-            z[st] = y - ca * o;
-            y = o;
-        }
-        last = y;
-        bus[j] = bus[j] * (1.0f - wet) + y * wet;
-    }
-    *lastp = last;
-}
 static int fx_busy(void) { return th_ce > 1e-4f || th_re > 1e-4f || fc_lv > 0.0f; }
 static void render_fx(uint32_t n)                /* Thunder, the Choir (the Toll's bell: fx_toll, with the rings) */
 {
@@ -6183,7 +6184,7 @@ static void choir(uint32_t n, float g, const float *c, int cv)   /* both banks i
 {
     const float want = fm_clampf((cv == CV_TAPE ? 2.0f : 0.7f) + 2.0f * (2.0f * rel(P_CCOL) + fo[FO_DRONE]), 0.0f,
                                  4.0f),
-                bws = fm_exp2f(-0.5f * rel(P_CRES)), ease = fm_minf((float)n * (1.0f / 4410.0f), 1.0f);
+                bws = 1.0f, ease = fm_minf((float)n * (1.0f / 4410.0f), 1.0f);
     float rc[3][3], gt, dg, wow = 0.0f;
     uint32_t j;
     int b, i, f;
@@ -6231,7 +6232,7 @@ static void choir(uint32_t n, float g, const float *c, int cv)   /* both banks i
         for (i = 0; i < NDR; i++) {              /* (once a chunk: the two saws' rates, drifting; the pans, the pedal's
                                                   * level in them) */
             drv_t *v = &drv[b][i];
-            const float w = 0.0025f * sine(v->vp), pg = i == EN_NPAD ? dr_pedal : 1.0f;
+            const float w = 0.0025f * sine(v->vp), pg = i == EN_NPAD ? dr_pedal_t() : 1.0f;
             d1[i] = v->dt * (1.0f + w + wow);
             d2[i] = v->dt * (1.0045f - w + wow);
             v->vp += (float)n * ((0.11f + 0.037f * (float)i) * (1.0f / EN_SR));
@@ -6293,7 +6294,8 @@ static float hm_ph, hm_ph2;
 static void render_drone(uint32_t n)
 {
     const int cv = cvoice < EN_NCV ? cvoice : 0;
-    const float g = mutes & EN_M_CHORD ? 0.0f : chord_vol * 0.072f, fc = 1800.0f * fm_exp2f(2.0f * rel(P_CCOL)) * fo_mul(FO_DRONE), k = fm_clampf(1.2f - 0.9f * rel(P_CRES), 0.2f, 2.0f);
+    const float g = mutes & EN_M_CHORD ? 0.0f : chord_vol * 0.072f * (1.0f + 0.7f * fo_ease(mv_tutti)),   /* (Tutti) */ fc = 1800.0f * fm_exp2f(2.0f * rel(P_CCOL)) * fo_mul(FO_DRONE), k = 1.2f;   /* (DUNGEONQUEST: the filter's
+                                                  * resonance gone, Resonance now Room) */
     float c[4], cf1[4], cf2[4];
     uint32_t j;
     int b, i;
@@ -6367,7 +6369,7 @@ static void render_drone(uint32_t n)
                 v->ph2 += d2[i];
                 if (v->ph2 >= 1.0f)
                     v->ph2 -= 1.0f;
-                x = svf_lp(c, v->s, x, &bp) * a * (i == EN_NPAD ? dr_pedal : 1.0f);
+                x = svf_lp(c, v->s, x, &bp) * a * (i == EN_NPAD ? dr_pedal_t() : 1.0f);
                 drl[j] += x * v->gl;
                 drr[j] += x * v->gr;
             }
@@ -6409,16 +6411,39 @@ static void render_drone(uint32_t n)
             ens_w++;
         }
     }
-    if (ph_depth > 0.005f) {                     /* the phaser */
-        int ch;
-        for (ch = 0; ch < 2; ch++) {
-            const float sw = 0.5f + 0.5f * sine(ph_lfo + (ch ? 0.25f : 0.0f)),
-                        t = fm_tanf(FM_PI * 200.0f * fm_exp2f(3.3f * sw) * (1.0f / EN_SR));
-            phase6(ch ? drr : drl, n, phz[ch], &ph_last[ch], (1.0f - t) / (1.0f + t), 0.55f * ph_depth, 0.5f * ph_depth);
+    if (ph_depth > 0.005f) {                     /* (DUNGEONQUEST, 2026-12-10, the user's: was BERLIN's phaser) Swell:
+                                                  * the organ's swell box opening and closing, a breath every ~11 s,
+                                                  * louder and a little brighter open (the high side lifted: the drone
+                                                  * less its one-pole low-pass), up to +-4 dB at 100; eased over the
+                                                  * block, no step */
+        const float s0 = sine(ph_lfo), s1 = sine(ph_lfo + (float)n * (0.09f / EN_SR)),
+                    g0 = fm_exp2f(0.66f * ph_depth * s0), g1 = fm_exp2f(0.66f * ph_depth * s1),
+                    b0 = 0.6f * ph_depth * s0, b1 = 0.6f * ph_depth * s1, dn = 1.0f / (float)n;
+        uint32_t j;
+        for (j = 0; j < n; j++) {
+            const float x = (float)j * dn, g = g0 + (g1 - g0) * x, b = b0 + (b1 - b0) * x;
+            float h;
+            phz[0][0] += 0.18f * (drl[j] - phz[0][0]);
+            phz[1][0] += 0.18f * (drr[j] - phz[1][0]);
+            h = drl[j] - phz[0][0];
+            drl[j] = g * (drl[j] + b * h);
+            h = drr[j] - phz[1][0];
+            drr[j] = g * (drr[j] + b * h);
         }
-        ph_lfo += (float)n * (0.07f / EN_SR);     /* (a turn in ~14 s) */
+        phz[0][0] = fm_flush(phz[0][0]), phz[1][0] = fm_flush(phz[1][0]);
+        ph_lfo += (float)n * (0.09f / EN_SR);
         if (ph_lfo >= 1.0f)
             ph_lfo -= 1.0f;
+    }
+    {   /* (DUNGEONQUEST, 2026-12-10) Room: the Drone further into the hall, its direct sound down and its reverb up
+         * (at 100 the direct -4.4 dB and a send as the Reverb knob's at ~60 added: the Drone alone -0.2 .. +0.1 dB
+         * on Crypts, Winter, Dungeon, -3.8 on Tavern, its plate the smallest) */
+        const float rm = (float)par[P_CRES] * 0.01f;
+        if (rm > 0.0f) {
+            const float dg = 1.0f - 0.4f * rm;
+            for (j = 0; j < n; j++)
+                rsend[j] += 0.6f * rm * (drl[j] + drr[j]), drl[j] *= dg, drr[j] *= dg;
+        }
     }
     for (j = 0; j < n; j++) {
         mixl[j] += drl[j];
@@ -7561,7 +7586,8 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
 {
     uint32_t j;
     float epk;
-    const float rg = rev_send * rev_in_gain;
+    const float dst = fo_ease(mv_dist), rg = rev_send * rev_in_gain * (1.0f + 0.6f * dst);   /* (Distant:
+                                                  * further into the hall) */
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;
     const float push = fm_maxf(perf_echo, ar_push);   /* (and the arc's swell) */
@@ -7598,7 +7624,8 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     eg += (1.0f - eg) * fx_wash;                 /* Wash: everything into the echo */
     epk = en_echo_pk;
     for (j = 0; j < n; j++) {
-        float wl, wr, l, r, el, er, rin, cl, cr, sd, dry = (1.0f - 0.75f * fx_wash) * (1.0f - 0.25f * fx_hall);
+        float wl, wr, l, r, el, er, rin, cl, cr, sd, dry = (1.0f - 0.75f * fx_wash) * (1.0f - 0.25f * fx_hall) *
+                                                     (1.0f - 0.55f * dst);   /* (Distant: the direct sound down) */
         echoes(esend[j] * eg, &el, &er);
         epk = fm_maxf(epk, fm_fabsf(el + er));   /* (the screen's ripples: the echo as it comes out) */
         rin = (rsend[j] * rg + (el + er) * 0.12f * rev_send) * 0.8f;   /* (the classics pass: less of the echo into
@@ -7664,6 +7691,11 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
         if (en_colour_on)
 #endif
         colour(&l, &r);                          /* (DUNGEONQUEST) the colour, and the compressor */
+        if (dst > 0.0f) {                        /* (Distant: the whole further off, after the compressor, which would
+                                                  * bring it back) */
+            l *= 1.0f - 0.3f * dst;
+            r *= 1.0f - 0.3f * dst;
+        }
         l = soft(l);                            /* (1.3.0: a rational curve, not tanh: the same below the clip,
                                                   * a fraction of the time) */
         r = soft(r);

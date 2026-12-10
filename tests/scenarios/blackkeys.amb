@@ -1,5 +1,5 @@
 # the black keys in normal playing: an effect each while held (Thunder, Roll, War drum, Call, Repeat, Shimmer,
-# Freeze, Octave, Rise, Close, Transpose), said, lit; let go, gone, whatever took the keys meanwhile; in PERFORM
+# Freeze, Octave, Tutti, Distant, Organum), said, lit; let go, gone, whatever took the keys meanwhile; in PERFORM
 # they still solo (on Ride: both sequences from the first bars)
 wait 300
 turn PRESET 4
@@ -22,16 +22,16 @@ expect bfx 8
 key b5 up
 wait 300
 expect bfx 0
-# Rise (b8): the filters open, the Sequence's offset up; Close (b9): down
+# Tutti (b8): the filters a little brighter (the Sequence's offset -96 -> about -13); Distant (b9): down
 key b8 down
 wait 2500
-said Rise
-expect fo1 >60
+said Tutti
+expect fo1 >-40
 key b8 up
 wait 5000
 key b9 down
 wait 2500
-said Close
+said Distant
 expect fo1 <-150
 key b9 up
 wait 6000

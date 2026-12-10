@@ -1,5 +1,5 @@
 # NACHTFAHRT's pages: every button and its presses, each page's knobs as the reader says them (one layout: a layer's main
-# page K1 how much, K2 octave (the Drone: Reso; the Atmosphere: Width), K3 and K4 its own; its sound page brightness,
+# page K1 how much, K2 octave (the Drone: Room; the Atmosphere: Width), K3 and K4 its own; its sound page brightness,
 # envelope, Reverb, Echo), the voices on ALGORITHM, a knob turned, a layer's level on SELECT
 wait 200
 listen
@@ -13,7 +13,7 @@ said Key page: Tempo 60, Root C, Mode Phrygian, Transpose Diatonic
 tap ENV
 wait 300
 expect view 1
-said Drone page, voice Organ: Pedal 90, Reso 0, Phaser 15, Attack 40
+said Drone page, voice Organ: Pedal 90, Room 0, Swell 15, Attack 40
 tap ENV
 wait 300
 expect view 8

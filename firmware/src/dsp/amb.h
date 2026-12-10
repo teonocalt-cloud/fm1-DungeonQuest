@@ -193,9 +193,11 @@ enum { EN_FX_REPEAT, EN_FX_TIME, EN_FX_HALL, EN_FX_SHIMMER, EN_FX_LOWPASS, EN_FX
        EN_NFX };
 extern const char *const EN_FX_NAME[EN_NFX];
 void en_fx(uint32_t mask);
-/* (BERLIN) the black keys' moves, held: every layer's filter opened together (Rise, +2 octaves), closed (Close, -4),
- * both sequences three scale steps up (Transpose) */
-enum { EN_MV_RISE = 1, EN_MV_CLOSE = 2, EN_MV_TRANSPOSE = 4 };
+/* the black keys' moves, held (DUNGEONQUEST, 2026-12-09, the user's: were BERLIN's Rise, Close and Transpose): Tutti,
+ * the organ's full stops (the pedal and the Drone up, the Sequences denser, a little brighter); Distant, the music
+ * from another hall (darker, further into the reverb, the direct sound down); Organum, both Sequences doubled a fifth
+ * above in the scale (parallel fifths) */
+enum { EN_MV_TUTTI = 1, EN_MV_DISTANT = 2, EN_MV_ORGANUM = 4 };
 void en_move(uint32_t mask);
 /* MIDI clock in (as FoMni): ticks drive the 1/16 grid (6 a step) while they keep coming */
 enum { EN_CLK_TICK, EN_CLK_START, EN_CLK_CONTINUE, EN_CLK_STOP };

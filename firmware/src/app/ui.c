@@ -88,7 +88,7 @@ static int lane_seq(int d) { return d == 1 || d == 3; }   /* (a lane's sequence:
 _Static_assert(P_NPARAMS <= K_LEDS, "the knobs' own codes must come after the parameters");
 static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {K_FILTER, P_EVOLVE, P_MOTION, P_DRIFT},
-    {P_PEDAL, P_CRES, P_PHASER, P_CATT},          /* (BERLIN) the Drone */
+    {P_PEDAL, P_CRES, P_PHASER, P_CATT},          /* the Drone (P_CRES Room, P_PHASER Swell: DUNGEONQUEST) */
     {P_DENSITY, P_SEQOCT, P_SEQLEN, P_SEQGRID},  /* the Sequence */
     {P_LDENS, P_LOCT, P_GLIDE, P_VIB},           /* (the Lead) */
     {P_SCH1, P_SEQ2OCT, P_SEQ2LEN, P_SEQ2},      /* (Sequence 2) */
@@ -119,7 +119,7 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
 };
 static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Filter", "Evolve", "Motion", "Drift"},
-    {"Pedal", "Reso", "Phaser", "Attack"},
+    {"Pedal", "Room", "Swell", "Attack"},
     {"Density", "Octave", "Length", "Grid"},
     {"Phrases", "Octave", "Glide", "Vibrato"},
     {"Chance", "Octave", "Length", "Level"},
@@ -266,7 +266,7 @@ static struct {
     int8_t mac[EN_NMAC];               /* the master actions (HOME's Filter, PERFORM's knobs): -50..50, never saved */
     uint32_t fx;                       /* the effects held (EN_FX_*), REC's grid */
     uint32_t bfx;                      /* (BERLIN) the grid's effects held on the black keys (EN_FX_*) */
-    uint8_t mv;                        /* (BERLIN) the black keys' moves held (EN_MV_*) */
+    uint8_t mv;                        /* the black keys' moves held (EN_MV_*: Tutti, Distant, Organum) */
     uint8_t slot, chords_from;         /* the Chords page: the slot edited; the page it was opened from */
     uint8_t noise_from;                /* the Noise page (SAVE): the page it was opened from */
     int8_t oct_home[NLAYER];           /* each layer's octave as its piece was loaded (OCT- / OCT+ lit away from it) */
@@ -1042,10 +1042,10 @@ static const uint8_t BLACK_KEY[NBLACK] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25
 /* (DUNGEONQUEST) the first four the sounds struck (Thunder, Roll, War drum, the Atmosphere's Call), the rest the effects
  * on the music (Return gone, the user's) */
 static const uint8_t BLACK_DO[NBLACK] = {EN_FX_THUNDER, EN_FX_ROLL, EN_FX_WARDRUM, EN_FX_CALL, EN_FX_REPEAT,
-                                         EN_FX_SHIMMER, EN_FX_FREEZE, EN_FX_OCTAVE, 100 + EN_MV_RISE, 100 + EN_MV_CLOSE,
-                                         100 + EN_MV_TRANSPOSE};
+                                         EN_FX_SHIMMER, EN_FX_FREEZE, EN_FX_OCTAVE, 100 + EN_MV_TUTTI, 100 + EN_MV_DISTANT,
+                                         100 + EN_MV_ORGANUM};
 static const char *const BLACK_NAME[NBLACK] = {"Thunder", "Roll", "War drum", "Call", "Repeat", "Shimmer", "Freeze",
-                                               "Octave", "Rise", "Close", "Transpose"};
+                                               "Octave", "Tutti", "Distant", "Organum"};
 static int black_of(uint32_t key)                /* the black key's index (0..10), or -1 */
 {
     int b;
