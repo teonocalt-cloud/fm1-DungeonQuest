@@ -4,6 +4,8 @@
 
 ![DUNGEONQUEST's screens: the launch screen, Crypts and Tombs playing, the Drone's page, the effects grid, PERFORM, Drums & Tape](docs/img/dq/screens.png)
 
+**[Play it in your browser](https://teonocalt-cloud.github.io/fm1-DungeonQuest/)**: the emulator runs the same code as the FM-1 (press *Switch on*, then PLAY).
+
 ## What is it?
 
 DUNGEONQUEST turns the M-VAVE FM-1 into a generative **dungeon synth** machine, after the 1990s tapes of the genre:
@@ -21,7 +23,7 @@ filter motion, the effects) and its platform, and replaces its music: modes, mel
 drums, colours and screen are DUNGEONQUEST's own.
 
 **Status:** work in progress, no release yet. It runs on the FM-1 (installed from a build, see below) and in a
-browser emulator built from the same code.
+[browser emulator](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) built from the same code.
 
 ## The adventures
 

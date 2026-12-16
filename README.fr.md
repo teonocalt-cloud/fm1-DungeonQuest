@@ -4,6 +4,8 @@
 
 ![Les écrans de DUNGEONQUEST : l'écran de démarrage, Crypts et Tombs en train de jouer, la page du Drone, la grille d'effets, PERFORM, Drums & Tape](docs/img/dq/screens.png)
 
+**[Essayez-le dans votre navigateur](https://teonocalt-cloud.github.io/fm1-DungeonQuest/)** : l'émulateur fait tourner le même code que le FM-1 (appuyez sur *Switch on*, puis PLAY ; la page est en anglais).
+
 ## Qu'est-ce que c'est ?
 
 DUNGEONQUEST fait du M-VAVE FM-1 une machine générative de **dungeon synth**, dans l'esprit des cassettes du genre
@@ -22,7 +24,7 @@ Lead, le mouvement des filtres, les effets) et sa plateforme, et remplace sa mus
 ambiances, percussions, couleurs et écran sont ceux de DUNGEONQUEST.
 
 **État :** en cours de développement, pas encore de version publiée. Il fonctionne sur le FM-1 (installé depuis une
-compilation, voir plus bas) et dans un émulateur pour navigateur compilé à partir du même code.
+compilation, voir plus bas) et dans un [émulateur pour navigateur](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) compilé à partir du même code.
 
 ## Les aventures
 
