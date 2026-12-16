@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emulator · DUNGEONQUEST</title>
+<meta name="description" content="DUNGEONQUEST, a generative dungeon synth firmware for the M-VAVE FM-1, in your browser: the same code the FM-1 runs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;1,400&family=Alegreya+SC:wght@500;700&family=Pirata+One&family=UnifrakturMaguntia&display=swap">
+<style>
+/* VOICE: a grimoire's page, quiet and dark, for a machine that plays dungeon synth by itself.
+   IDEA: the FM-1's own screen (ui.c's "Grimoire", palette A): reds and beiges on black.
+   PICTURE: the FM-1 itself, in a frame like the launch screen's, the page around it a manuscript.
+   COLOUR and TYPE: black, light beige, blood-red rubrics; each layer its red or beige (ui.c's K_*). UnifrakturMaguntia
+   for the name, Pirata One for headings, Alegreya SC for labels, Alegreya to read.
+   LAYOUT: the name and a line, the FM-1 large, its bar and reader, then the help in columns. The FM-1 is drawn as it
+   is. --dim reads at 4.5:1 or more on the ground and on the panels */
+:root { --ground: #000000; --panel: #1a1412; --panel-2: #241b17; --line: #4a342c; --ink: #ece0c8; --dim: #b09a82;
+        --verm: #dc2c22; --verm-2: #ec5a44; --gold: #f4e2b6;
+        --drone: #ceae7c; --seq: #e8cea0; --lead: #e43e2e; --seq2: #c0343c; --atmos: #9a8c7c; --drums: #b85e48; --hold: #be7068;
+        --focus: #f4e2b6; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { background: var(--ground); }
+body { background: radial-gradient(ellipse at 50% 0%, #140b09 0%, var(--ground) 60%) no-repeat, var(--ground); color: var(--ink);
+       margin: 0; padding-inline: 16px; padding-block: 24px 56px; font: 400 17px/1.55 "Alegreya", Georgia, serif; overflow-x: clip; }
+main { max-width: 1060px; margin: 0 auto; }
+b, strong { font-weight: 500; color: var(--ink); }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1.5rem; align-items: end; margin: 0 0 .6rem; }
+h1 { font: 400 clamp(2.6rem, 7vw, 3.6rem)/1 "UnifrakturMaguntia", "Pirata One", serif; color: var(--verm); margin: 0; letter-spacing: .01em;
+     text-shadow: 0 2px 0 #000; }
+header p { margin: 0; color: var(--dim); font-style: italic; grid-column: 1 / -1; max-width: 64ch; }
+header nav { grid-row: 1; grid-column: 2; display: flex; gap: 1.2rem; font: 500 1rem "Alegreya SC", Georgia, serif; padding-bottom: .4rem; }
+.filet { position: relative; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent); margin: 1rem 0 1.4rem; }
+.filet::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; background: var(--verm); transform: translate(-50%, -50%) rotate(45deg); }
+a { color: var(--ink); text-decoration-color: var(--verm); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+a:hover { color: var(--verm-2); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* the FM-1 in a frame: a double rule, as on the launch screen. On a phone held upright the FM-1 goes edge to edge, and no
+   narrower than 388 px: its buttons then sit 24 px apart (WCAG target size); on a narrower phone it scrolls sideways */
+.frame { padding: 14px; border: 1px solid var(--line); outline: 1px solid #2c211b; outline-offset: -6px; background: #120d0b;
+         box-shadow: 0 18px 40px -20px #000; }
+@media (max-width: 440px) { .frame { margin-inline: -16px; padding: 6px; overflow-x: auto; border-inline: 0; } .device { min-width: 388px; } }
+.device { position: relative; width: 100%; aspect-ratio: 1000 / 640; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.device:focus { outline: none; }
+.device:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4.4% / 6.9%; }
+.device svg { pointer-events: none; }
+.controls { position: absolute; inset: 0; pointer-events: none; }
+.keybed { position: absolute; inset: 0; pointer-events: none; }
+.hit { position: absolute; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 12px; pointer-events: auto; }
+.hit.knob { cursor: ns-resize; border-radius: 50%; }
+.hit:focus { outline: none; }
+.hit:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.device svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.device canvas { position: absolute; left: 31.8%; top: 9.6875%; width: 20%; height: 31.25%; image-rendering: pixelated; background: #000; border-radius: 2px; }
+.ctl { cursor: pointer; }
+.ctl.knob { cursor: ns-resize; }
+.btnface { transition: fill .06s; }
+.lit .btnface { fill: #e4553f; }
+.lit text.btn { fill: #2a140a; }
+.held .btnface, .held .keyface { stroke: var(--verm); stroke-width: 3; }
+.latched .btnface { stroke: var(--gold); stroke-width: 3; }
+.keyface { transition: fill .06s; }
+.lit .keyface.white { fill: #ecd6a8; }
+.lit .keyface.black { fill: #dc2c22; }
+@media (prefers-reduced-motion: reduce) { .btnface, .keyface { transition: none; } }
+.start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 8, 7, .62); border-radius: 4.4% / 6.9%; }
+.start button { font: 400 1.6rem "Pirata One", Georgia, serif; letter-spacing: .02em; padding: .35em 1.5em; min-height: 44px;
+                border: 1px solid var(--gold); outline: 1px solid var(--verm); outline-offset: 3px; background: #7c1d12; color: var(--ink);
+                cursor: pointer; box-shadow: 0 6px 18px -6px #000; }
+.start button:hover { background: #9a2416; }
+.start button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.start[hidden] { display: none; }
+.turn { display: none; margin: 0 0 .8rem; color: var(--dim); font-size: .95rem; }
+@media (orientation: portrait) and (max-width: 700px) { .turn { display: block; } }
+.start button:disabled { opacity: .6; cursor: progress; }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; margin: 1rem 0 0; color: var(--dim); font-size: .95rem; }
+.bar button, .reader button { font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line);
+                              padding: .3em .9em; min-height: 40px; cursor: pointer; }
+.bar button:hover:not(:disabled), .reader button:hover:not(:disabled) { border-color: var(--verm); }
+.bar button:disabled, .reader button:disabled { opacity: .55; cursor: default; }
+.bar button[aria-pressed="true"] { background: #5a1a12; border-color: var(--verm); }
+.bar .cpu { font-variant-numeric: tabular-nums; }
+.bar label, .reader label { display: inline-flex; gap: .4rem; align-items: center; color: var(--ink); }
+.reader { margin: 1.2rem 0 0; padding: 1rem 1.2rem; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--verm); }
+.reader h2 { font: 400 1.5rem/1.1 "Pirata One", Georgia, serif; color: var(--verm-2); margin: 0 0 .4rem; }
+.reader .said { margin: 0 0 .6rem; font-size: 1.1rem; min-height: 1.55em; overflow-wrap: anywhere; }
+.reader .said .lbl { color: var(--dim); font: 500 .95rem "Alegreya SC", Georgia, serif; }
+.reader fieldset { border: 0; padding: 0; margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
+.reader legend { padding: 0; margin: 0 0 .2rem; font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--dim); }
+.reader .row { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.reader p.note { margin: .6rem 0 0; color: var(--dim); font-size: .95rem; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--verm); width: 1.05em; height: 1.05em; }
+kbd { font: 500 .85em "Alegreya SC", Georgia, serif; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; padding: 0 .35em; color: var(--ink); }
+/* the help, a manuscript's columns */
+.help { margin: 2rem 0 0; }
+.help h2 { font: 400 clamp(1.7rem, 3.4vw, 2.2rem)/1.05 "Pirata One", Georgia, serif; color: var(--verm); margin: 0 0 .5rem; text-wrap: balance; }
+.help p, .help li, .help dd { color: var(--dim); }
+.help p { margin: 0 0 .7rem; max-width: 70ch; }
+.help ul { margin: 0; padding-left: 1.1rem; }
+.help li { margin: 0 0 .45rem; }
+.help li::marker { content: "◆  "; color: var(--verm); font-size: .7em; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.4rem 2.4rem; }
+.help .advs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); gap: .8rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+.advs li { margin: 0; padding: .7rem .9rem .75rem; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--verm)); }
+.advs li::marker { content: none; }
+.advs h3 { font: 400 1.45rem/1.1 "Pirata One", Georgia, serif; color: var(--ink); margin: 0; }
+.advs .m { display: block; font: 500 .95rem "Alegreya SC", Georgia, serif; color: var(--gold); margin: .1rem 0 .35rem; }
+.advs p { margin: 0; font-size: .95rem; line-height: 1.45; }
+.pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem 2.4rem; margin: .6rem 0 0; }
+.pages section { border-top: 1px solid var(--line); padding-top: .6rem; }
+.pages h3 { font: 400 1.4rem/1.1 "Pirata One", Georgia, serif; color: var(--c, var(--ink)); margin: 0 0 .3rem; display: flex; align-items: baseline; gap: .5rem; }
+.pages h3::before { content: ""; width: 8px; height: 8px; background: var(--c, var(--verm)); transform: rotate(45deg) translateY(-2px); flex: none; }
+.pages h3 span { font: 500 .9rem "Alegreya SC", Georgia, serif; color: var(--dim); margin-left: auto; }
+.pages dl { margin: 0; }
+.pages dt { font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--ink); }
+.pages dd { margin: 0 0 .5rem; font-size: .97rem; }
+.keys { width: 100%; border-collapse: collapse; margin: .3rem 0 0; font-size: .97rem; }
+.keys th { font: 500 1rem "Alegreya SC", Georgia, serif; color: var(--ink); text-align: left; padding: .35rem .8rem .35rem 0; vertical-align: top; width: 30%; }
+.keys td { color: var(--dim); padding: .35rem 0; border-bottom: 1px solid #2a201a; }
+.keys th { border-bottom: 1px solid #2a201a; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: .4rem 0 .8rem; }
+.grid4 div { background: var(--panel-2); border: 1px solid var(--line); padding: .35rem .45rem; font-size: .88rem; color: var(--dim); line-height: 1.3; overflow-wrap: anywhere; hyphens: auto; }
+.grid4 b { display: block; font: 500 1rem "Alegreya SC", Georgia, serif; }
+.grid4 .row { grid-column: 1 / -1; background: none; border: 0; padding: .3rem 0 0; font: 500 .9rem "Alegreya SC", Georgia, serif; color: var(--gold); }
+footer { margin: 2.4rem 0 0; color: var(--dim); font-size: .95rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>DungeonQuest</h1>
+  <p>An endless quest for the M-VAVE FM-1: a generative dungeon synth, nine adventures that play themselves and that you can play with.
+    In the browser, the same code the FM-1 runs.</p>
+  <nav aria-label="DUNGEONQUEST"><a href="https://github.com/teonocalt-cloud/fm1-DungeonQuest">Source</a><a href="https://github.com/FartyPants/fm1-nachtfahrt">After NACHTFAHRT</a></nav>
+</header>
+<div class="filet" role="presentation"></div>
+
+<h2 class="sr" id="h-device">The FM-1</h2>
+<p class="turn">Turn your phone sideways for bigger controls.</p>
+<div class="frame">
+<div class="device" id="device" role="group" aria-labelledby="h-device" aria-describedby="device-help" tabindex="-1">
+  <svg id="panel" viewBox="0 0 1000 640" aria-hidden="true" focusable="false"></svg>
+  <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1's screen. What it shows is read out: see Screen reader, below the FM-1."></canvas>
+  <div class="controls" id="controls" inert></div>
+  <div class="start" id="start"><button id="go" type="button">Switch on</button></div>
+</div>
+</div>
+<p class="sr" id="device-help">Knobs: turn with the arrow keys, Page Up and Page Down turn faster. Buttons and keys: Space or Enter presses, held as long as you hold it; Shift with Space keeps a button held until you press it again. Keys: Left and Right arrows move between them.</p>
+
+<div class="bar">
+  <span id="status" role="status">Off. Sound starts when you switch it on.</span>
+  <span class="cpu" id="cpu"></span>
+  <button id="mute" type="button" aria-pressed="false" disabled>Mute</button>
+  <button id="reset" type="button" title="Forget what you saved, and start again from the nine recipes">Factory reset</button>
+  <label><input type="checkbox" id="shortcuts" checked> Keyboard shortcuts</label>
+</div>
+
+<section class="reader" aria-labelledby="h-reader">
+  <h2 id="h-reader">Screen reader</h2>
+  <p class="said"><span class="lbl">The screen says:</span> <span id="said-text"></span></p>
+  <fieldset>
+    <legend>Who reads the screen out</legend>
+    <label><input type="radio" name="mode" value="sr" checked> My own screen reader</label>
+    <label><input type="radio" name="mode" value="voice"> This page's voice</label>
+    <label><input type="radio" name="mode" value="off"> Nobody</label>
+  </fieldset>
+  <div class="row">
+    <button id="where" type="button" disabled>Read the whole screen</button>
+    <button id="again" type="button" disabled>Say it again</button>
+  </div>
+  <p class="note">What the screen shows, in words: the page and its knobs, a value as you turn it, the adventure, the chord as it moves,
+    every message. The same words as the <a href="https://charlesvestal.github.io/fm1-reader/">FM-1 Screen Reader</a> says for the FM-1 itself.
+    This page's voice is <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a> (GPL-3.0), running in the page.</p>
+</section>
+<!-- for the computer's screen reader: what the screen says, read as it changes -->
+<div id="live-a" class="sr" aria-live="assertive" aria-atomic="true"></div>
+<div id="live-p" class="sr" aria-live="polite" aria-atomic="true"></div>
+
+<section class="help" aria-labelledby="h-adv">
+  <h2 id="h-adv">The nine adventures</h2>
+  <p>Press <b>Switch on</b>, then <b>PLAY</b> (the FM-1 waits for it). <b>PRESETS</b> chooses the adventure; each plays for ever, in its own
+    mode and metre, and remembers how you left it once saved. Five layers play together: the <b>Drone</b> (a chord and its pedal), the
+    <b>Sequence</b> and <b>Sequence 2</b> (plucked and struck figures that carry the rhythm), the <b>Lead</b> (a melody in calls and
+    answers) and the <b>Atmosphere</b>, with the <b>drums</b> in most and a worn cassette's <b>Tape</b> over it all. Each goes round an
+    arc that never ends: <b>Emerge</b>, <b>Flow</b>, <b>Solo</b> (the Lead and the drums to the fore), <b>Bridge</b> (the layers part and
+    come back), shown top left on the screen.</p>
+  <ul class="advs">
+      <li style="--c: var(--drone)"><h3>Crypts</h3><span class="m">C Phrygian · 4/4 · 60</span><p>Organ, a harp, a horn calling; water dripping in the dark. Rare ritual drums. Tape 35.</p></li>
+      <li style="--c: var(--seq)"><h3>Vespers</h3><span class="m">D Dorian · 4/4 · 64</span><p>Monks, bells, two women's voices a fifth apart (organum); a bell far off. No drums.</p></li>
+      <li style="--c: var(--drums)"><h3>Bivouac</h3><span class="m">E Dorian · 3/4 · 72</span><p>Strings, a harp, a lute by the fire. Rare procession drums.</p></li>
+      <li style="--c: var(--gold)"><h3>Tavern</h3><span class="m">D Mixolydian · 6/8 · 66</span><p>Harmonium, dulcimer, pizzicato; pipes and fiddle answering each other, in estampie; the hearth. A frame drum dancing.</p></li>
+      <li style="--c: var(--hold)"><h3>Necromancer</h3><span class="m">F Phrygian dominant · 4/4 · 62</span><p>A choir on tape, bells, low bells for the melody; wraiths moaning. Rare ritual drums.</p></li>
+      <li style="--c: var(--seq2)"><h3>Winter</h3><span class="m">A Minor · 4/4 · 66</span><p>Strings, a harp, a celesta in the wind. No drums.</p></li>
+      <li style="--c: var(--lead)"><h3>Throne</h3><span class="m">D Minor · 3/4 · 64</span><p>Organ, virginal, the organ's pedal in fifths, two horns in organum. Rare procession drums.</p></li>
+      <li style="--c: var(--atmos)"><h3>Tombs</h3><span class="m">B Phrygian dominant · 4/4 · 90</span><p>The slowest procession: a choir on tape, a lute, a low bell, a shawm; a cave. Rare ritual drums. Tape 45.</p></li>
+      <li style="--c: var(--verm)"><h3>Dungeon</h3><span class="m">E Minor · 4/4 · 70</span><p>Horns, two harps, a harp and a flute in unison; water dripping. Rare ritual drums.</p></li>
+  </ul>
+  <div class="filet" role="presentation"></div>
+
+  <h2>Pages and knobs</h2>
+  <p>Each layer has its button and its pages, laid out alike: its main page (how much, its octave, two of its own); the button again, its
+    <b>sound page</b> (brightness, envelope, Reverb, Echo); again, its <b>Move page</b> (Width, Time, Rate, Intro: how far, how slowly and
+    how often its brightness wanders around where you set it, and how many bars it takes to open). On a layer's page, <b>ALGORITHM</b>
+    changes its instrument and <b>SELECT</b> its level; <b>OCT−</b> / <b>OCT+</b> its octave. The page's name is top right on the screen,
+    and the rule above the knobs says what the one turning does.</p>
+  <div class="pages">
+    <section style="--c: var(--verm)">
+      <h3>DungeonQuest <span>HOME</span></h3>
+      <dl>
+        <dt>Filter</dt><dd>On everything: down it shuts, up it opens, Off in the middle. For playing: not saved.</dd>
+        <dt>Evolve · Motion</dt><dd>How often a figure turns a note, and how much; Motion also how quickly the arc moves on (0: Flow for ever).</dd>
+        <dt>Drift</dt><dd>Bars before the chord moves on, 2 to 64, or Hold.</dd>
+        <dt>Key <span class="sr">page</span></dt><dd>HOME again: Tempo (60–160; in 6/8 the dotted quarter), Root, Mode (Major, Dorian, Phrygian, Lydian, Mixolydian, Minor, the two pentatonics, Harmonic minor, Phrygian dominant), Transpose (Parallel, Diatonic, Bed: how the figures follow the chord).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--drone)">
+      <h3>Drone <span>ENV</span></h3>
+      <dl>
+        <dt>Pedal · Room</dt><dd>The root an octave under the chord; how far into the hall it sits.</dd>
+        <dt>Swell · Attack</dt><dd>The organ's swell box breathing, about every eleven seconds; how slowly the chord swells in.</dd>
+        <dt>Its sound</dt><dd>Colour (darker or brighter; on the choirs, their vowel), Release, Reverb, Echo.</dd>
+        <dt>Instruments</dt><dd>Organ (a church's full chorus), Strings, Horns, Harmonium, TapeChoir (men and a woman an octave up, on a worn tape), Monks. The choirs are real singers (VocalSet, by way of GR!MM).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--seq)">
+      <h3>Sequence <span>ARP</span></h3>
+      <dl>
+        <dt>Density · Octave</dt><dd>How many of the figure's notes sound (it drifts by itself, with Motion); two octaves down to two up.</dd>
+        <dt>Length · Grid</dt><dd>3 to 16 steps; eighths or sixteenths.</dd>
+        <dt>Its sound · Repeats</dt><dd>Cutoff, Decay, Reverb, Echo; ARP a third time: Repeat A (each note again, 100 as loud), its time, Repeat B (into the rests), its time.</dd>
+        <dt>Instruments</dt><dd>Harp, Lute, Virginal, Dulcimer, Bells, Celesta. It plays figures, one a bar: an arch, a danced drone, a ground, fifths, a pedal.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--lead)">
+      <h3>Lead <span>LFO</span></h3>
+      <dl>
+        <dt>Phrases · Octave</dt><dd>How often it plays; two octaves down to one up.</dd>
+        <dt>Glide · Vibrato</dt><dd>How long it slides, note to note; how deep the late vibrato.</dd>
+        <dt>Its sound</dt><dd>Tone (on the Voice, its vowel), Attack, Reverb, Echo.</dd>
+        <dt>Instruments</dt><dd>Held: Flute, Recorder, Shawm, Fiddle, Horn, Voice (women singing), Pipes. Plucked and struck: Lute, Harp, Virginal, Bells, Celesta. Some adventures give it a second voice: in organum, in unison, or in dialogue.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--seq2)">
+      <h3>Sequence 2 <span>SEQ</span></h3>
+      <dl>
+        <dt>Chance · Octave</dt><dd>How likely each note plays; its octave (Motion moves it for a while).</dd>
+        <dt>Length · Level</dt><dd>Its steps; its level.</dd>
+        <dt>Pattern</dt><dd>SEQ a third time: write the steps on the white keys, the black keys accent them; lanes Steps, Steps 2, Octaves, Octaves 2, Skips; Play Auto or Pattern.</dd>
+        <dt>Instruments</dt><dd>Low Harp, Pizz, Low Bell, Sub, Organ Ped.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--atmos)">
+      <h3>Atmosphere <span>SAVE</span></h3>
+      <dl>
+        <dt>Its knobs</dt><dd>Named after what they do for it (on Fire: Crackle, Flicker, Hiss, Tone, Pops); a knob shown “-” does nothing for that one.</dd>
+        <dt>Characters</dt><dd>None, Wind, Bells, Wraiths, Air, Cave, Drops, Hail, Stereo Rain, Water, Fire.</dd>
+        <dt>Drums &amp; Tape</dt><dd>SAVE a fourth time: the drums' level; Tape, from clean to a worn 90s cassette (wow, saturation, hiss).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--gold)">
+      <h3>Space <span>FX</span></h3>
+      <dl>
+        <dt>Echo · Echo time</dt><dd>How much goes into the tape echo (it ping-pongs); its time, an eighth to a bar.</dd>
+        <dt>Feedback · Reverb</dt><dd>How long the repeats go on; how much goes into the plate. FX again: Blur, Tone, Width, Size.</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--hold)">
+      <h3>Setup &amp; Arc <span>GLO</span></h3>
+      <dl>
+        <dt>Tune · MIDI out · Lights · Save</dt><dd>Fine tuning; notes and clock out; the lights (On, Keys, Off); a turn saves all nine adventures. The audio load shows top right.</dd>
+        <dt>Arc <span class="sr">page</span></dt><dd>GLO again: Lead in (bars before the Lead may start; Off: only your notes), Bridge (how far the Bridge moves the filters), Arc (the Sequence's long rise), Memory (how much the Lead keeps its ideas).</dd>
+      </dl>
+    </section>
+    <section style="--c: var(--drums)">
+      <h3>Chords <span>EDIT</span></h3>
+      <dl>
+        <dt>Slot · Chord · Type · Play</dt><dd>Eight chords you write yourself: the slot (a key its root), its kind (Empty: a gap), its type, and Play: Endless (the walk writes them) or Loop (your eight in turn). ALGORITHM: the walk, Home, Wander, Free or Modal (the adventures' own).</dd>
+      </dl>
+    </section>
+  </div>
+  <div class="filet" role="presentation"></div>
+
+  <div class="cols">
+    <div>
+      <h2>Keys</h2>
+      <ul>
+        <li><b>White keys</b> play the Lead in the adventure's mode, from the root up. Play three notes or more and pause: the Lead takes them as its theme and answers.</li>
+        <li><b>Black keys</b>, while held, left to right: <b>Thunder</b>, <b>Roll</b>, <b>War drum</b>, <b>Call</b> (the atmosphere's own sound, now), <b>Repeat</b>, <b>Shimmer</b>, <b>Freeze</b>, <b>Octave</b>, <b>Tutti</b> (the full organ), <b>Distant</b> (from another hall), <b>Organum</b> (the figures doubled a fifth above). The skull's eyes glow while an effect is held.</li>
+        <li><b>REC</b> tapped: hold (the echo repeats what it holds). Held: the <b>effects grid</b>, sixteen effects on the white keys:</li>
+      </ul>
+      <div class="grid4" aria-label="The effects grid">
+        <div class="row">Echo</div><div><b>Repeat</b>the Sequence into the echo</div><div><b>Time</b>the echo's time doubled</div><div><b>Hall</b>a great stone hall</div><div><b>Shimmer</b>the plate climbing in octaves</div>
+        <div class="row">Tone</div><div><b>Low</b>a low-pass on everything</div><div><b>High</b>a high-pass on everything</div><div><b>Choir</b>men's voices swelling</div><div><b>Toll</b>a deep bell tolling</div>
+        <div class="row">Space</div><div><b>Reverb</b>the dry into the plate</div><div><b>Storm</b>thunder, far off</div><div><b>Freeze</b>the cloud holds</div><div><b>Wash</b>all into echo and plate</div>
+        <div class="row">Moves</div><div><b>Octave</b>the Sequence up</div><div><b>Call</b>the atmosphere's sound</div><div><b>Drum</b>the war drum</div><div><b>Roll</b>the timpani rising</div>
+      </div>
+    </div>
+    <div>
+      <h2>Buttons</h2>
+      <table class="keys">
+        <tr><th scope="row">PLAY</th><td>Play / rest.</td></tr>
+        <tr><th scope="row">EDIT</th><td>A tap: the Chords page. Held: the next chord, on the next bar; held on: new chords.</td></tr>
+        <tr><th scope="row">SEL</th><td><b>PERFORM</b>: the knobs Filter, Wet, Energy, Sweep. White 1–5 mute the Drone, Sequence, Lead, Sequence 2, Atmosphere, black 1–5 solo them; white 12 mutes the drums, black 9 solos them; white 6 held: the levels; white 7–11 held: Sweep, Open, Shut, Drop, Echo; the top key: <b>Forget</b>. Held: <b>Lock</b>.</td></tr>
+        <tr><th scope="row">GLO</th><td>Held: saves all nine adventures; held on: the adventure back to its recipe.</td></tr>
+        <tr><th scope="row">HOME</th><td>Held on: a shake of every layer.</td></tr>
+        <tr><th scope="row">ENV · ARP · LFO · SEQ</th><td>Held half a second: a <b>nudge</b>, the sound a small step somewhere new; held on: a shake, a new instrument.</td></tr>
+        <tr><th scope="row">SELECT</th><td>On a layer's pages its level; on the DungeonQuest page, Energy.</td></tr>
+        <tr><th scope="row">PRESETS</th><td>The adventure.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="filet" role="presentation"></div>
+
+  <div class="cols">
+    <div>
+      <h2>Mouse and touch</h2>
+      <ul>
+        <li>Drag a knob up or down, or use the scroll wheel over it.</li>
+        <li>Click or touch buttons and keys. Several fingers at once work on a touch screen.</li>
+        <li><kbd>Shift</kbd>-click (or right-click) a button to hold it down, click again to let go: for REC's grid, or a nudge.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Keyboard</h2>
+      <ul>
+        <li><kbd>Tab</kbd> goes through the knobs, the buttons and the keys. A knob turns with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>←</kbd> <kbd>→</kbd>), faster with <kbd>Page Up</kbd> <kbd>Page Down</kbd>.</li>
+        <li>A button or key: <kbd>Space</kbd> or <kbd>Enter</kbd> presses it, as long as you hold it. <kbd>Shift</kbd>+<kbd>Space</kbd> keeps a button held until you press it again. The keys are one stop: <kbd>←</kbd> <kbd>→</kbd> move between them.</li>
+        <li>Shortcuts, while the FM-1 has the focus (switch them off above if they get in the way of your screen reader): white keys 1–8 <kbd>Q</kbd>–<kbd>I</kbd>, 9–16 <kbd>A</kbd>–<kbd>K</kbd>; black keys 1–11 <kbd>1</kbd>–<kbd>0</kbd>, <kbd>-</kbd>; <kbd>Space</kbd> PLAY, <kbd>Enter</kbd> REC (hold), <kbd>V</kbd> ENV, <kbd>Esc</kbd> HOME, <kbd>Z</kbd> / <kbd>X</kbd> OCT− / OCT+, <kbd>↑</kbd> <kbd>↓</kbd> SELECT (when no knob or key has the focus).</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Saving</h2>
+      <p>Saving (GLO held, or by itself a few seconds after a change while resting) keeps your nine adventures in this browser, as the
+        FM-1 keeps them in its memory. Factory reset forgets them. It is the firmware, not a recording: what you hear is DUNGEONQUEST running,
+        at the FM-1's 44.1 kHz.</p>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="filet" role="presentation"></div>
+  <p>DUNGEONQUEST is free software (GPL-3.0), a fork of <a href="https://github.com/FartyPants/fm1-nachtfahrt">NACHTFAHRT</a>; the choirs'
+    tables are made from VocalSet (CC BY 4.0). The idea of running FM-1 firmware in the browser comes from
+    <a href="https://www.groove-os.com/">Groove OS</a>. Credits in full: the <a href="https://github.com/teonocalt-cloud/fm1-DungeonQuest">source</a>.</p>
+</footer>
+</main>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const BTN = { FX: 0, SEL: 1, ENV: 2, LFO: 3, EDIT: 4, GLO: 5, HOME: 6, SAVE: 7, ARP: 8, SEQ: 9, PLAY: 10, REC: 11, "OCT-": 12, "OCT+": 13 };
+const ENC = { SELECT: 0, ALGORITHM: 1, PRESETS: 2, KNOB1: 3, KNOB2: 4, KNOB3: 5, KNOB4: 6 };
+const WHITE_K = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
+const BLACK_K = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
+const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
+const BODY = "#3a3d42", TRAY = "#26282c", KEY_W = "#d9dadc", KEY_B = "#c9cacd", KNOB = "#1f2124", BTNC = "#2e3135", LABEL = "#e8e8ea";
+const STORE_KEY = "berlin-emu-store", PREFS_KEY = "berlin-emu-prefs";
+// the keys' notes: key i is the pitch class (5 + i) % 12 (ui.c leds()), the firmware's spelling, said in words
+const NOTE = ["C", "C sharp", "D", "E flat", "E", "F", "F sharp", "G", "A flat", "A", "B flat", "B"];
+const $ = (id) => document.getElementById(id);
+const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); } catch { return {}; } })();
+const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* private window */ } };
+
+const svg = $("panel");
+function el(tag, attrs, parent = svg) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent.appendChild(e);
+  return e;
+}
+function text(parent, x, y, s, size, fill = LABEL, weight = 600) {
+  const t = el("text", { x, y, "text-anchor": "middle", "font-family": "'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif",
+                         "font-size": size, "font-weight": weight, fill, "letter-spacing": ".05em", class: "btn", "pointer-events": "none" }, parent);
+  t.textContent = s;
+  return t;
+}
+
+// ---------------------------------------------------------------- the panel (a picture: aria-hidden)
+el("rect", { x: 4, y: 4, width: 992, height: 632, rx: 44, fill: BODY });
+const knobs = {};
+function knob(x, y, r, label, role) {
+  const g = el("g", { class: "ctl knob" });
+  el("circle", { cx: x, cy: y, r: r + 5, fill: TRAY }, g);
+  el("circle", { cx: x, cy: y, r, fill: KNOB, stroke: "#44474c", "stroke-width": 2 }, g);
+  const ind = el("line", { x1: x, y1: y - r + 5, x2: x, y2: y - r + 15, stroke: LABEL, "stroke-width": 3, "stroke-linecap": "round" }, g);
+  text(g, x, y - r - 12, label, 17);
+  el("circle", { cx: x, cy: y, r: r + 14, fill: "transparent" }, g);
+  knobs[label] = { g, ind, x, y, angle: 0, role, label };
+  return knobs[label];
+}
+knob(105, 100, 24, "MASTER", "master");
+knob(215, 100, 24, "SELECT", ENC.SELECT);
+knob(105, 205, 24, "PRESETS", ENC.PRESETS);
+knob(215, 205, 24, "ALGORITHM", ENC.ALGORITHM);
+for (let i = 0; i < 4; i++) knob(610 + i * 104, 100, 22, `KNOB${i + 1}`, ENC[`KNOB${i + 1}`]);
+
+const buttons = {};
+function button(x, y, w, h, label, two) {
+  const g = el("g", { class: "ctl" });
+  el("rect", { x, y, width: w, height: h, rx: 9, fill: BTNC, stroke: "#4a4d52", "stroke-width": 1.5, class: "btnface" }, g);
+  if (two) { text(g, x + w / 2, y + h / 2 - 1, label, 12); text(g, x + w / 2, y + h / 2 + 12, two, 12); }
+  else text(g, x + w / 2, y + h / 2 + 5, label, 15);
+  buttons[label] = { g, bit: BTN[label], label };
+}
+el("rect", { x: 58, y: 258, width: 210, height: 58, rx: 14, fill: TRAY });
+button(72, 268, 82, 38, "OCT-"); button(170, 268, 82, 38, "OCT+");
+el("rect", { x: 300, y: 44, width: 236, height: 236, rx: 26, fill: "#111214" });
+el("rect", { x: 568, y: 160, width: 400, height: 140, rx: 18, fill: TRAY });
+const ROW1 = ["FX", "SEL", "ENV", "LFO", "EDIT", "GLO"], ROW2 = ["HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"];
+for (let i = 0; i < 6; i++) {
+  button(582 + i * 63, 174, 54, 48, ROW1[i]);
+  if (ROW2[i] === "PLAY") button(582 + i * 63, 236, 54, 48, "PLAY", "STOP"); else button(582 + i * 63, 236, 54, 48, ROW2[i]);
+}
+
+const keys = [];
+(function keybed(x0, y0, w, h) {
+  el("rect", { x: x0, y: y0, width: w, height: h, rx: 18, fill: TRAY });
+  const pitch = (w - 24) / 16, kw = pitch * 0.78;
+  for (let i = 0; i < 16; i++) {
+    const g = el("g", { class: "ctl" });
+    el("rect", { x: x0 + 12 + i * pitch + (pitch - kw) / 2, y: y0 + h * 0.43, width: kw, height: h * 0.52, rx: kw / 2, fill: KEY_W, class: "keyface white" }, g);
+    keys[WHITE_K[i]] = { g };
+  }
+  BLACK_AFTER.forEach((a, k) => {
+    const g = el("g", { class: "ctl" });
+    el("rect", { x: x0 + 12 + (a + 1) * pitch - kw / 2, y: y0 + h * 0.06, width: kw, height: h * 0.33, rx: kw / 2, fill: KEY_B, class: "keyface black" }, g);
+    keys[BLACK_K[k]] = { g };
+  });
+})(36, 340, 928, 270);
+
+// ---------------------------------------------------------------- touch targets: the controls themselves
+// The drawing is only a picture (pointer-events: none, aria-hidden). Each control gets an HTML target over it,
+// in reading order: browsers (iOS Safari above all) honour touch-action and touchstart on HTML elements but not
+// on SVG ones, so the controls keep their touches while a finger anywhere else on the device scrolls the page
+// natively. The targets are what the keyboard and a screen reader use: a name, a role, a state.
+const device = $("device"), controls = $("controls");
+function hit(c, cls, attrs, parent = controls) {
+  const b = c.g.getBBox(), d = document.createElement("div");
+  d.className = "hit" + (cls ? " " + cls : "");
+  Object.assign(d.style, { left: `${b.x / 10}%`, top: `${b.y / 6.4}%`, width: `${b.width / 10}%`, height: `${b.height / 6.4}%` });
+  for (const [k, v] of Object.entries(attrs)) d.setAttribute(k, v);
+  d.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+  parent.appendChild(d);
+  c.hit = d;
+}
+// what each control does (the Buttons list below says the same); a page button's light is its page, PLAY's
+// playing, REC's dub hold: those are toggle buttons (aria-pressed), the others plain ones
+const TIP = { FX: "The Space page; again, the Echo page (Blur, Tone, Width, Size).", SEL: "PERFORM: the knobs are Filter, Wet, Energy and Sweep (hold white 6: the levels); the white keys 1 to 5 mute the layers (a muted Lead or Drone is silent), the black keys 1 to 5 solo them, white 12 and black 9 the drums, and white 7 to 11, held: Sweep, Open, Shut, Drop, Echo; the top key: Forget (the Lead forgets its ideas and its theme). Held: Lock, the sequences keeping their steps.", ENV: "The Drone page; again, its sound; again, its Move page. Held: a nudge.", LFO: "The Lead page; again, its sound; again, its Move page. Held: a nudge.", EDIT: "A tap: the Chords page, eight slots (KNOB 1 the slot, the keys its root, KNOB 2 its kind, KNOB 3 its type, KNOB 4 Play: Endless, the walk writing slot 8 as they move up, or Loop, the eight in turn). Held: the next chord.",
+  GLO: "The Setup page; again, the Arc page (Lead in, Bridge, Arc, Memory). Held: saves all nine adventures; held on: the adventure back to its recipe.", HOME: "The DungeonQuest page (Filter, Evolve, Motion, Drift); again, the Key page (tempo, root, mode, transpose). Held on (1.5 s): a shake of everything.", SAVE: "The Atmosphere page; ALGORITHM its character. Again: its sound (Colour, Ring, Reverb, Echo); again, its Move page; again, Drums and Tape.",
+  ARP: "The Sequence page; again, its sound; again, its Repeats; again, its Move page. Held: a nudge.", SEQ: "The Sequence 2 page. Again: its sound; again: the Pattern page (the steps on the white keys); again: its Move page. Held: a nudge.", PLAY: "Play or rest.", REC: "Tap: hold (the echo and the cloud repeat what they hold). Hold: the effects grid, played on the white keys.",
+  "OCT-": "On the Sequence's, the Lead's and Sequence 2's pages, its octave down (lit: below the adventure's own).", "OCT+": "On the Sequence's, the Lead's and Sequence 2's pages, its octave up (lit: above the adventure's own).", SELECT: "On a layer's pages, its level; on the DungeonQuest page, Energy; elsewhere nothing.",
+  ALGORITHM: "On a layer's page, its voice; on the Chords page, the walk.", PRESETS: "The adventure.", KNOB1: "The first value on the screen.", KNOB2: "The second value on the screen.",
+  KNOB3: "The third value on the screen.", KNOB4: "The fourth value on the screen." };
+const LIGHTS = new Set(["FX", "SEL", "ENV", "LFO", "GLO", "HOME", "ARP", "SEQ", "PLAY", "REC"]);
+const spokenLabel = (l) => l.replace("OCT-", "OCT minus").replace("OCT+", "OCT plus").replace(/^KNOB(\d)$/, "KNOB $1");
+function knobHit(name) {
+  const k = knobs[name];
+  if (k.role === "master")
+    hit(k, "knob", { role: "slider", tabindex: 0, "aria-label": "MASTER", "aria-description": "Volume.", "aria-valuemin": 0, "aria-valuemax": 100 });
+  else
+    hit(k, "knob", { role: "button", tabindex: 0, "aria-label": spokenLabel(name) + (name.startsWith("KNOB") ? "" : " knob"),
+                     "aria-description": TIP[name] + " Turn with the arrow keys." });
+  k.hit.title = TIP[name] || "Volume";
+}
+function buttonHit(name) {
+  const b = buttons[name], attrs = { role: "button", tabindex: 0, "aria-label": spokenLabel(name),
+                                     "aria-description": TIP[name] + " Hold with Space." };
+  if (LIGHTS.has(name)) attrs["aria-pressed"] = "false";
+  hit(b, "", attrs);
+  b.hit.title = TIP[name];
+}
+// reading order: the left column, the knobs over the screen's right, the two rows of buttons, the keys
+for (const n of ["MASTER", "SELECT", "PRESETS", "ALGORITHM"]) knobHit(n);
+buttonHit("OCT-"); buttonHit("OCT+");
+for (const n of ["KNOB1", "KNOB2", "KNOB3", "KNOB4"]) knobHit(n);
+for (const n of [...ROW1, ...ROW2]) buttonHit(n);
+const keybed = document.createElement("div");
+keybed.className = "keybed";
+keybed.setAttribute("role", "group");
+keybed.setAttribute("aria-label", "Keys");
+keybed.setAttribute("aria-description", "The white keys play the Lead in the scale (three notes or more, then a pause: the Lead takes them as its theme and answers them); the black keys play effects while held (Thunder, Roll, War drum, Call, Repeat, Shimmer, Freeze, Octave, Tutti, Distant, Organum). Left and Right arrows move between them.");
+controls.appendChild(keybed);
+keys.forEach((k, i) => {
+  const pc = (5 + i) % 12, oct = 1 + Math.floor((5 + i) / 12);
+  hit(k, "", { role: "button", tabindex: i === 0 ? 0 : -1, "aria-label": `${NOTE[pc]} ${oct} key`, "aria-pressed": "false" }, keybed);
+});
+
+// ---------------------------------------------------------------- state and input
+let node = null, out = null, btnMask = 0, keyMask = 0, latched = 0, master = 2800;
+const btnHeldBy = new Map(), keyHeldBy = new Map();      // pointer / key id -> bit
+function send(m) { if (node) node.port.postMessage(m); }
+function syncButtons() {
+  let m = latched;
+  for (const b of btnHeldBy.values()) m |= 1 << b;
+  if (m !== btnMask) { btnMask = m; send({ type: "buttons", mask: m }); }
+  for (const b of Object.values(buttons)) {
+    const lat = !!(latched & (1 << b.bit));
+    b.g.classList.toggle("held", !!(m & (1 << b.bit)));
+    b.g.classList.toggle("latched", lat);
+    b.hit.classList.toggle("latched", lat);
+    const name = spokenLabel(b.label) + (lat ? ", held down" : "");
+    if (b.hit.getAttribute("aria-label") !== name) b.hit.setAttribute("aria-label", name);
+  }
+}
+function syncKeys() {
+  let m = 0;
+  for (const k of keyHeldBy.values()) m |= 1 << k;
+  if (m !== keyMask) { keyMask = m; send({ type: "keys", mask: m }); }
+  keys.forEach((k, i) => k.g.classList.toggle("held", !!(m & (1 << i))));
+}
+// a click with no pointer (a screen reader's, in its browse mode): a short press
+function tap(map, id, bit, sync) {
+  map.set(id, bit);
+  sync();
+  setTimeout(() => { map.delete(id); sync(); }, 120);
+}
+// Space or Enter on a focused button or key holds it while held; Shift latches a button
+function keyHold(target, map, bit, sync, latchable) {
+  target.addEventListener("keydown", (e) => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat || !node) return;
+    if (latchable && e.shiftKey) { latched ^= 1 << bit; syncButtons(); return; }
+    if (latchable && (latched & (1 << bit))) { latched &= ~(1 << bit); syncButtons(); return; }
+    map.set("f" + e.key, bit);
+    sync();
+  });
+  target.addEventListener("keyup", (e) => {
+    if ((e.key === " " || e.key === "Enter") && map.delete("f" + e.key)) { e.stopPropagation(); sync(); }
+  });
+  target.addEventListener("blur", () => {
+    let any = false;
+    for (const id of [...map.keys()]) if (id[0] === "f") { map.delete(id); any = true; }
+    if (any) sync();
+  });
+  target.addEventListener("click", (e) => { if (e.detail === 0 && node) tap(map, "c" + bit, bit, sync); });
+}
+
+for (const b of Object.values(buttons)) {
+  b.hit.addEventListener("contextmenu", (e) => e.preventDefault());
+  b.hit.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (e.shiftKey || e.button === 2) { latched ^= 1 << b.bit; syncButtons(); return; }
+    if (latched & (1 << b.bit)) { latched &= ~(1 << b.bit); syncButtons(); return; }
+    b.hit.setPointerCapture(e.pointerId);
+    btnHeldBy.set("p" + e.pointerId, b.bit);
+    syncButtons();
+  });
+  keyHold(b.hit, btnHeldBy, b.bit, syncButtons, true);
+}
+keys.forEach((k, i) => {
+  k.hit.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    k.hit.setPointerCapture(e.pointerId);
+    keyHeldBy.set("p" + e.pointerId, i);
+    syncKeys();
+  });
+  keyHold(k.hit, keyHeldBy, i, syncKeys, false);
+  // the keys are one stop: the arrows move along them (a roving tabindex)
+  k.hit.addEventListener("keydown", (e) => {
+    const to = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: keys.length - 1 }[e.key];
+    if (to === undefined || e.altKey || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const j = Math.max(0, Math.min(keys.length - 1, to));
+    keys.forEach((x, n) => x.hit.tabIndex = n === j ? 0 : -1);
+    keys[j].hit.focus();
+  });
+});
+function pointerUp(e) {
+  const id = "p" + e.pointerId;
+  if (btnHeldBy.delete(id)) syncButtons();
+  if (keyHeldBy.delete(id)) syncKeys();
+}
+device.addEventListener("pointerup", pointerUp);
+device.addEventListener("pointercancel", pointerUp);
+device.addEventListener("lostpointercapture", pointerUp);
+// a click anywhere on the FM-1 gives it the focus (its shortcuts work while it has it), without scrolling
+device.addEventListener("pointerdown", () => { if (node && !device.contains(document.activeElement)) device.focus({ preventScroll: true }); });
+
+function drawKnob(k) {
+  k.ind.setAttribute("transform", `rotate(${k.angle} ${k.x} ${k.y})`);
+}
+function showMaster(k) {
+  const pct = Math.round(100 * master / 4096);
+  k.hit.setAttribute("aria-valuenow", pct);
+  k.hit.setAttribute("aria-valuetext", `${pct} percent`);
+}
+function turn(k, n) {
+  if (!n) return;
+  if (k.role === "master") {
+    master = Math.max(0, Math.min(4096, master + n * 64));
+    k.angle = -135 + 270 * master / 4096;
+    send({ type: "master", value: master });
+    showMaster(k);
+  } else {
+    k.angle = (k.angle + n * 18) % 360;
+    send({ type: "enc", role: k.role, n });
+  }
+  drawKnob(k);
+}
+for (const k of Object.values(knobs)) {
+  if (k.role === "master") { k.angle = -135 + 270 * master / 4096; drawKnob(k); showMaster(k); }
+  let drag = null, wheel = 0;
+  k.hit.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    k.hit.setPointerCapture(e.pointerId);
+    drag = { y: e.clientY, acc: 0 };
+  });
+  k.hit.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    drag.acc += drag.y - e.clientY;
+    drag.y = e.clientY;
+    const step = k.role === "master" ? 3 : 7;
+    const n = Math.trunc(drag.acc / step);
+    if (n) { drag.acc -= n * step; turn(k, n); }
+  });
+  const end = () => { drag = null; };
+  k.hit.addEventListener("pointerup", end);
+  k.hit.addEventListener("pointercancel", end);
+  k.hit.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    if (Math.abs(dy) >= 50) { turn(k, dy < 0 ? 1 : -1); wheel = 0; return; }   // a mouse wheel notch: one detent
+    wheel -= dy;                                                                   // a trackpad: by distance
+    const n = Math.trunc(wheel / 25);
+    if (n) { wheel -= n * 25; turn(k, n); }
+  }, { passive: false });
+  // the arrows turn it one detent, Page Up / Down five; MASTER (a slider) also goes to its ends with Home / End
+  k.hit.addEventListener("keydown", (e) => {
+    const n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key] ||
+              (k.role === "master" ? { Home: -64, End: 64 }[e.key] : 0);
+    if (!n || e.altKey || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (node) turn(k, n);
+  });
+}
+
+// shortcuts, while the FM-1 has the focus (and the box is ticked): letters for the keys, a few buttons
+const KEYMAP = {};
+"qwertyui".split("").forEach((c, i) => KEYMAP["Key" + c.toUpperCase()] = { key: WHITE_K[i] });
+"asdfghjk".split("").forEach((c, i) => KEYMAP["Key" + c.toUpperCase()] = { key: WHITE_K[8 + i] });
+"1234567890".split("").forEach((c, i) => KEYMAP["Digit" + c] = { key: BLACK_K[i] });
+KEYMAP.Minus = { key: BLACK_K[10] };
+Object.assign(KEYMAP, { Space: { btn: BTN.PLAY }, Enter: { btn: BTN.REC }, KeyV: { btn: BTN.ENV },
+                        Escape: { btn: BTN.HOME }, KeyZ: { btn: BTN["OCT-"] }, KeyX: { btn: BTN["OCT+"] } });
+const shortcuts = $("shortcuts");
+if (prefs.shortcuts === false) shortcuts.checked = false;
+shortcuts.addEventListener("change", () => { prefs.shortcuts = shortcuts.checked; savePrefs(); });
+device.addEventListener("keydown", (e) => {
+  if (!node || !shortcuts.checked || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === "ArrowUp" || e.code === "ArrowDown") { turn(knobs.SELECT, e.code === "ArrowUp" ? 1 : -1); e.preventDefault(); return; }
+  const m = KEYMAP[e.code];
+  if (!m) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (m.key !== undefined) { keyHeldBy.set("k" + e.code, m.key); syncKeys(); }
+  else { btnHeldBy.set("k" + e.code, m.btn); syncButtons(); }
+});
+addEventListener("keyup", (e) => {
+  const id = "k" + e.code;
+  if (keyHeldBy.delete(id)) syncKeys();
+  if (btnHeldBy.delete(id)) syncButtons();
+});
+addEventListener("blur", () => {
+  for (const id of [...btnHeldBy.keys()]) if (id[0] === "k" || id[0] === "f") btnHeldBy.delete(id);
+  for (const id of [...keyHeldBy.keys()]) if (id[0] === "k" || id[0] === "f") keyHeldBy.delete(id);
+  syncButtons(); syncKeys();
+});
+
+// ---------------------------------------------------------------- screen and lights
+const ctx = $("screen").getContext("2d");
+const img = ctx.createImageData(240, 240);
+function drawScreen(fb) {
+  const d = img.data;
+  for (let i = 0; i < 240 * 240; i++) {
+    const v = fb[i], p = ((v >> 8) | (v << 8)) & 0xFFFF;
+    d[i * 4] = ((p >> 11) & 31) * 255 / 31;
+    d[i * 4 + 1] = ((p >> 5) & 63) * 255 / 63;
+    d[i * 4 + 2] = (p & 31) * 255 / 31;
+    d[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+let litB = -1, litK = -1;
+function drawLights(b, k) {
+  if (b !== litB) {
+    litB = b;
+    for (const x of Object.values(buttons)) {
+      const on = !!(b & (1 << x.bit));
+      x.g.classList.toggle("lit", on);
+      if (LIGHTS.has(x.label)) x.hit.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+  if (k !== litK) {
+    litK = k;
+    keys.forEach((x, i) => {
+      const on = !!(k & (1 << i));
+      x.g.classList.toggle("lit", on);
+      x.hit.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+}
+
+// ---------------------------------------------------------------- the screen reader (fm1-reader)
+// The firmware tells a reader what its screen shows (announce.c, PROTOCOL.md in fm1-reader): its HELLO answer
+// names its words file, each SAY is the screen's text. The worklet passes the frames; they are put into words
+// with fm1-reader's words.js and that file, then said by the computer's screen reader (a live region) or by
+// this page's voice (fm1-reader's tts.js, eSpeak NG). Both come with the site (reader/, web/emu/build.sh).
+const said = $("said-text");
+let words = [], wordsReady = null, spokenOf = null, tts = null, ttsP = null, last = null, keeping = 0, liveFlip = false;
+const mode = () => document.querySelector('input[name="mode"]:checked').value;
+const libs = import("./reader/words.js").then((m) => { spokenOf = m; }).catch(() => { /* not built in: the screen's own text */ });
+async function loadWords(link) {
+  await libs;
+  if (!link || !spokenOf) return;
+  const base = link.slice(link.lastIndexOf("/") + 1);
+  for (const url of [`../words/${base}`, link]) {           // the site's own copy first (offline, and the one beside it)
+    try {
+      const r = await fetch(url);
+      if (r.ok) { words = spokenOf.wordsOf(await r.json()); return; }
+    } catch { /* the next */ }
+  }
+}
+function voice() {
+  if (!ttsP) ttsP = import("./reader/tts.js").then((m) => m.createTTS()).then((t) => (tts = t))
+    .catch(() => { $("status").textContent = "This page's voice could not start: your own screen reader still reads the screen."; return null; });
+  return ttsP;
+}
+function say(screen, now, keep) {
+  const text = spokenOf ? spokenOf.spoken(screen, words) : screen;
+  last = { screen, now, keep };
+  said.textContent = text;
+  $("again").disabled = false;
+  if (mode() === "voice") {
+    voice().then((t) => {
+      if (!t) return;
+      const p = t.speak(text, { rate: 260, interrupt: now && !keeping });   // a warning is heard whole
+      if (keep) { keeping++; p.then(() => keeping--); }
+    });
+  } else if (mode() === "sr") {
+    // the same words twice in a row are not read again by some screen readers: alternate the text
+    liveFlip = !liveFlip;
+    (now || keep ? $("live-a") : $("live-p")).textContent = text + (liveFlip ? "" : " ");
+  }
+}
+function heard(bytes) {                                     // whole F0 .. F7 frames from the firmware
+  let i = 0;
+  while (i < bytes.length) {
+    if (bytes[i] !== 0xf0) { i++; continue; }
+    let j = i + 1;
+    while (j < bytes.length && bytes[j] !== 0xf7) j++;
+    const d = bytes.subarray(i, j + 1);
+    i = j + 1;
+    if (d[1] !== 0x7d || d[2] !== 0x53 || d[3] !== 0x52) continue;
+    const str = (a) => String.fromCharCode(...a.filter((b) => b < 128));
+    if (d[4] === 1 && !wordsReady) {                          // HELLO: its name, and the link to its words file
+      const [, link = ""] = str(d.subarray(6, d.length - 1)).split("\0");
+      wordsReady = loadWords(/^https:\/\/[^\s"']+\.json$/.test(link) ? link : "");
+      $("where").disabled = false;
+    } else if (d[4] === 16) {                                 // SAY: flags (1 now, 2 keep), the text
+      const t = str(d.subarray(6, d.length - 1).filter((b) => b)), f = d[5];
+      (wordsReady || libs).then(() => say(t, (f & 1) !== 0, (f & 2) !== 0));
+    }
+  }
+}
+function readerMode() {
+  const m = mode();
+  prefs.mode = m;
+  savePrefs();
+  if (m !== "voice" && tts) tts.stop();
+  if (m === "voice") voice().then((t) => t && t.unlock());
+  send({ type: "reader", on: m !== "off" });
+  $("where").disabled = !node || m === "off";
+  if (m === "off") said.textContent = "";
+}
+if (prefs.mode) { const r = document.querySelector(`input[name="mode"][value="${prefs.mode}"]`); if (r) r.checked = true; }
+document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", readerMode));
+$("where").addEventListener("click", () => send({ type: "where" }));
+$("again").addEventListener("click", () => last && say(last.screen, true, last.keep));
+// browsers start a page's audio only from a gesture: the voice is unlocked by the next one
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { if (tts) tts.unlock(); }, true);
+
+// ---------------------------------------------------------------- storage
+function loadStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"), out = {};
+    for (const [o, b64] of Object.entries(raw)) out[o] = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
+    return out;
+  } catch { return {}; }
+}
+function saveStore(store) {
+  try {
+    const raw = {};
+    for (const [o, u8] of Object.entries(store)) { let s = ""; for (const c of u8) s += String.fromCharCode(c); raw[o] = btoa(s); }
+    localStorage.setItem(STORE_KEY, JSON.stringify(raw));
+  } catch { /* storage unavailable: this session only */ }
+}
+
+// ---------------------------------------------------------------- switching on
+const status = $("status"), cpu = $("cpu");
+async function switchOn() {
+  const go = $("go");
+  go.disabled = true;
+  go.textContent = "Starting...";
+  status.textContent = "Starting.";
+  try {
+    const ac = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
+    const [wasm] = await Promise.all([fetch("amb.wasm").then((r) => { if (!r.ok) throw new Error(`amb.wasm: ${r.status}`); return r.arrayBuffer(); }),
+                                      ac.audioWorklet.addModule("worklet.js")]);
+    node = new AudioWorkletNode(ac, "amb", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+    out = ac.createGain();
+    node.connect(out).connect(ac.destination);
+    const ready = new Promise((res) => {
+      node.port.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === "ready") res();
+        else if (m.type === "frame") {
+          if (m.fb) drawScreen(m.fb);
+          drawLights(m.buttons, m.keys);
+          window.ambLast = m;
+          if (m.said) heard(m.said);
+          if (m.load !== undefined) cpu.textContent = `DUNGEONQUEST uses ${m.load}% of this computer's time`;
+          if (m.store) saveStore(m.store);
+        }
+      };
+    });
+    node.port.postMessage({ type: "load", wasm, store: loadStore(), master }, [wasm]);
+    await ready;
+    await ac.resume();
+    $("start").hidden = true;
+    controls.inert = false;
+    $("mute").disabled = false;
+    status.textContent = ac.sampleRate === 44100 ? "On." : `On (the browser runs audio at ${ac.sampleRate} Hz).`;
+    syncButtons(); syncKeys();
+    readerMode();
+    // the button pressed is gone: the focus goes to the FM-1 it switched on, not back to the top of the page
+    device.focus({ preventScroll: true });
+  } catch (err) {
+    node = null;
+    go.disabled = false;
+    go.textContent = "Switch on";
+    status.textContent = "Could not start: " + (err && err.message || err) + ". Chrome, Edge, Firefox and Safari should all work.";
+  }
+}
+$("go").addEventListener("click", switchOn);
+$("mute").addEventListener("click", () => {
+  const on = $("mute").getAttribute("aria-pressed") !== "true";
+  $("mute").setAttribute("aria-pressed", on ? "true" : "false");
+  if (out) out.gain.setTargetAtTime(on ? 0 : 1, out.context.currentTime, 0.01);
+  status.textContent = on ? "Muted: DUNGEONQUEST goes on playing, silently." : "Sound on.";
+});
+$("reset").addEventListener("click", () => {
+  if ($("reset").dataset.armed) {
+    try { localStorage.removeItem(STORE_KEY); } catch {}
+    location.reload();
+  } else {
+    $("reset").dataset.armed = "1";
+    $("reset").textContent = "Click again to forget everything";
+    status.textContent = "Press Factory reset again to forget your adventures and start from the factory settings.";
+  }
+});
+</script>
+</body>
+</html>
