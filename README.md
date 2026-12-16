@@ -83,8 +83,9 @@ troubleshooting.
 
 ## Installing
 
-DUNGEONQUEST is installed like any FM-1 firmware: build `build/amb.fwsc` (below), then write it to the FM-1 with
-M-VAVE's flasher (M-Flasher) or over USB with `python3 tools/fm1_install.py build/amb.fwsc`. To go back to the
+DUNGEONQUEST is installed like any FM-1 firmware. Download the latest `.fwsc` from the [Releases](https://github.com/teonocalt-cloud/fm1-DungeonQuest/releases) page (or build
+`build/amb.fwsc` yourself, below), then write it to the FM-1 with M-VAVE's flasher (M-Flasher) or over USB with
+`python3 tools/fm1_install.py dungeonquest-X.Y.Z.fwsc`. To go back to the
 factory firmware, flash M-VAVE's own; [BUILDING.md](BUILDING.md) also covers recovering an FM-1 that won't start.
 A new version may reset what you saved, when its adventures change.
 
