@@ -70,7 +70,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Noise width", 0, 100, 50}, {"Noise plate", 0, 100, 50}, {"Noise echo", 0, 100, 50}, {"Atmos width", 0, 100, 20},
     {"Noise LFO", 0, 100, 0}, {"Arc", 0, 100, 0},
     {"Atmos rate", 0, 100, 30}, {"Atmos intro", 0, 64, 0}, {"Bridge", 0, 100, 40}, {"Memory", 0, 100, 50},
-    {"Drums", 0, 100, 70},    {"Tape", 0, 100, 0},
+    {"Drums", 0, 100, 70},    {"Tape", 0, 100, 0},        {"Drive", 0, 100, 0},
     {"Form", 0, 1, 0},          {"Meter", 0, 2, 0},       {"Perc", 0, 2, 0},        {"Pattern", 0, EN_NPP - 1, 0},
     {"Duo", 0, EN_NDUO - 1, 0}, {"Voice 2", 0, EN_NBV - 1, 0},
     {"Figure", 0, SEQ_NFIG - 1, SEQ_ARCH}, {"Figure 2", 0, SEQ_NFIG - 1, SEQ_FIFTHS},
@@ -125,6 +125,10 @@ typedef struct {
  * (T4, 2026-12-09) each adventure's figures (P_SFIG, P_S2FIG: seq.c), its sequences on the eighths and their lengths on
  * the bar (no Berlin drift), the Sequence's filter calmer (Sweep 15, its Rate 15), the echo and the repeats on the
  * beats (four-four: the half or the quarter; three-four the quarter; six-eight the dotted quarter, its beat) */
+/* (the user, 2026-12-10: "the Lead always starts at the same octave": its register's centre the root plus an octave and
+ * a half, all six with roots C to E between E5 and G#5, Tombs (B) at F6) each adventure's Lead its octave (P_LOCT) for
+ * its instrument: the horns (Crypts, Throne) and the voices (Vespers) about G4, the shawm (Tombs) E4, the bells
+ * (Necromancer) B-flat 4, the lute (Bivouac) and Dungeon's harp A4, the celesta (Winter) D5, the pipes (Tavern) G5 */
 static const int16_t PC_CRYPTS[] = {          /* (iteration 1, 2026-12-06) "cryptes": C Phrygian, slow; a church organ with
                                                 * a deep pedal; the chords every 8 bars, walking Home; a horn (FM Brass),
                                                 * few notes; a harp (Pluck) far back in eighths; a large, long room; Drops */
@@ -132,7 +136,7 @@ static const int16_t PC_CRYPTS[] = {          /* (iteration 1, 2026-12-06) "cryp
     P_CHORD, 80, P_CVOICE, 0, P_PEDAL, 90, P_PHASER, 15, P_CCOL, -10, P_DRIFT, 2, P_TAPE, 35, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 93, P_SVOICE, 0, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 65, P_DECAY, 60, P_TAPA, 30, P_MI1, 4,
     P_SEQ2, 0, P_S2VOICE, 2,
-    P_LEAD, 53, P_LVOICE, 4, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 4,
+    P_LEAD, 53, P_LVOICE, 4, P_LOCT, -1, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 4,
     P_REVERB, 60, P_SIZE, 90, P_EWIDTH, 90, P_CLOUD, 40, P_ECHO, 40, P_FEEDBACK, 45,
     P_NCHAR, 6, P_CRACKLE, 5, P_NGRAIN, -50,
     P_MW0, 30, P_MR0, 20, P_MI0, 4, P_BRIDGE, 25,
@@ -144,7 +148,7 @@ static const int16_t PC_VESPERS[] = {         /* "vepres": D Dorian; a choir hel
     P_TEMPO, 64, P_ROOT, 2, P_MODE, MODE_DORIAN, P_TRANS, 1,
     P_CHORD, 100, P_CVOICE, 5, P_PEDAL, 80, P_PHASER, 10, P_DRIFT, 3, P_TAPE, 25, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 58, P_SVOICE, 4, P_SEQ2, 0,
-    P_LEAD, 46, P_LVOICE, 5, P_LDENS, 90, P_GLIDE, 30, P_VIB, 30, P_LDIN, 2,
+    P_LEAD, 46, P_LVOICE, 5, P_LOCT, -1, P_LDENS, 90, P_GLIDE, 30, P_VIB, 30, P_LDIN, 2,
     P_REVERB, 70, P_SIZE, 95, P_EWIDTH, 90, P_CLOUD, 50, P_ECHO, 35, P_FEEDBACK, 40,
     P_NCHAR, 2, P_CRACKLE, 7,
     P_MW0, 35, P_MR0, 20, P_MI0, 4, P_BRIDGE, 20,
@@ -213,7 +217,7 @@ static const int16_t PC_THRONE[] = {          /* "trone": D Aeolian; a great org
     P_CHORD, 95, P_CVOICE, 0, P_PEDAL, 95, P_PHASER, 20, P_DRIFT, 2, P_TAPE, 20, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 71, P_SVOICE, 2, P_SEQGRID, 0, P_DENSITY, 60,
     P_SEQ2, 56, P_S2VOICE, 4, P_SEQ2LEN, 6, P_SEQ2OCT, -2,
-    P_LEAD, 52, P_LVOICE, 4, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 2,
+    P_LEAD, 52, P_LVOICE, 4, P_LOCT, -1, P_LDENS, 90, P_GLIDE, 15, P_VIB, 25, P_LDIN, 2,
     P_REVERB, 65, P_SIZE, 95, P_EWIDTH, 90, P_CLOUD, 40,
     P_NCHAR, 1, P_CRACKLE, 7,
     P_MW0, 30, P_MR0, 20, P_MI0, 4, P_BRIDGE, 25,
@@ -228,7 +232,7 @@ static const int16_t PC_TOMBS[] = {           /* "tombeaux": B Phrygian (its Phr
     P_CHORD, 100, P_CVOICE, 4, P_PEDAL, 85, P_PHASER, 35, P_CCOL, -25, P_DRIFT, 1, P_TAPE, 45, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 71, P_SVOICE, 1, P_SEQGRID, 0, P_SEQLEN, 8, P_DENSITY, 55, P_DECAY, 45, P_TAPA, 30,
     P_SEQ2, 54, P_S2VOICE, 2, P_SEQ2LEN, 8, P_SEQ2OCT, -2,
-    P_LEAD, 52, P_LVOICE, 2, P_LDENS, 95, P_GLIDE, 10, P_VIB, 30, P_LDIN, 2,
+    P_LEAD, 52, P_LVOICE, 2, P_LOCT, -2, P_LDENS, 95, P_GLIDE, 10, P_VIB, 30, P_LDIN, 2,
     P_REVERB, 50, P_SIZE, 70, P_EWIDTH, 90, P_ECHO, 45,
     P_NCHAR, 5, P_CRACKLE, 7,
     P_MW0, 30, P_MR0, 30, P_MW3, 20, P_MR3, 25, P_BRIDGE, 35,
@@ -242,7 +246,7 @@ static const int16_t PC_DUNGEON[] = {         /* the tenth, DUNGEONQUEST's own (
     P_CHORD, 85, P_CVOICE, 2, P_PEDAL, 85, P_CCOL, -15, P_DRIFT, 2, P_TAPE, 30, P_PMODE, EN_WALK_MODAL,
     P_SEQ, 68, P_SVOICE, 0, P_SEQGRID, 0, P_SEQLEN, 16, P_DENSITY, 60, P_TAPA, 30, P_MI1, 4,
     P_SEQ2, 67, P_S2VOICE, 0, P_SEQ2LEN, 16, P_SEQ2OCT, -1,
-    P_LEAD, 39, P_LVOICE, 8, P_LDENS, 85, P_GLIDE, 30, P_LDIN, 4,
+    P_LEAD, 39, P_LVOICE, 8, P_LOCT, -1, P_LDENS, 85, P_GLIDE, 30, P_LDIN, 4,
     P_REVERB, 55, P_SIZE, 85, P_EWIDTH, 90, P_CLOUD, 40,
     P_NCHAR, 6, P_CRACKLE, 5, P_NGRAIN, -50,
     P_MW0, 30, P_MR0, 25, P_MW3, 20, P_MR3, 25, P_BRIDGE, 30,
@@ -2038,6 +2042,7 @@ typedef struct {
                                                   * tongue's or the bow's attack) */
     uint32_t nr;                                 /* (the breath's own noise: the music's dice left alone) */
     float det;                                   /* (the shadow's detune, semitones) */
+    float dz[4];                                 /* (the drive's: its low-pass, the levels in and out, its offset) */
     sg_t sg;                                     /* (the Voice's singers; DUNGEONQUEST, was its resonators' states) */
     sgr_t sq[SG_N];
 } ld_t;
@@ -2048,6 +2053,27 @@ enum { LV_FLUTE, LV_RECORDER, LV_SHAWM, LV_FIDDLE, LV_HORN, LV_VOICE, LV_PIPES, 
        LV_CELESTA };
 static void lp_strike(int n, int lv), lp_release(int n), lp_quiet(void), lp_clear(void);   /* (the plucked and the struck: below,
                                                   * render_lp) */
+/* (DUNGEONQUEST, 2026-12-16) the Lead's drive (P_LDRIVE): the voice's own level followed (~30 ms), the sound brought to
+ * it before the clip (the same drive whatever the voice's level: the Voice's singers, a lute's ring), pushed off centre
+ * as it rises (the even harmonics, an amp's grit; the offset taken out after, ~4 Hz), and given its level back after
+ * it (the drive's own level followed: the Lead as loud driven as clean); then a one-pole low-pass closing as it rises
+ * (14 kHz .. ~6.5 kHz), against the fizz. (2026-12-16, "too soft": x60 at 100, was x16; the offset; the low-pass
+ * opened, was 3.5 kHz.) st: the low-pass's, the level in, the level out, the offset's */
+#define DRV_FK 0.00076f                          /* (the levels' follower: ~30 ms) */
+static float drv_g = 1.0f, drv_k = 1.0f, drv_m = 1.0f, drv_b, lp_dz[4];   /* (drv_m: the low-pass's loss made up) */
+static uint8_t ld_don;
+static inline float ld_drive(float x, float *st)
+{
+    float u;
+    st[1] += DRV_FK * (fm_fabsf(x) - st[1]);
+    u = x * drv_g / (2.5f * st[1] + 1e-5f) + drv_b;
+    u = u > 3.0f ? 1.0f : u < -3.0f ? -1.0f : u * (27.0f + u * u) / (27.0f + 9.0f * u * u);
+    st[3] += 0.0006f * (u - st[3]);
+    u -= st[3];
+    st[2] += DRV_FK * (fm_fabsf(u) - st[2]);
+    u *= drv_m * st[1] / (st[2] + 1e-5f);
+    return st[0] += drv_k * (u - st[0]);
+}
 static float lead_vol, ld_gk = 0.004f, ld_tone = 1.0f, ld_att = 0.0009f, ld_rev = 1.0f, ld_echo = 1.0f;
 #define CP_MAX EN_LEAD_CPMAX                     /* (the keys' figure: the most entries kept, amb.h) */
 #define LD_MOTN (((CP_MAX > 8 ? CP_MAX : 8) + 1) & ~1)   /* (a motif's room: the keys' theme's, or the generator's
@@ -2111,6 +2137,7 @@ static int8_t ld_reg, ld_shift, ld_end, ld_oct;  /* the register's centre (degre
                                                   * shift; the degree the last phrase ended on; the pass's octave (its
                                                   * transposition, octaves: from the register now, not kept in the motif) */
 static float ld_int;                             /* intensity 0..1 (from the arc) */
+static int8_t ld_rdir = 1;                       /* (the way intensity moves the register: up 1, down -1) */
 /* (DUNGEONQUEST, iteration 4b, 2026-12-06) the close, medieval: a 7th rising a step to the finale at a closed ending is
  * raised a semitone (musica ficta: Dorian, Aeolian, Mixolydian; the others have their leading tone or, Phrygian, close
  * down onto it), the walk's chord bared to its fifth under it (the user: the raised 7th alone) or, when its root or fifth
@@ -2174,6 +2201,7 @@ static void ld_reseed(void)                      /* a new piece, or FORGET: new 
     ld_due = ld_blen = ld_pair = ld_step = ld_sent = ld_since = ld_cb = ld_idea = ld_prep = ld_aug = 0;   /* (its first
                                                   * block the theme) */
     ld_reg = 0;
+    ld_rdir = 1;
     ld_n = 0;                                    /* (a phrase in flight let go, its answer not due: the new piece's
                                                   * Emerge stays silent) */
     cp_n = cp_q = ld_cap = 0;                    /* (a figure on the keys let go, a theme of theirs not answered) */
@@ -2460,9 +2488,10 @@ static void ld_gen(ld_motif_t *m, float intensity, int role, const int8_t *g)
         for (n = m->n, i = 0; i < n; i++)
             if (m->off[i] != LD_REST)
                 nn++, last = i;
-    x = seq_rand(&ld_rng) % 100u;               /* (medieval: a call an arch, or a rise and hold; an answer an arch or a
-                                                  * descent) */
-    shape = role == LR_CALL ? (x < 70u ? 0 : 2) : (x < 50u ? 0 : 1);
+    x = seq_rand(&ld_rng) % 100u;               /* (medieval: a call an arch, a rise and hold, a descent or a bowl; an answer
+                                                  * an arch, a descent or a bowl. The user, 2026-12-10: the Lead climbed at
+                                                  * every start, a call an arch 70% or a rise 30%) */
+    shape = role == LR_CALL ? (x < 45u ? 0 : x < 65u ? 2 : x < 85u ? 1 : 3) : (x < 35u ? 0 : x < 85u ? 1 : 3);
     if (!g && seq_rand(&ld_rng) % 100u < (uint32_t)(20.0f + 40.0f * intensity)) {   /* the tension note: where, which
                                                   * tone */
         int best = -1, q = 0, cand = 0;
@@ -2496,7 +2525,8 @@ static void ld_gen(ld_motif_t *m, float intensity, int role, const int8_t *g)
         u = nn > 1 ? (float)p / (float)(nn - 1) : 0.0f;
         c = shape == 0 ? 2.0f - 6.0f * (u < 0.5f ? 0.5f - u : u - 0.5f)    /* (-1 .. +2 .. -1) */
           : shape == 1 ? 2.0f - 4.0f * u                                    /* (+2 .. -2) */
-                       : (u < 0.5f ? 6.0f * u : 3.0f) - 1.0f;              /* (-1 .. +2, held) */
+          : shape == 2 ? (u < 0.5f ? 6.0f * u : 3.0f) - 1.0f                /* (-1 .. +2, held) */
+                       : -2.0f + 6.0f * (u < 0.5f ? 0.5f - u : u - 0.5f);  /* (a bowl: +1 .. -2 .. +1) */
         c *= amp * (nn < 6 ? (float)(nn - 1) * 0.2f : 1.0f);
         cen = c0 + (int)(c < 0.0f ? c - 0.5f : c + 0.5f);
         if (p == tp) {                           /* the tension note: tone tc nearest the note before, from no leap down
@@ -3143,8 +3173,11 @@ static void lead_plan(void)                      /* the next phrase: the group's
     if (ld_due == 1) {
         ld_step++;
     } else {
-        const int tg = ld_int > 0.4f ? (int)((ld_int - 0.4f) * (2.0f / 0.6f) + 0.5f) : 0;   /* (medieval: 2
-                                                  * degrees at most, NACHTFAHRT's 5) */
+        const int tg = ld_rdir * (ld_int > 0.4f ? (int)((ld_int - 0.4f) * (2.0f / 0.6f) + 0.5f) : 0);   /* (medieval:
+                                                  * 2 degrees at most, NACHTFAHRT's 5; up or down, the user's 2026-12-10:
+                                                  * drawn again each time the register is back home) */
+        if (!ld_reg && ld_int <= 0.4f)
+            ld_rdir = seq_rand(&ld_rng) % 100u < 55u ? 1 : -1;
         ld_reg = (int8_t)(ld_reg + (tg > ld_reg) - (tg < ld_reg));   /* (the register walking to intensity's) */
         if ((ld_next >= 0 || ld_cb || ld_pair >= ld_blen ? ld_block() : 1) && ld_bank[ld_slot].heard >= 2 &&
             seq_rand(&ld_rng) % 100u >= (uint32_t)ld_mem)
@@ -3594,7 +3627,8 @@ static int ld_ficta(int n)                       /* the 7th n raised at a close 
 {
     const int p = n % 12;
     int i, iv[4];
-    if (chord_slot < 0 && en_drift_bars(par[P_DRIFT])) {   /* (at Hold the chord held as it is) */
+    if (chord_slot < 0 && en_drift_bars(par[P_DRIFT]) && !en_frozen) {   /* (at Hold, or frozen, the chord held as it
+                                                  * is: 2026-12-10, a close under Freeze bared it) */
         en_voicing(pool, deg, EN_SH_FIFTH, iv);
         if (chord_pcs[0] == p || (chord_pcs[0] + iv[1]) % 12 == p)
             return 0;
@@ -4440,6 +4474,15 @@ static void apply(int p, int v)
     case P_LDREV: ld_rev = (float)v * 0.02f; break;
     case P_LDECHO: ld_echo = (float)v * 0.02f; break;
     case P_LTONE: ld_tone = fm_exp2f((float)(v - 50) * 0.04f); break;   /* (the Lead's filter, two octaves either way) */
+    case P_LDRIVE: {                             /* (DUNGEONQUEST) the Lead's drive: x0.5 .. x60 into the clip */
+        const float d = (float)v * 0.01f;
+        ld_don = v > 0;
+        drv_g = 0.5f + 59.5f * d * d;                /* (0.5: barely clipped; 4 at 25, 15 at 50; 60: a fuzz) */
+        drv_b = 0.5f * d * d;                        /* (off centre, more as it rises: the even harmonics) */
+        drv_m = 1.0f + 0.12f * d;
+        drv_k = 1.0f - fm_expf(-FM_TWO_PI * 14000.0f * fm_exp2f(-1.1f * d) / EN_SR);
+        break;
+    }   /* (the Lead's filter, two octaves either way) */
     case P_LATT: ld_att = 1.0f - fm_expf(-1.0f / (0.005f * fm_exp2f((float)v * 0.0645f) * EN_SR)); break;   /* 5 .. 400 ms */
     case P_S2CUT: sq2_cut = 110.0f * fm_exp2f((float)v * 0.055f); break;
     case P_S2DEC: sq_dmul[1] = fm_exp2f(((float)v - 50.0f) * (1.0f / 30.0f)); break;
@@ -4592,7 +4635,7 @@ void en_init(void)
     col_init();                                  /* (DUNGEONQUEST) the colour's filters, the compressor at rest */
     cl_rng = sq_rng = 0x2545F491u;
     dr_rng = 0x6A09E667u;
-    ld_rng = 0x3C6EF372u;
+    ld_rng = 0x3C6EF372u, ld_rdir = 1;
     os_rng = 0x05EED5u, os_la = 0.0f, os_n = 0;   /* (iteration 5: the ostinato's ear from the top) */
     sp_nr = 0x2F6B9A1Du;                         /* (the sequences' strikes) */
     atm_rng = 0xBB67AE85u;
@@ -4789,6 +4832,10 @@ static void drain(void)
             rng ^= (uint32_t)(b & 0xFFFF) * 2654435761u;
             if (!rng)
                 rng = 1u;
+            ld_rng ^= (uint32_t)(b & 0xFFFF) * 2246822519u;   /* (the user, 2026-12-10: the Lead's dice too, PLAY's and
+                                                  * an adventure's stir: its first theme not the same at every start) */
+            if (!ld_rng)
+                ld_rng = 1u;
             break;
         case C_CLOCK:
             en_ext = 1;
@@ -6176,13 +6223,15 @@ static void kt_reset(void)
     kt_lp[0] = kt_lp[1] = kt_hp[0] = kt_hp[1] = kt_hl[0] = kt_hl[1] = kt_hg = kt_ph = kt_ph2 = kt_ph3 = kt_amt = 0.0f;
     kt_w = 0, kt_rng = 0x2545F491u;
 }
-static void kt_block(uint32_t n)                 /* the block's settings */
+static void kt_block(uint32_t n, float gain)     /* the block's settings (gain: MASTER's, 1 at the reference) */
 {
     const float a = kt_amt += 0.5f * ((float)par[P_TAPE] * 0.01f - kt_amt);
     kt_k = 0.3f * a;
     kt_g = 1.0f + 1.5f * a;
     kt_lk = a > 0.002f ? 1.0f - fm_expf(-FM_TWO_PI * 16000.0f * fm_exp2f(-1.68f * a) / EN_SR) : 1.0f;
-    kt_hs = 0.008f * a * fm_sqrtf(a);
+    kt_hs = 0.008f * a * fm_sqrtf(a) * gain;      /* (the user, 2026-12-10: "tie the tape to the master volume": the hiss
+                                                  * follows MASTER as the music does, which it comes after; it stayed
+                                                  * as loud with the music turned down) */
     kt_gi = (1.0f + 0.5f * kt_k) / kt_g;
     kt_m = kt_k > 0.0f ? 0.5f / kt_k : 1e9f;
     kt_hgt = en_playing ? 1.0f : 0.0f;
@@ -6857,7 +6906,7 @@ static void lp_clear(void)
 {
     memset(lp, 0, sizeof lp);
     memset(sp, 0, sizeof sp);
-    lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = 0.0f;
+    lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = lp_dz[0] = lp_dz[1] = lp_dz[2] = lp_dz[3] = 0.0f;
     memset(sq_bs, 0, sizeof sq_bs);
     memset(sq_ts, 0, sizeof sq_ts);
 }
@@ -6899,7 +6948,7 @@ static void render_lp(uint32_t n, float g, float tone, int lv)   /* the Lead's r
     for (i = 0; i < LP_NV; i++)
         live |= lp[i].on;
     if (!live) {
-        lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = 0.0f;
+        lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = lp_dz[0] = lp_dz[1] = lp_dz[2] = lp_dz[3] = 0.0f;
         return;
     }
     for (j = 0; j < n; j++)
@@ -6916,7 +6965,10 @@ static void render_lp(uint32_t n, float g, float tone, int lv)   /* the Lead's r
             svf_lp(cb, lp_bs, x, &bp);
             x += LS_BG[kd] * bp;
         }
-        a = svf_lp(ct, lp_ts, x, &bp) * g;
+        a = svf_lp(ct, lp_ts, x, &bp);
+        if (ld_don)                              /* (the drive: the rings' decay held up, as a fuzz does) */
+            a = ld_drive(a, lp_dz);
+        a *= g;
         mixl[j] += a * 0.84f;
         mixr[j] += a * 1.08f;
         rsend[j] += 0.45f * ld_rev * a;
@@ -7215,6 +7267,8 @@ static void render_held(ld_t *v, int lv, uint32_t n, float g, float tone, float 
         v->ph += dt;
         if (v->ph >= 1.0f)
             v->ph -= 1.0f;
+        if (ld_don)                              /* (the drive, before the envelope) */
+            x = ld_drive(x, v->dz);
         v->env += ((on ? 1.0f : 0.0f) - v->env) * (on ? ld_att : 0.00008f);   /* (Attack in, ~300 ms out) */
         a = x * v->env * g;
         mixl[j] += a * gl;
@@ -7225,6 +7279,7 @@ static void render_held(ld_t *v, int lv, uint32_t n, float g, float tone, float 
     for (j = 0; j < 2; j++)
         v->f1[j] = fm_flush(v->f1[j]), v->f2[j] = fm_flush(v->f2[j]), v->f3[j] = fm_flush(v->f3[j]),
         v->s1[j] = fm_flush(v->s1[j]), v->nb[j] = fm_flush(v->nb[j]);
+    v->dz[0] = fm_flush(v->dz[0]), v->dz[1] = fm_flush(v->dz[1]), v->dz[2] = fm_flush(v->dz[2]), v->dz[3] = fm_flush(v->dz[3]);
 }
 /* the Lead's n: its plucked and struck rings (render_lp), its held voice, its shadow's (P_DUO: its own voice, P_LV2, a
  * little left where the Lead is a little right; its level under the Lead's, EN_DUO_G); the Voice's vowel set once, for
@@ -7605,7 +7660,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
 {
     uint32_t j;
     float epk;
-    const float dst = (kt_block(n), fo_ease(mv_dist)), rg = rev_send * rev_in_gain * (1.0f + 0.6f * dst);   /* (Distant:
+    const float dst = (kt_block(n, gain), fo_ease(mv_dist)), rg = rev_send * rev_in_gain * (1.0f + 0.6f * dst);   /* (Distant:
                                                   * further into the hall) */
     /* (the cloud listens as if Reverb were at 63 at least, so Cloud works with little reverb too) */
     const float cl_in = rev_send > 0.0001f ? fm_maxf(rev_send, 0.4f) / rev_send : 0.0f;

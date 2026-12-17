@@ -4,6 +4,8 @@
 
 ![DUNGEONQUEST's screens: the launch screen, Crypts and Tombs playing, the Drone's page, the effects grid, PERFORM, Drums & Tape](docs/img/dq/screens.png)
 
+**[Play it in your browser](https://teonocalt-cloud.github.io/fm1-DungeonQuest/)**: the emulator runs the same code as the FM-1 (press *Switch on*, then PLAY).
+
 ## What is it?
 
 DUNGEONQUEST turns the M-VAVE FM-1 into a generative **dungeon synth** machine, after the 1990s tapes of the genre:
@@ -21,7 +23,7 @@ filter motion, the effects) and its platform, and replaces its music: modes, mel
 drums, colours and screen are DUNGEONQUEST's own.
 
 **Status:** work in progress, no release yet. It runs on the FM-1 (installed from a build, see below) and in a
-browser emulator built from the same code.
+[browser emulator](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) built from the same code.
 
 ## The adventures
 
@@ -69,7 +71,7 @@ it once saved.
 | HOME | The DungeonQuest page (Filter, Evolve, Motion, Drift); again, the Key page (Tempo, Root, Mode, Transpose) |
 | ENV | The Drone (Pedal, Room, Swell, Attack); again, its sound; again, its Move page |
 | ARP | The Sequence (Density, Octave, Length, Grid); again, its sound; again, its Repeats; again, its Move page |
-| LFO | The Lead (Phrases, Octave, Glide, Vibrato); again, its sound; again, its Move page |
+| LFO | The Lead (Phrases, Drive, Glide, Vibrato; its octave on OCT− / OCT+); again, its sound; again, its Move page |
 | SEQ | Sequence 2 (Chance, Octave, Length, Level); again, its sound; again, the Pattern page; again, its Move page |
 | SAVE | The Atmosphere; again, its sound; again, its Move page; again, Drums & Tape |
 | FX | Space (Echo, Echo time, Feedback, Reverb); again, Blur, Tone, Width, Size |
@@ -81,8 +83,9 @@ troubleshooting.
 
 ## Installing
 
-DUNGEONQUEST is installed like any FM-1 firmware: build `build/amb.fwsc` (below), then write it to the FM-1 with
-M-VAVE's flasher (M-Flasher) or over USB with `python3 tools/fm1_install.py build/amb.fwsc`. To go back to the
+DUNGEONQUEST is installed like any FM-1 firmware. Download the latest `.fwsc` from the [Releases](https://github.com/teonocalt-cloud/fm1-DungeonQuest/releases) page (or build
+`build/amb.fwsc` yourself, below), then write it to the FM-1 with M-VAVE's flasher (M-Flasher) or over USB with
+`python3 tools/fm1_install.py dungeonquest-X.Y.Z.fwsc`. To go back to the
 factory firmware, flash M-VAVE's own; [BUILDING.md](BUILDING.md) also covers recovering an FM-1 that won't start.
 A new version may reset what you saved, when its adventures change.
 

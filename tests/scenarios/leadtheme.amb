@@ -1,3 +1,4 @@
+# (2026-12-10: Crypts's Lead an octave down in its recipe: its notes below an octave lower than these comments say)
 # (BERLIN, the Lead's memory, spec 3.5 and 7.3; Part 3, the user: "it basically repeats what I played") the white keys
 # write the theme, and the Lead answers it: Crypts (C Phrygian, 60 BPM: a beat 1 s) in Emerge, before its Lead in, the
 # generated Lead silent. Four white keys in a bar, a quarter each (w4 w5 w3 w2: A4 Bb4 G4 F4); two beats after the last
@@ -22,19 +23,19 @@ key w2 down
 wait 620
 key w2 up
 expect notes_ch3 4
-expect lastnote_ch3 63
+expect lastnote_ch3 51
 wait 1800
 expect notes_ch3 4
 wait 300
 expect notes_ch3 4
-expect lastnote_ch3 63
+expect lastnote_ch3 51
 wait 625
-expect lastnote_ch3 63
+expect lastnote_ch3 51
 wait 625
 expect notes_ch3 5
-expect lastnote_ch3 60
+expect lastnote_ch3 48
 wait 625
-expect lastnote_ch3 63
+expect lastnote_ch3 51
 expect notes_ch3 6
 # nothing more from the Lead in Emerge
 wait 3000

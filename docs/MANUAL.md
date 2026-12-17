@@ -262,7 +262,7 @@ Some adventures give it a **second voice**: in **organum** (a fifth under, in th
 **unison** (Dungeon: a harp and a flute) or in **dialogue** (Tavern: the pipes call, the fiddle answers). The
 second voice sits to the left, the first to the right. It is part of the adventure's recipe.
 
-![The Lead's page: Phrases, Octave, Glide, Vibrato](img/dq/lead.png "The Lead's page")
+![The Lead's page: Phrases, Drive, Glide, Vibrato](img/dq/lead.png "The Lead's page")
 
 The white keys play the Lead too, and **write its theme**. Play three notes or more (the last four bars of what you
 play are kept, at most sixteen notes and rests) and pause for two beats. What you played was the call, and the Lead
@@ -436,7 +436,8 @@ Reverb, Echo. **Repeats:** Repeat A, A time, Repeat B, B time (an eighth to a ba
 
 ![The Repeats page: Repeat A, A time, Repeat B, B time](img/dq/repeats.png "The Repeats page")
 
-**LFO: Lead:** Phrases, Octave (−2 to +1), Glide (how long it slides, note to note), Vibrato. **Its sound:** Tone
+**LFO: Lead:** Phrases, Drive (0 clean, up to a fuzz at 100; its level kept, the echo and reverb take it driven;
+0 in every recipe), Glide (how long it slides, note to note), Vibrato. Its octave (−2 to +1) is on OCT− / OCT+. **Its sound:** Tone
 (dark and soft, or bright; on the Voice, its vowel), Attack, Reverb, Echo. **Its Move page:** Width, Time, Rate,
 Intro (the tone's wander is kept gentle).
 

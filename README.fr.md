@@ -4,6 +4,8 @@
 
 ![Les écrans de DUNGEONQUEST : l'écran de démarrage, Crypts et Tombs en train de jouer, la page du Drone, la grille d'effets, PERFORM, Drums & Tape](docs/img/dq/screens.png)
 
+**[Essayez-le dans votre navigateur](https://teonocalt-cloud.github.io/fm1-DungeonQuest/)** : l'émulateur fait tourner le même code que le FM-1 (appuyez sur *Switch on*, puis PLAY ; la page est en anglais).
+
 ## Qu'est-ce que c'est ?
 
 DUNGEONQUEST fait du M-VAVE FM-1 une machine générative de **dungeon synth**, dans l'esprit des cassettes du genre
@@ -22,7 +24,7 @@ Lead, le mouvement des filtres, les effets) et sa plateforme, et remplace sa mus
 ambiances, percussions, couleurs et écran sont ceux de DUNGEONQUEST.
 
 **État :** en cours de développement, pas encore de version publiée. Il fonctionne sur le FM-1 (installé depuis une
-compilation, voir plus bas) et dans un émulateur pour navigateur compilé à partir du même code.
+compilation, voir plus bas) et dans un [émulateur pour navigateur](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) compilé à partir du même code.
 
 ## Les aventures
 
@@ -74,7 +76,7 @@ réglages une fois sauvegardés. Sur l'appareil, les noms restent en anglais (Or
 | HOME | La page DungeonQuest (Filter, Evolve, Motion, Drift) ; encore : la page Key (Tempo, Root, Mode, Transpose) |
 | ENV | Le Drone (Pedal, Room, Swell, Attack) ; encore : son timbre ; encore : sa page Move |
 | ARP | La Séquence (Density, Octave, Length, Grid) ; encore : son timbre ; encore : ses répétitions ; encore : sa page Move |
-| LFO | Le Lead (Phrases, Octave, Glide, Vibrato) ; encore : son timbre ; encore : sa page Move |
+| LFO | Le Lead (Phrases, Drive, Glide, Vibrato ; son octave sur OCT− / OCT+) ; encore : son timbre ; encore : sa page Move |
 | SEQ | La Séquence 2 (Chance, Octave, Length, Level) ; encore : son timbre ; encore : la page Pattern ; encore : sa page Move |
 | SAVE | L'Ambiance ; encore : son timbre ; encore : sa page Move ; encore : Drums & Tape |
 | FX | Space (Echo, Echo time, Feedback, Reverb) ; encore : Blur, Tone, Width, Size |
@@ -86,8 +88,9 @@ la sauvegarde et le dépannage (en anglais : [docs/MANUAL.md](docs/MANUAL.md)).
 
 ## Installation
 
-DUNGEONQUEST s'installe comme tout firmware du FM-1 : compilez `build/amb.fwsc` (voir plus bas), puis écrivez-le
-dans le FM-1 avec l'outil de M-VAVE (M-Flasher) ou en USB avec `python3 tools/fm1_install.py build/amb.fwsc`. Pour
+DUNGEONQUEST s'installe comme tout firmware du FM-1. Téléchargez le dernier `.fwsc` sur la page [Releases](https://github.com/teonocalt-cloud/fm1-DungeonQuest/releases)
+(ou compilez vous-même `build/amb.fwsc`, voir plus bas), puis écrivez-le dans le FM-1 avec l'outil de M-VAVE
+(M-Flasher) ou en USB avec `python3 tools/fm1_install.py dungeonquest-X.Y.Z.fwsc`. Pour
 revenir au firmware d'usine, flashez celui de M-VAVE ; [BUILDING.md](BUILDING.md) explique aussi comment récupérer
 un FM-1 qui ne démarre plus. Une nouvelle version peut effacer vos sauvegardes quand ses aventures changent.
 

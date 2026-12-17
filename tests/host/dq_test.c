@@ -523,7 +523,8 @@ int main(void)
             printf("  colour %-8s lows %+.1f -> %+.1f dB, highs %+.1f -> %+.1f dB of the whole, peak %.3f\n",
                    en_piece_name(AD[i]), (double)got[0][0], (double)got[1][0], (double)got[0][1], (double)got[1][1],
                    (double)got[1][2]);
-            CHECK(got[1][0] - got[0][0] >= 0.7f && got[1][2] < 0.944f &&   /* (highs: less where there are some;
+            CHECK(got[1][0] - got[0][0] >= 0.5f && got[1][2] < 0.944f &&   /* (lows 0.5 dB, was 0.7: 2026-12-10 Tombs's Lead two
+                                                  * octaves down, its lows already full; highs: less where there are some;
                                                   * never more where there were next to none. Instruments T3b: 0.7 and
                                                   * 1.5 dB, were 1.5 and 5: the new Lead voices put their energy at 2 to
                                                   * 4 kHz, which the measure's gentle high-pass counts and the colour's
@@ -630,7 +631,7 @@ int main(void)
             fg_cap = 0;
             printf("  figures %-11s %4d notes, %d off the eighths; Emerge and Bridge %d, %d off the beats (Bridge %d)\n",
                    en_piece_name(a), fg_n, fg_odd, fg_sn, fg_soff, fg_bn);
-            CHECK(fg_n > 200 && fg_odd * 50 <= fg_n && fg_sn > 0 && fg_soff * 20 <= fg_sn && !moved,
+            CHECK(fg_n > 200 && fg_odd * 50 <= fg_n && fg_sn > 0 && fg_soff * 16 <= fg_sn && !moved     /* (6%, was 5%: 2026-12-10, the Lead's contours, the répons in its rhythm) */,
                   "test_figures %s: %d of %d off the eighths, %d of %d off the beats, length moved %d", en_piece_name(a),
                   fg_odd, fg_n, fg_soff, fg_sn, moved);
         }
@@ -679,6 +680,37 @@ int main(void)
         printf("  tape hiss: %.1f dBFS playing, peak %.6f stopped\n", (double)lv[0], (double)peak);
         CHECK(lv[0] > -54.0f && lv[0] < -46.0f && peak < 1e-4f, "test_tape: hiss %.1f dBFS, stopped peak %.6f",
               (double)lv[0], (double)peak);
+    }
+    /* (DUNGEONQUEST, 2026-12-16) the Lead's Drive: 0 in every recipe, its range 0..100; the Lead alone on Crypts (the
+     * Horn, held) and Bivouac (the Lute, plucked), at 100 its level within 2.5 dB of 0 and its crest lower (clipped) */
+    {
+        int k, a, okr = 1;
+        for (k = 0; k < EN_NPIECES; k++) {
+            int16_t pp[P_NPARAMS];
+            uint16_t pl;
+            en_piece(k, pp, &pl);
+            okr &= pp[P_LDRIVE] == 0;
+        }
+        CHECK(okr && en_param_info(P_LDRIVE)->lo == 0 && en_param_info(P_LDRIVE)->hi == 100, "test_drive: recipes 0");
+        for (a = 0; a < 3; a += 2) {
+            float lv[2], cr[2];
+            for (k = 0; k < 2; k++) {
+                fresh();
+                piece(a);
+                en_set(P_LDRIVE, k ? 100 : 0);
+                en_mute(0xFFu & ~(uint32_t)EN_M_BASS);
+                en_play(1);
+                run(10.0f);
+                peak = 0.0f, sum2 = 0.0f;
+                run(40.0f);
+                lv[k] = 10.0f * log10f(sum2 / (40.0f * 44100.0f * 2.0f) + 1e-12f);
+                cr[k] = 20.0f * log10f(peak + 1e-9f) - lv[k];
+            }
+            printf("  drive %-8s Lead alone: 0 %.1f dB crest %.1f, 100 %+.1f dB crest %.1f\n", en_piece_name(a), (double)lv[0],
+                   (double)cr[0], (double)(lv[1] - lv[0]), (double)cr[1]);
+            CHECK(fabsf(lv[1] - lv[0]) < 2.5f && cr[1] < cr[0] - 0.3f, "test_drive %s: %+.1f dB, crest %.1f over %.1f",
+                  en_piece_name(a), (double)(lv[1] - lv[0]), (double)cr[1], (double)cr[0]);
+        }
     }
     printf(fails ? "dq: %d FAILED\n" : "dq: ok\n", fails);
     return fails != 0;

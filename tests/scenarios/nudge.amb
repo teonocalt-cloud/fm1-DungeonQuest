@@ -76,6 +76,6 @@ release LFO
 wait 300
 expect par43 90
 expect par46 90
-expect par44 0
+expect par44 -1
 expect par25 1
 expect par24 0
