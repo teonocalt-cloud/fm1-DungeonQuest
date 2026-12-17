@@ -70,7 +70,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Noise width", 0, 100, 50}, {"Noise plate", 0, 100, 50}, {"Noise echo", 0, 100, 50}, {"Atmos width", 0, 100, 20},
     {"Noise LFO", 0, 100, 0}, {"Arc", 0, 100, 0},
     {"Atmos rate", 0, 100, 30}, {"Atmos intro", 0, 64, 0}, {"Bridge", 0, 100, 40}, {"Memory", 0, 100, 50},
-    {"Drums", 0, 100, 70},    {"Tape", 0, 100, 0},
+    {"Drums", 0, 100, 70},    {"Tape", 0, 100, 0},        {"Drive", 0, 100, 0},
     {"Form", 0, 1, 0},          {"Meter", 0, 2, 0},       {"Perc", 0, 2, 0},        {"Pattern", 0, EN_NPP - 1, 0},
     {"Duo", 0, EN_NDUO - 1, 0}, {"Voice 2", 0, EN_NBV - 1, 0},
     {"Figure", 0, SEQ_NFIG - 1, SEQ_ARCH}, {"Figure 2", 0, SEQ_NFIG - 1, SEQ_FIFTHS},
@@ -2042,6 +2042,7 @@ typedef struct {
                                                   * tongue's or the bow's attack) */
     uint32_t nr;                                 /* (the breath's own noise: the music's dice left alone) */
     float det;                                   /* (the shadow's detune, semitones) */
+    float dz[4];                                 /* (the drive's: its low-pass, the levels in and out, its offset) */
     sg_t sg;                                     /* (the Voice's singers; DUNGEONQUEST, was its resonators' states) */
     sgr_t sq[SG_N];
 } ld_t;
@@ -2052,6 +2053,27 @@ enum { LV_FLUTE, LV_RECORDER, LV_SHAWM, LV_FIDDLE, LV_HORN, LV_VOICE, LV_PIPES, 
        LV_CELESTA };
 static void lp_strike(int n, int lv), lp_release(int n), lp_quiet(void), lp_clear(void);   /* (the plucked and the struck: below,
                                                   * render_lp) */
+/* (DUNGEONQUEST, 2026-12-16) the Lead's drive (P_LDRIVE): the voice's own level followed (~30 ms), the sound brought to
+ * it before the clip (the same drive whatever the voice's level: the Voice's singers, a lute's ring), pushed off centre
+ * as it rises (the even harmonics, an amp's grit; the offset taken out after, ~4 Hz), and given its level back after
+ * it (the drive's own level followed: the Lead as loud driven as clean); then a one-pole low-pass closing as it rises
+ * (14 kHz .. ~6.5 kHz), against the fizz. (2026-12-16, "too soft": x60 at 100, was x16; the offset; the low-pass
+ * opened, was 3.5 kHz.) st: the low-pass's, the level in, the level out, the offset's */
+#define DRV_FK 0.00076f                          /* (the levels' follower: ~30 ms) */
+static float drv_g = 1.0f, drv_k = 1.0f, drv_m = 1.0f, drv_b, lp_dz[4];   /* (drv_m: the low-pass's loss made up) */
+static uint8_t ld_don;
+static inline float ld_drive(float x, float *st)
+{
+    float u;
+    st[1] += DRV_FK * (fm_fabsf(x) - st[1]);
+    u = x * drv_g / (2.5f * st[1] + 1e-5f) + drv_b;
+    u = u > 3.0f ? 1.0f : u < -3.0f ? -1.0f : u * (27.0f + u * u) / (27.0f + 9.0f * u * u);
+    st[3] += 0.0006f * (u - st[3]);
+    u -= st[3];
+    st[2] += DRV_FK * (fm_fabsf(u) - st[2]);
+    u *= drv_m * st[1] / (st[2] + 1e-5f);
+    return st[0] += drv_k * (u - st[0]);
+}
 static float lead_vol, ld_gk = 0.004f, ld_tone = 1.0f, ld_att = 0.0009f, ld_rev = 1.0f, ld_echo = 1.0f;
 #define CP_MAX EN_LEAD_CPMAX                     /* (the keys' figure: the most entries kept, amb.h) */
 #define LD_MOTN (((CP_MAX > 8 ? CP_MAX : 8) + 1) & ~1)   /* (a motif's room: the keys' theme's, or the generator's
@@ -4452,6 +4474,15 @@ static void apply(int p, int v)
     case P_LDREV: ld_rev = (float)v * 0.02f; break;
     case P_LDECHO: ld_echo = (float)v * 0.02f; break;
     case P_LTONE: ld_tone = fm_exp2f((float)(v - 50) * 0.04f); break;   /* (the Lead's filter, two octaves either way) */
+    case P_LDRIVE: {                             /* (DUNGEONQUEST) the Lead's drive: x0.5 .. x60 into the clip */
+        const float d = (float)v * 0.01f;
+        ld_don = v > 0;
+        drv_g = 0.5f + 59.5f * d * d;                /* (0.5: barely clipped; 4 at 25, 15 at 50; 60: a fuzz) */
+        drv_b = 0.5f * d * d;                        /* (off centre, more as it rises: the even harmonics) */
+        drv_m = 1.0f + 0.12f * d;
+        drv_k = 1.0f - fm_expf(-FM_TWO_PI * 14000.0f * fm_exp2f(-1.1f * d) / EN_SR);
+        break;
+    }   /* (the Lead's filter, two octaves either way) */
     case P_LATT: ld_att = 1.0f - fm_expf(-1.0f / (0.005f * fm_exp2f((float)v * 0.0645f) * EN_SR)); break;   /* 5 .. 400 ms */
     case P_S2CUT: sq2_cut = 110.0f * fm_exp2f((float)v * 0.055f); break;
     case P_S2DEC: sq_dmul[1] = fm_exp2f(((float)v - 50.0f) * (1.0f / 30.0f)); break;
@@ -6875,7 +6906,7 @@ static void lp_clear(void)
 {
     memset(lp, 0, sizeof lp);
     memset(sp, 0, sizeof sp);
-    lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = 0.0f;
+    lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = lp_dz[0] = lp_dz[1] = lp_dz[2] = lp_dz[3] = 0.0f;
     memset(sq_bs, 0, sizeof sq_bs);
     memset(sq_ts, 0, sizeof sq_ts);
 }
@@ -6917,7 +6948,7 @@ static void render_lp(uint32_t n, float g, float tone, int lv)   /* the Lead's r
     for (i = 0; i < LP_NV; i++)
         live |= lp[i].on;
     if (!live) {
-        lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = 0.0f;
+        lp_bs[0] = lp_bs[1] = lp_ts[0] = lp_ts[1] = lp_dz[0] = lp_dz[1] = lp_dz[2] = lp_dz[3] = 0.0f;
         return;
     }
     for (j = 0; j < n; j++)
@@ -6934,7 +6965,10 @@ static void render_lp(uint32_t n, float g, float tone, int lv)   /* the Lead's r
             svf_lp(cb, lp_bs, x, &bp);
             x += LS_BG[kd] * bp;
         }
-        a = svf_lp(ct, lp_ts, x, &bp) * g;
+        a = svf_lp(ct, lp_ts, x, &bp);
+        if (ld_don)                              /* (the drive: the rings' decay held up, as a fuzz does) */
+            a = ld_drive(a, lp_dz);
+        a *= g;
         mixl[j] += a * 0.84f;
         mixr[j] += a * 1.08f;
         rsend[j] += 0.45f * ld_rev * a;
@@ -7233,6 +7267,8 @@ static void render_held(ld_t *v, int lv, uint32_t n, float g, float tone, float 
         v->ph += dt;
         if (v->ph >= 1.0f)
             v->ph -= 1.0f;
+        if (ld_don)                              /* (the drive, before the envelope) */
+            x = ld_drive(x, v->dz);
         v->env += ((on ? 1.0f : 0.0f) - v->env) * (on ? ld_att : 0.00008f);   /* (Attack in, ~300 ms out) */
         a = x * v->env * g;
         mixl[j] += a * gl;
@@ -7243,6 +7279,7 @@ static void render_held(ld_t *v, int lv, uint32_t n, float g, float tone, float 
     for (j = 0; j < 2; j++)
         v->f1[j] = fm_flush(v->f1[j]), v->f2[j] = fm_flush(v->f2[j]), v->f3[j] = fm_flush(v->f3[j]),
         v->s1[j] = fm_flush(v->s1[j]), v->nb[j] = fm_flush(v->nb[j]);
+    v->dz[0] = fm_flush(v->dz[0]), v->dz[1] = fm_flush(v->dz[1]), v->dz[2] = fm_flush(v->dz[2]), v->dz[3] = fm_flush(v->dz[3]);
 }
 /* the Lead's n: its plucked and struck rings (render_lp), its held voice, its shadow's (P_DUO: its own voice, P_LV2, a
  * little left where the Lead is a little right; its level under the Lead's, EN_DUO_G); the Voice's vowel set once, for

@@ -90,7 +90,7 @@ static const uint16_t VIEW_KNOB[NVIEWS][4] = {
     {K_FILTER, P_EVOLVE, P_MOTION, P_DRIFT},
     {P_PEDAL, P_CRES, P_PHASER, P_CATT},          /* the Drone (P_CRES Room, P_PHASER Swell: DUNGEONQUEST) */
     {P_DENSITY, P_SEQOCT, P_SEQLEN, P_SEQGRID},  /* the Sequence */
-    {P_LDENS, P_LOCT, P_GLIDE, P_VIB},           /* (the Lead) */
+    {P_LDENS, P_LDRIVE, P_GLIDE, P_VIB},         /* (the Lead; P_LDRIVE, 2026-12-16, where its octave was: OCT-/OCT+) */
     {P_SCH1, P_SEQ2OCT, P_SEQ2LEN, P_SEQ2},      /* (Sequence 2) */
     {P_ECHO, P_ETIME, P_FEEDBACK, P_REVERB},
     {P_TUNE, P_MIDI, K_LEDS, K_SAVE},
@@ -122,7 +122,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Filter", "Evolve", "Motion", "Drift"},
     {"Pedal", "Room", "Swell", "Attack"},
     {"Density", "Octave", "Length", "Grid"},
-    {"Phrases", "Octave", "Glide", "Vibrato"},
+    {"Phrases", "Drive", "Glide", "Vibrato"},
     {"Chance", "Octave", "Length", "Level"},
     {"Echo", "Echo time", "Feedback", "Reverb"},
     {"Tune", "MIDI out", "Lights", "Save"},
@@ -154,7 +154,7 @@ static const char *const KNOB_HELP[NVIEWS][4] = {   /* (BERLIN's, a row a view, 
     {"Down shuts, up opens; Off mid", "How often a step changes", "How much, and the sections' pace", "Bars before the chord moves on"},
     {"The root an octave under", "How far into the hall it sits", "The organ's swell box breathing", "How slowly the chord swells in"},
     {"How many of the steps sound", "Two octaves down to two up", "Steps before it returns", "Eighths, or sixteenths"},
-    {"How often it plays a phrase", "Two octaves down to one up", "How long it slides, note to note", "How deep the late vibrato"},
+    {"How often it plays a phrase", "Clean, up to a fuzz", "How long it slides, note to note", "How deep the late vibrato"},
     {"How likely each note plays", "Its octave (Motion moves it a while)", "Steps: a step short, it drifts", "Its level"},
     {"How much goes into the echo", "The echo's time: 1/8 to a bar", "How long the repeats go on", "How much goes into the plate"},
     {"Fine tuning, in cents", "Notes and clock out over MIDI", "The keys' and buttons' lights", "A turn saves all nine adventures"},
@@ -2240,8 +2240,8 @@ static void draw_meters(void)                    /* (BERLIN) left: the six layer
 /* (DUNGEONQUEST, 2026-12-09, the user's) under ECHO, a small skull: its eyes lit red while an effect is held (the
  * grid's, the black keys': War drum, Thunder, Shimmer...), fading out over a second after. 0..16, its eyes' light */
 #define SKULL_FADE 1000u
-#define SKULL_X 180                              /* (its place in the main canvas) */
-#define SKULL_Y 95
+#define SKULL_X 156                              /* (its place in the main canvas: bottom right, off the edge) */
+#define SKULL_Y 66
 static int skull_lit(uint32_t now)
 {
     static uint32_t last;
@@ -2254,33 +2254,40 @@ static int skull_lit(uint32_t now)
     return ever && now - last < SKULL_FADE ? 16 - (int)((now - last) * 16u / SKULL_FADE) : 0;
 }
 #include "skull.h"
-static void draw_skull(int lit)                  /* (the user's: "rather like this", a skull drawn, shaded; under ECHO,
-                                                  * right of the lanes) */
+static void draw_skull(int lit)                  /* (the user's crowned skull, 2026-12-16, skull.h, in its own colours;
+                                                  * its eye sockets glow red while an effect is held, lighter at their core) */
 {
-    const uint16_t rim = mix(0x0000u, K_ACC, lit * 6 / 16), core = mix(0x0000u, K_ACC, lit);
+    static const uint16_t CORE = RGB(255, 96, 64);
     int32_t r, c;
+    int i;
     for (r = 0; r < SKULL_H; r++)
         for (c = 0; c < SKULL_W; c++) {
-            const int i = r * SKULL_W + c, n = SKULL[i >> 1] >> (i & 1 ? 0 : 4) & 15;
+            const uint8_t n = SKULL[r * SKULL_W + c];
             if (n)
-                cv_pset(SKULL_X + c, SKULL_Y + r, n == 15 ? core : n == 14 ? rim : mix(K_BG, K_TEXT, n * 14 / 13));
+                cv_pset(SKULL_X + c, SKULL_Y + r, SKULL_PAL[n - 1]);
+        }
+    if (lit)
+        for (i = 0; i < SKULL_NEYE; i++) {
+            const int w = SKULL_EYE[i].w;
+            cv_pset(SKULL_X + SKULL_EYE[i].at % SKULL_W, SKULL_Y + SKULL_EYE[i].at / SKULL_W,
+                    mix(SKULL_EYE[i].c, w & 16 ? CORE : K_ACC, lit * (w & 15) / 15));
         }
 }
 
-static void draw_duck(void)                      /* (BERLIN) right: the echo's level, rising from the bottom (eased: up
+static void draw_duck(void)                      /* (BERLIN) the echo's level (2026-12-16: across, top right; eased: up
                                                   * at once, down over ~half a second) */
 {
     static float lv;
     const float pk = epk[(epk_w + EPK_N - 1u) % EPK_N].pk;
     int32_t h;
     lv = fm_maxf(fm_clampf(pk * 3.0f, 0.0f, 1.0f), lv * 0.93f);
-    h = (int32_t)(lv * 52.0f + 0.5f);
-    cv_rect(223, 32, 2, 56, K_LINE);            /* (DUNGEONQUEST: a rule, its level a lozenge riding it) */
+    h = (int32_t)(lv * 28.0f + 0.5f);          /* (2026-12-16: across, under the page's name, the skull below) */
+    cv_rect(206, 48, 29, 2, K_LINE);            /* (DUNGEONQUEST: a rule, its level a lozenge riding it) */
     if (h > 0) {
-        cv_rect(222, 32 + 56 - h, 4, h, mix(K_BG, K_PULSE, 9));
-        cv_loz(224, 32 + 56 - h, 4, K_PULSE);
+        cv_rect(206, 47, h, 4, mix(K_BG, K_PULSE, 9));
+        cv_loz(206 + h, 48, 4, K_PULSE);
     }
-    cv_text(216 - text_w(&FONT_XS, "ECHO"), 76, &FONT_XS, "ECHO", K_DIM);
+    cv_text(200 - text_w(&FONT_XS, "ECHO"), 41, &FONT_XS, "ECHO", K_DIM);
 }
 
 /* (BERLIN) below: the two sequences, a lane each, as long as it is, each with its own step (white): the steps that
@@ -2296,7 +2303,8 @@ static void draw_lanes(void)
                   lit = lay < 0 || lay == (l ? 3 : 1);
         const int32_t y = 108 + l * 16;
         for (i = 0; i < len && i < 16; i++) {
-            const int32_t x = 26 + i * 9;       /* (DUNGEONQUEST: closer, the skull at their right) */
+            const int32_t x = 26 + i * 8;       /* (DUNGEONQUEST: closer, the skull at their right; 8 px since the
+                                                  * crowned skull, 2026-12-16: 16 steps end at x 146) */
             if (en_playing && i == pos)
                 cv_loz(x, y, 4, lit ? K_TEXT : K_DIM);
             else if (p >> i & 1u)
@@ -3412,30 +3420,36 @@ void ui_frame(void)
 
 void ui_input_only(void) { input(); }
 
-/* (DUNGEONQUEST, 2026-12-09, the Grimoire) the launch screen: a double frame with lozenge corners, a sword, the name in
+#include "sword.h"
+#define SWORD_X 43                               /* the sword, centred above the name (its point 3 px above it) */
+#define SWORD_Y 29
+
+/* (DUNGEONQUEST, 2026-12-09, the Grimoire) the launch screen: a double frame with lozenge corners, a sword (the user's drawing
+ * since 2026-12-16), the name in
  * fraktur under it in vermilion, a filet, the version small at the foot; fading in (was BERLIN's: DUNGEONQUEST large
  * among a few stars). Frame f of UI_SPLASH_N, drawn whole (two bands of 240 x 120) */
 static void splash_band(int f, int32_t oy)
 {
     const int k = f >= 8 ? 16 : 2 * f;
-    const uint16_t tx = mix(K_BG, K_TEXT, k), dm = mix(K_BG, K_DIM, k), ln = mix(K_BG, K_LINE, k), ac = mix(K_BG, K_ACC, k);
-    const int32_t sx = 120, y0 = 22 - oy;
+    const uint16_t dm = mix(K_BG, K_DIM, k), ln = mix(K_BG, K_LINE, k), ac = mix(K_BG, K_ACC, k);
     cv_begin(240, 120, K_BG);
     cv_rect(6, 6 - oy, 228, 1, ln), cv_rect(6, 233 - oy, 228, 1, ln);   /* (the frames) */
     cv_rect(6, 6 - oy, 1, 228, ln), cv_rect(233, 6 - oy, 1, 228, ln);
     cv_rect(10, 10 - oy, 220, 1, dm), cv_rect(10, 229 - oy, 220, 1, dm);
     cv_rect(10, 10 - oy, 1, 220, dm), cv_rect(229, 10 - oy, 1, 220, dm);
     cv_loz(10, 10 - oy, 4, ac), cv_loz(229, 10 - oy, 4, ac), cv_loz(10, 229 - oy, 4, ac), cv_loz(229, 229 - oy, 4, ac);
-    if (f >= 1) {                                /* the sword: pommel, grip, guard, blade (a fuller down it), point */
-        int32_t j;
-        cv_loz(sx, y0 + 4, 5, tx);
-        cv_rect(sx - 2, y0 + 9, 5, 15, dm);
-        cv_rect(sx - 20, y0 + 24, 41, 5, tx);
-        cv_loz(sx - 21, y0 + 26, 4, tx), cv_loz(sx + 21, y0 + 26, 4, tx);
-        cv_rect(sx - 4, y0 + 29, 9, 88, tx);
-        cv_rect(sx, y0 + 31, 1, 82, dm);
-        for (j = 0; j < 12; j++)
-            cv_rect(sx - 4 + j / 3, y0 + 117 + j, 9 - 2 * (j / 3), 1, tx);
+    if (f >= 1) {                                /* the sword (2026-12-16, the user's drawing, sword.h), in its own colours */
+        int32_t r, c;
+        for (r = 0; r < SWORD_H; r++) {
+            const int32_t y = SWORD_Y + r - oy;
+            if (y < 0 || y >= 120)
+                continue;
+            for (c = 0; c < SWORD_W; c++) {
+                const uint8_t n = SWORD[r * SWORD_W + c];
+                if (n)
+                    cv_pset(SWORD_X + c, y, k >= 16 ? SWORD_PAL[n - 1] : mix(K_BG, SWORD_PAL[n - 1], k));
+            }
+        }
         text_c(120, 150 - oy, &FONT_T, "DungeonQuest", ac);
     }
     if (f >= 4)

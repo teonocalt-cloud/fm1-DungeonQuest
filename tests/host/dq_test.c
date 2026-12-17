@@ -681,6 +681,37 @@ int main(void)
         CHECK(lv[0] > -54.0f && lv[0] < -46.0f && peak < 1e-4f, "test_tape: hiss %.1f dBFS, stopped peak %.6f",
               (double)lv[0], (double)peak);
     }
+    /* (DUNGEONQUEST, 2026-12-16) the Lead's Drive: 0 in every recipe, its range 0..100; the Lead alone on Crypts (the
+     * Horn, held) and Bivouac (the Lute, plucked), at 100 its level within 2.5 dB of 0 and its crest lower (clipped) */
+    {
+        int k, a, okr = 1;
+        for (k = 0; k < EN_NPIECES; k++) {
+            int16_t pp[P_NPARAMS];
+            uint16_t pl;
+            en_piece(k, pp, &pl);
+            okr &= pp[P_LDRIVE] == 0;
+        }
+        CHECK(okr && en_param_info(P_LDRIVE)->lo == 0 && en_param_info(P_LDRIVE)->hi == 100, "test_drive: recipes 0");
+        for (a = 0; a < 3; a += 2) {
+            float lv[2], cr[2];
+            for (k = 0; k < 2; k++) {
+                fresh();
+                piece(a);
+                en_set(P_LDRIVE, k ? 100 : 0);
+                en_mute(0xFFu & ~(uint32_t)EN_M_BASS);
+                en_play(1);
+                run(10.0f);
+                peak = 0.0f, sum2 = 0.0f;
+                run(40.0f);
+                lv[k] = 10.0f * log10f(sum2 / (40.0f * 44100.0f * 2.0f) + 1e-12f);
+                cr[k] = 20.0f * log10f(peak + 1e-9f) - lv[k];
+            }
+            printf("  drive %-8s Lead alone: 0 %.1f dB crest %.1f, 100 %+.1f dB crest %.1f\n", en_piece_name(a), (double)lv[0],
+                   (double)cr[0], (double)(lv[1] - lv[0]), (double)cr[1]);
+            CHECK(fabsf(lv[1] - lv[0]) < 2.5f && cr[1] < cr[0] - 0.3f, "test_drive %s: %+.1f dB, crest %.1f over %.1f",
+                  en_piece_name(a), (double)(lv[1] - lv[0]), (double)cr[1], (double)cr[0]);
+        }
+    }
     printf(fails ? "dq: %d FAILED\n" : "dq: ok\n", fails);
     return fails != 0;
 }

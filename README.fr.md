@@ -76,7 +76,7 @@ réglages une fois sauvegardés. Sur l'appareil, les noms restent en anglais (Or
 | HOME | La page DungeonQuest (Filter, Evolve, Motion, Drift) ; encore : la page Key (Tempo, Root, Mode, Transpose) |
 | ENV | Le Drone (Pedal, Room, Swell, Attack) ; encore : son timbre ; encore : sa page Move |
 | ARP | La Séquence (Density, Octave, Length, Grid) ; encore : son timbre ; encore : ses répétitions ; encore : sa page Move |
-| LFO | Le Lead (Phrases, Octave, Glide, Vibrato) ; encore : son timbre ; encore : sa page Move |
+| LFO | Le Lead (Phrases, Drive, Glide, Vibrato ; son octave sur OCT− / OCT+) ; encore : son timbre ; encore : sa page Move |
 | SEQ | La Séquence 2 (Chance, Octave, Length, Level) ; encore : son timbre ; encore : la page Pattern ; encore : sa page Move |
 | SAVE | L'Ambiance ; encore : son timbre ; encore : sa page Move ; encore : Drums & Tape |
 | FX | Space (Echo, Echo time, Feedback, Reverb) ; encore : Blur, Tone, Width, Size |

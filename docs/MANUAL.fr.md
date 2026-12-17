@@ -282,7 +282,7 @@ Certaines aventures lui donnent une **seconde voix** : en **organum** (une quint
 Throne), à l'**unisson** (Dungeon : une harpe et une flûte) ou en **dialogue** (Tavern : la cornemuse appelle, la vièle
 répond). La seconde voix est à gauche, la première à droite. Elle fait partie de la recette de l'aventure.
 
-![La page du Lead : Phrases, Octave, Glide, Vibrato](img/dq/lead.png "La page du Lead")
+![La page du Lead : Phrases, Drive, Glide, Vibrato](img/dq/lead.png "La page du Lead")
 
 Les touches blanches jouent aussi le Lead, et **écrivent son thème**. Jouez trois notes ou plus (les quatre dernières
 mesures de ce que vous jouez sont gardées, seize notes et silences au plus) et faites une pause de deux temps. Ce que
@@ -463,7 +463,9 @@ Cutoff, Decay, Reverb, Echo. **Repeats :** Repeat A, A time, Repeat B, B time (d
 
 ![La page des répétitions : Repeat A, A time, Repeat B, B time](img/dq/repeats.png "La page des répétitions")
 
-**LFO : Lead :** Phrases, Octave (−2 à +1), Glide (la durée du glissé d'une note à l'autre), Vibrato. **Son timbre :**
+**LFO : Lead :** Phrases, Drive (la saturation : 0 propre, jusqu'à une fuzz à 100 ; son volume gardé, l'écho et la
+réverbération la reçoivent saturée ; 0 dans toutes les recettes), Glide (la durée du glissé d'une note à l'autre),
+Vibrato. Son octave (−2 à +1) est sur OCT− / OCT+. **Son timbre :**
 Tone (sombre et doux, ou brillant ; sur la Voice, sa voyelle), Attack, Reverb, Echo. **Sa page Move :** Width, Time,
 Rate, Intro (l'errance de la couleur reste douce).
 

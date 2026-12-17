@@ -41,6 +41,8 @@ Credit: choir recordings: VocalSet (Wilkins et al., 2018), CC BY 4.0 (<https://c
 | Alegreya SC (The Alegreya Project Authors), the UI face: labels and values (DUNGEONQUEST) | SIL OFL 1.1 | `assets/fonts/AlegreyaSC-*.ttf`, `assets/fonts/OFL-alegreyasc.txt` |
 | Pirata One (Rodrigo Fuenzalida, Nicolas Massi), the titles and the chord (DUNGEONQUEST) | SIL OFL 1.1 | `assets/fonts/PirataOne-Regular.ttf`, `assets/fonts/OFL-pirataone.txt` |
 | UnifrakturMaguntia (j. 'mach' wust), the launch screen's name (DUNGEONQUEST) | SIL OFL 1.1 | `assets/fonts/UnifrakturMaguntia-Book.ttf`, `assets/fonts/OFL-unifrakturmaguntia.txt` |
+| The launch screen's sword (Polo, the author's own pixel art, 2026-12-16) | GPL-3.0 (with the firmware) | `assets/img/sword_original.png`, `assets/img/sword.png`, `firmware/src/app/sword.h` (`tools/gen_sword.py`) |
+| The main screen's crowned skull (Polo, the author's own pixel art, 2026-12-16) | GPL-3.0 (with the firmware) | `assets/img/skull.png`, `firmware/src/app/skull.h` (`tools/gen_skull.py`) |
 | Cinzel (The Cinzel Project Authors), downloaded for the mockups, not in the firmware | SIL OFL 1.1 | `assets/fonts/Cinzel[wght].ttf`, `assets/fonts/OFL-cinzel.txt` |
 | Barlow Semi Condensed (The Barlow Project Authors), an alternative font set (NACHTFAHRT's face) | SIL OFL 1.1 | `assets/fonts/BarlowSemiCondensed-*.ttf`, `assets/fonts/Barlow-OFL.txt` |
 | Terminus (Dimitar Toshkov Zhekov), an alternative font set | SIL OFL 1.1 | `assets/fonts/ter-u*.bdf`, `assets/fonts/Terminus-LICENSE.txt` |

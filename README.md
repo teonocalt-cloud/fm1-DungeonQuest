@@ -71,7 +71,7 @@ it once saved.
 | HOME | The DungeonQuest page (Filter, Evolve, Motion, Drift); again, the Key page (Tempo, Root, Mode, Transpose) |
 | ENV | The Drone (Pedal, Room, Swell, Attack); again, its sound; again, its Move page |
 | ARP | The Sequence (Density, Octave, Length, Grid); again, its sound; again, its Repeats; again, its Move page |
-| LFO | The Lead (Phrases, Octave, Glide, Vibrato); again, its sound; again, its Move page |
+| LFO | The Lead (Phrases, Drive, Glide, Vibrato; its octave on OCT− / OCT+); again, its sound; again, its Move page |
 | SEQ | Sequence 2 (Chance, Octave, Length, Level); again, its sound; again, the Pattern page; again, its Move page |
 | SAVE | The Atmosphere; again, its sound; again, its Move page; again, Drums & Tape |
 | FX | Space (Echo, Echo time, Feedback, Reverb); again, Blur, Tone, Width, Size |

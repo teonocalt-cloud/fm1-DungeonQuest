@@ -115,6 +115,9 @@ enum {
     P_TAPE,                                        /* (DUNGEONQUEST, 2026-12-10, format 21) the 90s cassette's patina,
                                                     * 0 clean .. 100 a copy of a copy: wow and flutter, tape's
                                                     * saturation and lost highs, hiss (the sector's last room) */
+    P_LDRIVE,                                      /* (DUNGEONQUEST, 2026-12-16, format 24) the Lead's drive: 0 clean ..
+                                                    * 100 a fuzz, before its envelope (the echo and reverb take it
+                                                    * driven), its level kept; on the Lead page's second knob */
     /* (DUNGEONQUEST, format 14) the recipes' own from here on, on no knob: never saved (the project's sector was full),
      * each piece's taken from its recipe as it loads (P_NSAVED) */
     P_FORM,                                        /* (DUNGEONQUEST, iteration 4b, format 12) the Lead's form: 0 free
