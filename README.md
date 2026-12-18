@@ -22,8 +22,9 @@ School firmware for the FM-1. It keeps NACHTFAHRT's engine (the arc, the sequenc
 filter motion, the effects) and its platform, and replaces its music: modes, melodies, instruments, atmospheres,
 drums, colours and screen are DUNGEONQUEST's own.
 
-**Status:** work in progress, no release yet. It runs on the FM-1 (installed from a build, see below) and in a
-[browser emulator](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) built from the same code.
+**Status:** work in progress, in pre-releases: download the firmware from the
+[Releases](https://github.com/teonocalt-cloud/fm1-DungeonQuest/releases) (a new version may reset the saves). It runs on
+the FM-1 and in a [browser emulator](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) built from the same code.
 
 ## The adventures
 

@@ -23,8 +23,9 @@ School de FartyPants pour le FM-1. Il garde le moteur de NACHTFAHRT (l'arc, les 
 Lead, le mouvement des filtres, les effets) et sa plateforme, et remplace sa musique : modes, mélodies, instruments,
 ambiances, percussions, couleurs et écran sont ceux de DUNGEONQUEST.
 
-**État :** en cours de développement, pas encore de version publiée. Il fonctionne sur le FM-1 (installé depuis une
-compilation, voir plus bas) et dans un [émulateur pour navigateur](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) compilé à partir du même code.
+**État :** en cours de développement, en pré-versions : le firmware se télécharge dans les
+[Releases](https://github.com/teonocalt-cloud/fm1-DungeonQuest/releases) (une nouvelle version peut remettre les
+sauvegardes à zéro). Il fonctionne sur le FM-1 et dans un [émulateur pour navigateur](https://teonocalt-cloud.github.io/fm1-DungeonQuest/) compilé à partir du même code.
 
 ## Les aventures
 
